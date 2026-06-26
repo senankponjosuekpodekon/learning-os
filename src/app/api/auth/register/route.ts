@@ -1,0 +1,46 @@
+import { NextResponse } from "next/server"
+import bcrypt from "bcryptjs"
+import { db } from "@/lib/db"
+
+export async function POST(req: Request) {
+  try {
+    const { firstName, lastName, email, password, currentJob, weeklyHours, language } =
+      await req.json()
+
+    if (!email || !password || !firstName || !lastName) {
+      return NextResponse.json({ error: "Champs requis manquants." }, { status: 400 })
+    }
+
+    const existing = await db.user.findUnique({ where: { email } })
+    if (existing) {
+      return NextResponse.json({ error: "Un compte existe déjà avec cet email." }, { status: 409 })
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12)
+
+    const user = await db.user.create({
+      data: {
+        email,
+        firstName,
+        lastName,
+        name: `${firstName} ${lastName}`,
+        currentJob: currentJob || null,
+        weeklyHours: weeklyHours ? parseInt(weeklyHours) : null,
+        language: language === "EN" ? "EN" : "FR",
+        accounts: {
+          create: {
+            type: "credentials",
+            provider: "credentials",
+            providerAccountId: email,
+            access_token: hashedPassword,
+          },
+        },
+      },
+    })
+
+    return NextResponse.json({ success: true, userId: user.id }, { status: 201 })
+  } catch (err) {
+    console.error("[REGISTER_ERROR]", err)
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
+  }
+}

@@ -1,0 +1,538 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── ENUMS ────────────────────────────────────────────────────────────────────
+
+enum Role {
+  LEARNER
+  ADMIN
+  REVIEWER
+  PEDAGOGUE
+  SUPER_ADMIN
+}
+
+enum Language {
+  FR
+  EN
+}
+
+enum TrackMode {
+  CLASSIC
+  AI_GENERATED
+}
+
+enum TrackType {
+  FULL_RECONVERSION
+  SPECIALIZATION
+  UPSKILLING
+}
+
+enum DomainSector {
+  DIGITAL
+  INDUSTRY
+  AERONAUTICS
+  ENERGY
+  HEALTH
+  CONSTRUCTION
+  LOGISTICS
+  FINANCE
+  OTHER
+}
+
+enum DomainTrend {
+  GROWING
+  STABLE
+  DECLINING
+}
+
+enum ModuleLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum ModuleStatus {
+  LOCKED
+  AVAILABLE
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum SubmissionStatus {
+  PENDING
+  CORRECTING
+  PASSED
+  FAILED
+}
+
+enum ReviewStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum SkillHorizon {
+  NOW
+  MONTHS_3_6
+  YEARS_1_2
+  DECLINING
+}
+
+enum PromoStatus {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+}
+
+enum EntryTestStatus {
+  PENDING
+  COMPLETED
+  EXPIRED
+}
+
+// ─── MODELS ───────────────────────────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime?
+  name          String?
+  firstName     String?
+  lastName      String?
+  avatarUrl     String?
+  role          Role      @default(LEARNER)
+  language      Language  @default(FR)
+  city          String?
+  timezone      String?   @default("Europe/Paris")
+  currentJob    String?
+  weeklyHours   Int?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts        Account[]
+  sessions        Session[]
+  enrollments     Enrollment[]
+  submissions     Submission[]
+  forumPosts      ForumPost[]
+  reviews         Review[]        @relation("ReviewerReviews")
+  reviewSubjects  Review[]        @relation("LearnerReviews")
+  supportTickets  SupportTicket[]
+  certificates    Certificate[]
+  promoMembers    PromoMember[]
+  entryTests      EntryTest[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model Domain {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  slug        String       @unique
+  description String
+  iconUrl     String?
+  sector      DomainSector @default(DIGITAL)
+  trend       DomainTrend  @default(GROWING)
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+
+  tracks       Track[]
+  marketSkills MarketSkill[]
+
+  @@map("domains")
+}
+
+model Track {
+  id              String    @id @default(cuid())
+  domainId        String
+  name            String
+  slug            String    @unique
+  description     String
+  targetJob       String
+  estimatedMonths Int
+  averageSalary   String?
+  language        Language  @default(FR)
+  mode            TrackMode @default(CLASSIC)
+  trackType       TrackType @default(FULL_RECONVERSION)
+  minGpaForStage  Float     @default(12.0)
+  minGpaForCert   Float     @default(14.0)
+  isPublished     Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  domain      Domain      @relation(fields: [domainId], references: [id])
+  levels      Level[]
+  enrollments Enrollment[]
+  entryTests  EntryTest[]
+  promos      Promo[]
+
+  @@map("tracks")
+}
+
+model Level {
+  id          String @id @default(cuid())
+  trackId     String
+  name        String
+  order       Int
+  description String?
+
+  track   Track    @relation(fields: [trackId], references: [id])
+  modules Module[]
+
+  @@unique([trackId, order])
+  @@map("levels")
+}
+
+model Module {
+  id              String      @id @default(cuid())
+  levelId         String
+  code            String      @unique
+  title           String
+  description     String
+  level           ModuleLevel @default(BEGINNER)
+  order           Int
+  durationDays    Int         @default(3)
+  gpaWeight       Int         @default(1)
+  pdfUrl          String?
+  isPublished     Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  levelRef        Level             @relation(fields: [levelId], references: [id])
+  exercises       Exercise[]
+  exams           Exam[]
+  submissions     Submission[]
+  moduleProgresses ModuleProgress[]
+  reviews         Review[]
+  skills          ModuleSkill[]
+
+  @@map("modules")
+}
+
+model Exercise {
+  id          String @id @default(cuid())
+  moduleId    String
+  title       String
+  description String
+  order       Int
+  difficulty  Int    @default(1)
+  isDefi      Boolean @default(false)
+
+  module Module @relation(fields: [moduleId], references: [id])
+
+  @@map("exercises")
+}
+
+model Exam {
+  id          String @id @default(cuid())
+  moduleId    String
+  title       String
+  description String
+  maxScore    Float  @default(20.0)
+  passingScore Float @default(10.0)
+  scripts     Json?
+
+  module      Module       @relation(fields: [moduleId], references: [id])
+  submissions Submission[]
+
+  @@map("exams")
+}
+
+model Enrollment {
+  id            String   @id @default(cuid())
+  userId        String
+  trackId       String
+  startedAt     DateTime @default(now())
+  completedAt   DateTime?
+  isActive      Boolean  @default(true)
+  currentLevelOrder Int  @default(1)
+
+  user            User             @relation(fields: [userId], references: [id])
+  track           Track            @relation(fields: [trackId], references: [id])
+  moduleProgresses ModuleProgress[]
+  gpa             GPA?
+  seriousnessScore SeriousnessScore?
+
+  @@unique([userId, trackId])
+  @@map("enrollments")
+}
+
+model ModuleProgress {
+  id           String       @id @default(cuid())
+  enrollmentId String
+  moduleId     String
+  status       ModuleStatus @default(LOCKED)
+  score        Float?
+  attempts     Int          @default(0)
+  unlockedAt   DateTime?
+  completedAt  DateTime?
+  deadline     DateTime?
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id])
+  module     Module     @relation(fields: [moduleId], references: [id])
+
+  @@unique([enrollmentId, moduleId])
+  @@map("module_progresses")
+}
+
+model Submission {
+  id          String           @id @default(cuid())
+  userId      String
+  moduleId    String
+  examId      String?
+  fileUrl     String?
+  githubUrl   String?
+  status      SubmissionStatus @default(PENDING)
+  score       Float?
+  feedback    Json?
+  scriptResults Json?
+  submittedAt DateTime         @default(now())
+  correctedAt DateTime?
+
+  user   User    @relation(fields: [userId], references: [id])
+  module Module  @relation(fields: [moduleId], references: [id])
+  exam   Exam?   @relation(fields: [examId], references: [id])
+
+  @@map("submissions")
+}
+
+model GPA {
+  id           String   @id @default(cuid())
+  enrollmentId String   @unique
+  value        Float    @default(0.0)
+  totalModules Int      @default(0)
+  passedModules Int     @default(0)
+  updatedAt    DateTime @updatedAt
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id])
+
+  @@map("gpas")
+}
+
+model SeriousnessScore {
+  id              String   @id @default(cuid())
+  enrollmentId    String   @unique
+  presenceScore   Int      @default(100)
+  deadlineScore   Int      @default(100)
+  consistencyScore Int     @default(100)
+  engagementScore Int      @default(100)
+  total           Int      @default(100)
+  updatedAt       DateTime @updatedAt
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id])
+
+  @@map("seriousness_scores")
+}
+
+model Review {
+  id          String       @id @default(cuid())
+  learnerId   String
+  reviewerId  String
+  moduleId    String
+  status      ReviewStatus @default(SCHEDULED)
+  scheduledAt DateTime
+  completedAt DateTime?
+  score       Float?
+  notes       String?
+  aiQuestions Json?
+
+  learner  User   @relation("LearnerReviews", fields: [learnerId], references: [id])
+  reviewer User   @relation("ReviewerReviews", fields: [reviewerId], references: [id])
+  module   Module @relation(fields: [moduleId], references: [id])
+
+  @@map("reviews")
+}
+
+model EntryTest {
+  id          String          @id @default(cuid())
+  userId      String
+  trackId     String
+  status      EntryTestStatus @default(PENDING)
+  logicScore  Float?
+  problemScore Float?
+  attentionScore Float?
+  motivationScore Float?
+  totalScore  Float?
+  placementLevel ModuleLevel?
+  startedAt   DateTime        @default(now())
+  completedAt DateTime?
+
+  user  User  @relation(fields: [userId], references: [id])
+  track Track @relation(fields: [trackId], references: [id])
+
+  @@map("entry_tests")
+}
+
+model Certificate {
+  id               String   @id @default(cuid())
+  userId           String
+  trackId          String
+  verificationCode String   @unique
+  pdfUrl           String
+  finalGpa         Float
+  seriousnessTotal Int
+  issuedAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("certificates")
+}
+
+model Promo {
+  id        String      @id @default(cuid())
+  trackId   String
+  name      String
+  startDate DateTime
+  endDate   DateTime?
+  status    PromoStatus @default(UPCOMING)
+  maxSize   Int         @default(30)
+  createdAt DateTime    @default(now())
+
+  track      Track         @relation(fields: [trackId], references: [id])
+  members    PromoMember[]
+  forumPosts ForumPost[]
+  events     PromoEvent[]
+
+  @@map("promos")
+}
+
+model PromoMember {
+  id       String   @id @default(cuid())
+  promoId  String
+  userId   String
+  joinedAt DateTime @default(now())
+
+  promo Promo @relation(fields: [promoId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@unique([promoId, userId])
+  @@map("promo_members")
+}
+
+model ForumPost {
+  id        String   @id @default(cuid())
+  promoId   String
+  userId    String
+  parentId  String?
+  content   String
+  isFlagged Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  promo    Promo       @relation(fields: [promoId], references: [id])
+  user     User        @relation(fields: [userId], references: [id])
+  parent   ForumPost?  @relation("Replies", fields: [parentId], references: [id])
+  replies  ForumPost[] @relation("Replies")
+
+  @@map("forum_posts")
+}
+
+model PromoEvent {
+  id          String   @id @default(cuid())
+  promoId     String
+  title       String
+  description String?
+  eventDate   DateTime
+  createdAt   DateTime @default(now())
+
+  promo Promo @relation(fields: [promoId], references: [id])
+
+  @@map("promo_events")
+}
+
+model SupportTicket {
+  id          String              @id @default(cuid())
+  userId      String
+  moduleCode  String?
+  subject     String
+  content     String
+  status      SupportTicketStatus @default(OPEN)
+  response    String?
+  createdAt   DateTime            @default(now())
+  resolvedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("support_tickets")
+}
+
+model MarketSkill {
+  id          String       @id @default(cuid())
+  domainId    String
+  name        String
+  horizon     SkillHorizon
+  demandScore Int          @default(50)
+  avgSalary   String?
+  sources     Json?
+  isActive    Boolean      @default(true)
+  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime     @default(now())
+
+  domain Domain @relation(fields: [domainId], references: [id])
+
+  @@map("market_skills")
+}
+
+model ModuleSkill {
+  id       String @id @default(cuid())
+  moduleId String
+  name     String
+
+  module Module @relation(fields: [moduleId], references: [id])
+
+  @@map("module_skills")
+}
