@@ -9,12 +9,14 @@ import {
   BarChart2,
   Settings,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react"
 
 const navItems = [
   { href: "/admin", icon: LayoutDashboard, label: "Vue d'ensemble" },
   { href: "/admin/users", icon: Users, label: "Apprenants" },
   { href: "/admin/modules", icon: BookOpen, label: "Modules" },
+  { href: "/admin/modules/generate", icon: Sparkles, label: "Générer avec IA" },
   { href: "/admin/promos", icon: FolderOpen, label: "Promos" },
   { href: "/admin/stats", icon: BarChart2, label: "Statistiques" },
   { href: "/admin/settings", icon: Settings, label: "Paramètres" },
