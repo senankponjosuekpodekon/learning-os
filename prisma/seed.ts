@@ -251,10 +251,33 @@ async function main() {
     skipDuplicates: true,
   })
 
+  // ── Compte Admin ──────────────────────────────────────────────────────────
+  const adminPwd = await bcrypt.hash("Admin1234!", 12)
+  await db.user.upsert({
+    where: { email: "admin@learning-os.io" },
+    update: {},
+    create: {
+      email: "admin@learning-os.io",
+      name: "Admin Learning OS",
+      firstName: "Admin",
+      lastName: "LOS",
+      role: "SUPER_ADMIN",
+      accounts: {
+        create: {
+          type: "credentials",
+          provider: "credentials",
+          providerAccountId: "admin@learning-os.io",
+          access_token: adminPwd,
+        },
+      },
+    },
+  })
+
   console.log("✅ Seed terminé.")
-  console.log("   Compte démo : demo@learning-os.io / Demo1234!")
-  console.log(`   Parcours    : ${webTrack.name}`)
-  console.log(`   Promo       : ${promo.name}`)
+  console.log("   Compte démo  : demo@learning-os.io / Demo1234!")
+  console.log("   Compte admin : admin@learning-os.io / Admin1234!")
+  console.log(`   Parcours     : ${webTrack.name}`)
+  console.log(`   Promo        : ${promo.name}`)
 }
 
 main()
