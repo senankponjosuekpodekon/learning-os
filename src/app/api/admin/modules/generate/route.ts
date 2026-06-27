@@ -2,16 +2,25 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
+// ─── Config providers ─────────────────────────────────────────────────────────
+// AI_PROVIDER = "ollama" | "openai"  (défaut : ollama)
+const AI_PROVIDER = (process.env.AI_PROVIDER ?? "ollama") as "ollama" | "openai"
+
 const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434"
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5-coder:7b"
 
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY ?? ""
+// Recommandé : gpt-4o-mini ($0.15/MTok) — économique et rapide
+// Alternatives : gpt-4.1-mini ($0.40), gpt-4.1 ($2.00)
+const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-4o-mini"
+
 /**
  * POST /api/admin/modules/generate
- * Génère un module pédagogique complet via Ollama (LLM local).
- * Modèle par défaut : qwen2.5-coder:7b
- * Fallback : génération structurée sans LLM si Ollama inaccessible.
+ * Génère un module pédagogique complet via IA (Ollama local ou OpenAI).
+ * Provider sélectionné par AI_PROVIDER dans .env.local
+ * Fallback structuré si IA inaccessible.
  *
- * Body : { levelId, topic, level, durationDays }
+ * Body : { levelId, topic, level, durationDays, provider? }
  */
 export async function POST(req: Request) {
   try {
@@ -38,13 +47,22 @@ export async function POST(req: Request) {
     const code = `${prefix}-AI-${Date.now().toString().slice(-4)}`
 
     let generated: ModuleData
-    let source: "ollama" | "fallback"
+    let source: "ollama" | "openai" | "fallback"
+
+    // Le body peut overrider le provider env (utile depuis l'UI)
+    const provider: "ollama" | "openai" = body.provider ?? AI_PROVIDER
 
     try {
-      generated = await generateWithOllama({ topic, level, durationDays, domain, code })
-      source = "ollama"
+      if (provider === "openai") {
+        if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY manquante dans .env.local")
+        generated = await generateWithOpenAI({ topic, level, durationDays, domain, code })
+        source = "openai"
+      } else {
+        generated = await generateWithOllama({ topic, level, durationDays, domain, code })
+        source = "ollama"
+      }
     } catch (err) {
-      console.warn("[AI_MODULE] Ollama inaccessible, fallback structuré.", err)
+      console.warn(`[AI_MODULE] ${provider} inaccessible, fallback structuré.`, err)
       generated = generateFallback({ topic, level, durationDays, domain, code })
       source = "fallback"
     }
@@ -136,6 +154,77 @@ JSON:`
   if (!jsonMatch) throw new Error("Réponse Ollama non parseable")
 
   const parsed = JSON.parse(jsonMatch[0])
+
+  return {
+    code,
+    title: parsed.title ?? `${topic} — ${levelLabel}`,
+    description: parsed.description ?? "",
+    exercises: (parsed.exercises ?? []).map((e: {
+      title: string; description: string; order: number; difficulty: number; isDefi?: boolean
+    }, i: number) => ({
+      title: e.title,
+      description: e.description,
+      order: e.order ?? i + 1,
+      difficulty: Math.min(Math.max(e.difficulty ?? 1, 1), 3),
+      isDefi: e.isDefi ?? false,
+    })),
+    skills: (parsed.skills ?? []).slice(0, 5),
+  }
+}
+
+// ─── OpenAI ───────────────────────────────────────────────────────────────────
+
+async function generateWithOpenAI({ topic, level, durationDays, domain, code }: {
+  topic: string; level: string; durationDays: number; domain: string; code: string
+}): Promise<ModuleData> {
+  const levelLabel = level === "ADVANCED" ? "avancé" : level === "INTERMEDIATE" ? "intermédiaire" : "débutant"
+
+  const systemPrompt = `Tu es un expert en ingénierie pédagogique spécialisé dans le domaine "${domain}".
+Tu génères des modules de formation professionnelle de qualité, clairs et actionnables.
+Réponds UNIQUEMENT en JSON valide, sans markdown ni balises de code.`
+
+  const userPrompt = `Génère un module de formation complet sur : "${topic}"
+Niveau : ${levelLabel} | Durée : ${durationDays} jours | Domaine : ${domain}
+
+Structure JSON exacte attendue :
+{
+  "title": "Titre concis (max 60 caractères)",
+  "description": "Description pédagogique engageante (150-200 caractères)",
+  "exercises": [
+    { "title": "...", "description": "...", "order": 1, "difficulty": 1, "isDefi": false },
+    { "title": "...", "description": "...", "order": 2, "difficulty": 2, "isDefi": false },
+    { "title": "...", "description": "...", "order": 3, "difficulty": 3, "isDefi": true }
+  ],
+  "skills": ["Compétence 1", "Compétence 2", "Compétence 3"]
+}`
+
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${OPENAI_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      temperature: 0.7,
+      max_tokens: 800,
+      response_format: { type: "json_object" },
+    }),
+    signal: AbortSignal.timeout(30000),
+  })
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(`OpenAI HTTP ${res.status}: ${JSON.stringify(err)}`)
+  }
+
+  const data = await res.json()
+  const raw: string = data.choices?.[0]?.message?.content ?? ""
+  const parsed = JSON.parse(raw)
 
   return {
     code,

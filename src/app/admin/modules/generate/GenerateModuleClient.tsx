@@ -38,6 +38,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
     topic: "",
     level: "BEGINNER",
     durationDays: 3,
+    provider: "ollama" as "ollama" | "openai",
   })
 
   const [status, setStatus] = useState<"idle" | "generating" | "done" | "error">("idle")
@@ -162,6 +163,42 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
           </div>
         </div>
 
+        {/* Sélecteur provider */}
+        <div>
+          <label className="block text-sm font-medium mb-2">Provider IA</label>
+          <div className="flex gap-3">
+            {([
+              { value: "ollama", label: "🖥️ Ollama (local)", desc: "qwen2.5-coder · Gratuit · Privé" },
+              { value: "openai", label: "☁️ OpenAI", desc: "gpt-4o-mini · ~$0.0005/module" },
+            ] as const).map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => setForm({ ...form, provider: opt.value })}
+                className="flex-1 text-left px-4 py-3 rounded-xl border transition-all"
+                style={{
+                  borderColor: form.provider === opt.value ? "var(--primary)" : "var(--border)",
+                  background: form.provider === opt.value ? "rgba(99,102,241,0.1)" : "var(--surface-2)",
+                }}
+              >
+                <div className="text-sm font-medium" style={{ color: form.provider === opt.value ? "var(--primary)" : "var(--foreground)" }}>
+                  {opt.label}
+                </div>
+                <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>{opt.desc}</div>
+              </button>
+            ))}
+          </div>
+          {form.provider === "openai" && (
+            <div className="text-xs mt-2 px-3 py-2 rounded-lg" style={{ background: "rgba(245,158,11,0.08)", color: "var(--warning)" }}>
+              ⚠️ Nécessite <code>OPENAI_API_KEY</code> dans <code>.env.local</code>
+            </div>
+          )}
+          {form.provider === "ollama" && (
+            <div className="text-xs mt-2 px-3 py-2 rounded-lg" style={{ background: "rgba(99,102,241,0.06)", color: "var(--foreground-muted)" }}>
+              Assure-toi qu&apos;Ollama est démarré : <code>ollama serve</code>
+            </div>
+          )}
+        </div>
+
         <button
           onClick={handleGenerate}
           disabled={status === "generating" || !form.topic.trim()}
@@ -207,8 +244,11 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
             <CheckCircle2 className="w-4 h-4" style={{ color: "var(--success)" }} />
             <span className="text-sm font-semibold" style={{ color: "var(--success)" }}>Module généré !</span>
             <span className="text-xs ml-auto px-2 py-0.5 rounded-full"
-              style={{ background: result.source === "ollama" ? "rgba(99,102,241,0.1)" : "var(--surface-2)", color: result.source === "ollama" ? "var(--primary)" : "var(--foreground-muted)" }}>
-              {result.source === "ollama" ? "🤖 via Ollama" : "📐 fallback structuré"}
+              style={{
+              background: result.source === "ollama" ? "rgba(99,102,241,0.1)" : result.source === "openai" ? "rgba(16,185,129,0.1)" : "var(--surface-2)",
+              color: result.source === "ollama" ? "var(--primary)" : result.source === "openai" ? "var(--success)" : "var(--foreground-muted)",
+            }}>
+              {result.source === "ollama" ? "🖥️ via Ollama" : result.source === "openai" ? "☁️ via OpenAI" : "📐 fallback structuré"}
             </span>
           </div>
           <div className="p-5 space-y-4">
