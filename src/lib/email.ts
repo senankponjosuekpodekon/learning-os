@@ -1,0 +1,208 @@
+import { Resend } from "resend"
+
+const resend = new Resend(process.env.RESEND_API_KEY)
+const FROM = process.env.EMAIL_FROM ?? "Learning OS <noreply@learning-os.io>"
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type SendResult = { success: boolean; error?: string }
+
+// ─── Helper envoi ─────────────────────────────────────────────────────────────
+
+async function send(to: string, subject: string, html: string): Promise<SendResult> {
+  if (!process.env.RESEND_API_KEY) {
+    console.warn("[EMAIL] RESEND_API_KEY manquante — email non envoyé :", subject)
+    return { success: false, error: "RESEND_API_KEY manquante" }
+  }
+  try {
+    await resend.emails.send({ from: FROM, to, subject, html })
+    return { success: true }
+  } catch (err) {
+    console.error("[EMAIL_ERROR]", err)
+    return { success: false, error: String(err) }
+  }
+}
+
+// ─── Templates ────────────────────────────────────────────────────────────────
+
+function layout(content: string): string {
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning OS</title></head>
+<body style="margin:0;padding:0;background:#0f0f1a;font-family:'Segoe UI',Arial,sans-serif;color:#e2e8f0;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f1a;padding:40px 20px;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#1a1a2e;border-radius:16px;border:1px solid #2d2d44;overflow:hidden;max-width:600px;width:100%;">
+        <!-- Header -->
+        <tr><td style="background:linear-gradient(135deg,#6366f1,#8b5cf6);padding:32px 40px;text-align:center;">
+          <div style="font-size:24px;font-weight:800;color:white;letter-spacing:-0.5px;">Learning OS</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:4px;">Plateforme de reconversion professionnelle</div>
+        </td></tr>
+        <!-- Content -->
+        <tr><td style="padding:40px;">
+          ${content}
+        </td></tr>
+        <!-- Footer -->
+        <tr><td style="padding:24px 40px;border-top:1px solid #2d2d44;text-align:center;">
+          <p style="margin:0;font-size:12px;color:#64748b;">© 2026 Learning OS — <a href="${APP_URL}" style="color:#6366f1;text-decoration:none;">${APP_URL.replace("https://","").replace("http://","")}</a></p>
+          <p style="margin:8px 0 0;font-size:11px;color:#475569;">Tu reçois cet email car tu es inscrit sur Learning OS.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`
+}
+
+function btn(text: string, url: string): string {
+  return `<div style="text-align:center;margin:28px 0;">
+    <a href="${url}" style="display:inline-block;background:#6366f1;color:white;text-decoration:none;padding:14px 32px;border-radius:10px;font-weight:600;font-size:15px;">${text}</a>
+  </div>`
+}
+
+function h1(text: string): string {
+  return `<h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#f1f5f9;">${text}</h1>`
+}
+
+function p(text: string): string {
+  return `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#cbd5e1;">${text}</p>`
+}
+
+function badge(text: string, color = "#6366f1"): string {
+  return `<span style="display:inline-block;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;background:${color}22;color:${color};border:1px solid ${color}44;">${text}</span>`
+}
+
+// ─── Emails métier ────────────────────────────────────────────────────────────
+
+/**
+ * Email de bienvenue + premier module débloqué
+ */
+export async function sendWelcomeEmail(opts: {
+  to: string
+  name: string
+  trackName: string
+  firstModuleTitle: string
+  firstModuleCode: string
+}): Promise<SendResult> {
+  const html = layout(`
+    ${h1(`Bienvenue sur Learning OS, ${opts.name} ! 🎉`)}
+    ${p(`Tu es maintenant inscrit(e) sur le parcours <strong style="color:#f1f5f9;">${opts.trackName}</strong>. Ton premier module est débloqué et t'attend.`)}
+    <div style="background:#0f0f1a;border:1px solid #2d2d44;border-radius:12px;padding:20px;margin:20px 0;">
+      <div style="font-size:11px;font-family:monospace;color:#6366f1;margin-bottom:6px;">${opts.firstModuleCode}</div>
+      <div style="font-size:16px;font-weight:600;color:#f1f5f9;">${opts.firstModuleTitle}</div>
+      <div style="font-size:13px;color:#64748b;margin-top:4px;">Deadline : 22h42 chaque soir</div>
+    </div>
+    ${btn("Commencer le module →", `${APP_URL}/dashboard/module/${opts.firstModuleCode}`)}
+    ${p(`<em style="color:#64748b;">Rappel : la deadline est fixée à 22h42. Chaque soumission en retard impacte ton score de sérieux.</em>`)}
+  `)
+  return send(opts.to, `Bienvenue ! Ton parcours ${opts.trackName} commence maintenant`, html)
+}
+
+/**
+ * Email module débloqué
+ */
+export async function sendModuleUnlockedEmail(opts: {
+  to: string
+  name: string
+  moduleTitle: string
+  moduleCode: string
+  deadlineStr: string
+}): Promise<SendResult> {
+  const html = layout(`
+    ${badge("Nouveau module débloqué", "#10b981")}
+    <br/><br/>
+    ${h1(`${opts.moduleTitle}`)}
+    ${p(`Félicitations ${opts.name} ! Tu as validé le module précédent. Le prochain est maintenant disponible.`)}
+    <div style="background:#0f0f1a;border:1px solid #10b98133;border-radius:12px;padding:20px;margin:20px 0;">
+      <div style="font-size:11px;font-family:monospace;color:#10b981;margin-bottom:6px;">${opts.moduleCode}</div>
+      <div style="font-size:16px;font-weight:600;color:#f1f5f9;">${opts.moduleTitle}</div>
+      <div style="font-size:13px;color:#64748b;margin-top:6px;">⏰ Deadline : ${opts.deadlineStr} à 22h42</div>
+    </div>
+    ${btn("Accéder au module →", `${APP_URL}/dashboard/module/${opts.moduleCode}`)}
+  `)
+  return send(opts.to, `🔓 Nouveau module débloqué : ${opts.moduleTitle}`, html)
+}
+
+/**
+ * Email rappel deadline (J-0 avant 22h42)
+ */
+export async function sendDeadlineReminderEmail(opts: {
+  to: string
+  name: string
+  moduleTitle: string
+  moduleCode: string
+}): Promise<SendResult> {
+  const html = layout(`
+    ${badge("Rappel deadline", "#f59e0b")}
+    <br/><br/>
+    ${h1(`⏰ Deadline ce soir à 22h42`)}
+    ${p(`Hey ${opts.name}, n'oublie pas de soumettre ton travail pour <strong style="color:#f1f5f9;">${opts.moduleTitle}</strong> avant ce soir 22h42.`)}
+    ${p(`Passé cette heure, une tentative manquée sera comptée dans ton score de sérieux.`)}
+    ${btn("Soumettre maintenant →", `${APP_URL}/dashboard/module/${opts.moduleCode}`)}
+    ${p(`<em style="color:#64748b;">Si tu as déjà soumis, ignore cet email.</em>`)}
+  `)
+  return send(opts.to, `⏰ Deadline ce soir 22h42 — ${opts.moduleTitle}`, html)
+}
+
+/**
+ * Email résultat soumission
+ */
+export async function sendSubmissionResultEmail(opts: {
+  to: string
+  name: string
+  moduleTitle: string
+  moduleCode: string
+  score: number
+  passed: boolean
+  gpa: number
+}): Promise<SendResult> {
+  const scoreColor = opts.passed ? "#10b981" : "#ef4444"
+  const html = layout(`
+    ${badge(opts.passed ? "Module validé ✓" : "Module échoué", scoreColor)}
+    <br/><br/>
+    ${h1(opts.passed ? `Bravo ${opts.name} ! 🎉` : `Tentative échouée`)}
+    ${p(`Résultat pour <strong style="color:#f1f5f9;">${opts.moduleTitle}</strong> :`)}
+    <div style="background:#0f0f1a;border:1px solid ${scoreColor}33;border-radius:12px;padding:24px;margin:20px 0;text-align:center;">
+      <div style="font-size:48px;font-weight:800;color:${scoreColor};">${opts.score}/20</div>
+      <div style="font-size:13px;color:#64748b;margin-top:8px;">GPA mis à jour : <strong style="color:#f1f5f9;">${opts.gpa.toFixed(1)}/20</strong></div>
+    </div>
+    ${opts.passed
+      ? p(`Le module suivant est maintenant débloqué. Continue sur ta lancée !`)
+      : p(`Ne te décourage pas — relis le sujet, corrige les points signalés et re-soumet avant la prochaine deadline.`)
+    }
+    ${btn(opts.passed ? "Continuer le parcours →" : "Re-soumettre →", `${APP_URL}/dashboard/module/${opts.moduleCode}`)}
+  `)
+  return send(
+    opts.to,
+    opts.passed ? `✅ ${opts.moduleTitle} validé — ${opts.score}/20` : `❌ ${opts.moduleTitle} — tentative échouée (${opts.score}/20)`,
+    html
+  )
+}
+
+/**
+ * Email certificat généré
+ */
+export async function sendCertificateEmail(opts: {
+  to: string
+  name: string
+  trackName: string
+  gpa: number
+  pdfUrl: string
+  verificationCode: string
+}): Promise<SendResult> {
+  const html = layout(`
+    ${badge("Certificat émis 🏆", "#f59e0b")}
+    <br/><br/>
+    ${h1(`Félicitations ${opts.name} !`)}
+    ${p(`Tu as terminé le parcours <strong style="color:#f1f5f9;">${opts.trackName}</strong> avec un GPA de <strong style="color:#10b981;">${opts.gpa.toFixed(1)}/20</strong>. Ton certificat officiel est prêt.`)}
+    <div style="background:#0f0f1a;border:1px solid #f59e0b33;border-radius:12px;padding:24px;margin:20px 0;text-align:center;">
+      <div style="font-size:13px;color:#64748b;margin-bottom:8px;">Code de vérification</div>
+      <div style="font-size:18px;font-family:monospace;font-weight:700;color:#f59e0b;letter-spacing:2px;">${opts.verificationCode}</div>
+      <div style="font-size:12px;color:#475569;margin-top:8px;">Vérifiable sur ${APP_URL}/verify/${opts.verificationCode}</div>
+    </div>
+    ${btn("Télécharger mon certificat PDF →", opts.pdfUrl)}
+    ${p(`Partage ton profil public pour présenter tes compétences : <a href="${APP_URL}/profil/${opts.verificationCode}" style="color:#6366f1;">${APP_URL}/profil/...</a>`)}
+  `)
+  return send(opts.to, `🏆 Ton certificat Learning OS est prêt — ${opts.trackName}`, html)
+}

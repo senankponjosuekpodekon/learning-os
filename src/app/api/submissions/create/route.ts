@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { sendSubmissionResultEmail, sendModuleUnlockedEmail } from "@/lib/email"
 
 const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434"
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5-coder:7b"
@@ -98,12 +99,46 @@ export async function POST(req: Request) {
         },
       })
 
+      const updatedGpa = await recalculateGPA(enrollment.id)
+
       if (results.passed) {
-        await recalculateGPA(enrollment.id)
         await updateSeriousnessScore(enrollment.id, deadlineMissed ? "LATE_PASS" : "PASS")
-        await unlockNextModule(enrollment.id, module)
+        const nextModule = await unlockNextModule(enrollment.id, module)
+
+        // Email résultat
+        void sendSubmissionResultEmail({
+          to: session.user.email!,
+          name: session.user.name ?? "Apprenant",
+          moduleTitle: module.title,
+          moduleCode: module.code,
+          score: results.score,
+          passed: true,
+          gpa: updatedGpa,
+        })
+
+        // Email module suivant débloqué
+        if (nextModule) {
+          void sendModuleUnlockedEmail({
+            to: session.user.email!,
+            name: session.user.name ?? "Apprenant",
+            moduleTitle: nextModule.title,
+            moduleCode: nextModule.code,
+            deadlineStr: new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }),
+          })
+        }
       } else {
         await updateSeriousnessScore(enrollment.id, deadlineMissed ? "LATE_FAIL" : "FAIL")
+
+        // Email échec
+        void sendSubmissionResultEmail({
+          to: session.user.email!,
+          name: session.user.name ?? "Apprenant",
+          moduleTitle: module.title,
+          moduleCode: module.code,
+          score: results.score,
+          passed: false,
+          gpa: updatedGpa,
+        })
       }
     }
 
@@ -303,12 +338,12 @@ function isAfterDeadline(now: Date, deadline: Date | null | undefined): boolean 
 
 // ─── GPA ─────────────────────────────────────────────────────────────────────
 
-async function recalculateGPA(enrollmentId: string) {
+async function recalculateGPA(enrollmentId: string): Promise<number> {
   const progresses = await db.moduleProgress.findMany({
     where: { enrollmentId, status: "COMPLETED" },
     include: { module: true },
   })
-  if (progresses.length === 0) return
+  if (progresses.length === 0) return 0
 
   let totalWeight = 0
   let weightedSum = 0
@@ -324,6 +359,7 @@ async function recalculateGPA(enrollmentId: string) {
     create: { enrollmentId, value: gpaValue, totalModules: progresses.length, passedModules: progresses.length },
     update: { value: gpaValue, passedModules: progresses.length, totalModules: progresses.length },
   })
+  return gpaValue
 }
 
 // ─── Score de sérieux ─────────────────────────────────────────────────────────
@@ -369,13 +405,13 @@ async function unlockNextModule(
       track: { id: string }
     }
   }
-) {
+): Promise<{ id: string; title: string; code: string } | null> {
   const levelModules = currentModule.levelRef.modules.sort((a, b) => a.order - b.order)
   const currentIdx = levelModules.findIndex((m) => m.id === currentModule.id)
 
-  if (currentIdx === -1) return
+  if (currentIdx === -1) return null
 
-  const nextInLevel = levelModules[currentIdx + 1]
+  const nextInLevel: typeof levelModules[0] | undefined = levelModules[currentIdx + 1]
 
   if (nextInLevel) {
     // Débloquer le module suivant dans le même niveau
@@ -394,55 +430,33 @@ async function unlockNextModule(
         deadline: computeDeadline(new Date()),
       },
     })
-    return
+    const m = await db.module.findUnique({ where: { id: nextInLevel.id }, select: { id: true, title: true, code: true } })
+    return m ?? null
+  } else {
+    // Dernier module du niveau — vérifier si tous les modules sont validés
+    const levelModuleIds = levelModules.map((m) => m.id)
+    const allCompleted = await db.moduleProgress.count({
+      where: { enrollmentId, moduleId: { in: levelModuleIds }, status: "COMPLETED" },
+    })
+    if (allCompleted < levelModuleIds.length) return null
+
+    // Chercher le niveau suivant
+    const nextLevel = await db.level.findFirst({
+      where: { trackId: currentModule.levelRef.track.id, order: currentModule.levelRef.order + 1 },
+      include: { modules: { where: { isPublished: true }, orderBy: { order: "asc" }, take: 1 } },
+    })
+    if (!nextLevel || nextLevel.modules.length === 0) return null
+
+    const firstModuleNextLevel = nextLevel.modules[0]
+    await db.moduleProgress.upsert({
+      where: { enrollmentId_moduleId: { enrollmentId, moduleId: firstModuleNextLevel.id } },
+      create: { enrollmentId, moduleId: firstModuleNextLevel.id, status: "AVAILABLE", unlockedAt: new Date(), deadline: computeDeadline(new Date()) },
+      update: { status: "AVAILABLE", unlockedAt: new Date(), deadline: computeDeadline(new Date()) },
+    })
+    await db.enrollment.update({ where: { id: enrollmentId }, data: { currentLevelOrder: nextLevel.order } })
+    const m = await db.module.findUnique({ where: { id: firstModuleNextLevel.id }, select: { id: true, title: true, code: true } })
+    return m ?? null
   }
-
-  // Dernier module du niveau — vérifier si tous les modules sont validés
-  const levelModuleIds = levelModules.map((m) => m.id)
-  const allCompleted = await db.moduleProgress.count({
-    where: {
-      enrollmentId,
-      moduleId: { in: levelModuleIds },
-      status: "COMPLETED",
-    },
-  })
-
-  if (allCompleted < levelModules.length) return
-
-  // Chercher le niveau suivant
-  const nextLevel = await db.level.findFirst({
-    where: {
-      trackId: currentModule.levelRef.track.id,
-      order: currentModule.levelRef.order + 1,
-    },
-    include: { modules: { where: { isPublished: true }, orderBy: { order: "asc" }, take: 1 } },
-  })
-
-  if (!nextLevel || nextLevel.modules.length === 0) return
-
-  const firstModuleNextLevel = nextLevel.modules[0]
-
-  await db.moduleProgress.upsert({
-    where: { enrollmentId_moduleId: { enrollmentId, moduleId: firstModuleNextLevel.id } },
-    create: {
-      enrollmentId,
-      moduleId: firstModuleNextLevel.id,
-      status: "AVAILABLE",
-      unlockedAt: new Date(),
-      deadline: computeDeadline(new Date()),
-    },
-    update: {
-      status: "AVAILABLE",
-      unlockedAt: new Date(),
-      deadline: computeDeadline(new Date()),
-    },
-  })
-
-  // Mettre à jour le niveau courant dans l'enrollment
-  await db.enrollment.update({
-    where: { id: enrollmentId },
-    data: { currentLevelOrder: nextLevel.order },
-  })
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

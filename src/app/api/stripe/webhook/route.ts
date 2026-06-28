@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { stripe } from "@/lib/stripe"
 import { db } from "@/lib/db"
+import { sendWelcomeEmail } from "@/lib/email"
 import type Stripe from "stripe"
 
 /**
@@ -72,6 +73,19 @@ export async function POST(req: Request) {
               await db.seriousnessScore.create({ data: { enrollmentId: enrollment.id } })
             }
           }
+        }
+
+        // Email de bienvenue
+        const welcomeUser = await db.user.findUnique({ where: { id: userId }, select: { email: true, name: true, firstName: true } })
+        const firstMod = track?.levels[0]?.modules[0]
+        if (welcomeUser?.email && firstMod) {
+          void sendWelcomeEmail({
+            to: welcomeUser.email,
+            name: welcomeUser.firstName ?? welcomeUser.name ?? "Apprenant",
+            trackName: track?.name ?? "",
+            firstModuleTitle: firstMod.title,
+            firstModuleCode: firstMod.code,
+          })
         }
 
         console.log(`[STRIPE] Paiement confirmé — userId: ${userId}, trackId: ${trackId ?? "none"}`)
