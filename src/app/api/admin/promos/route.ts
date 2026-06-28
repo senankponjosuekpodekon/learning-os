@@ -1,0 +1,33 @@
+import { NextResponse } from "next/server"
+import { auth } from "@/lib/auth"
+import { db } from "@/lib/db"
+
+export async function POST(req: Request) {
+  try {
+    const session = await auth()
+    if (!session || !["ADMIN", "SUPER_ADMIN"].includes(session.user.role ?? "")) {
+      return NextResponse.json({ error: "Non autorisé." }, { status: 403 })
+    }
+
+    const { name, trackId, status, maxSize, startDate, endDate } = await req.json()
+    if (!name || !trackId || !startDate) {
+      return NextResponse.json({ error: "Nom, parcours et date requis." }, { status: 400 })
+    }
+
+    const promo = await db.promo.create({
+      data: {
+        name,
+        trackId,
+        status: status ?? "UPCOMING",
+        maxSize: maxSize ?? 30,
+        startDate: new Date(startDate),
+        endDate: endDate ? new Date(endDate) : null,
+      },
+    })
+
+    return NextResponse.json(promo, { status: 201 })
+  } catch (err) {
+    console.error("[ADMIN_PROMO_CREATE]", err)
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
+  }
+}
