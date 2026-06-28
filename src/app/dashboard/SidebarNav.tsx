@@ -10,12 +10,16 @@ import {
   LogOut,
   Bell,
   UserCircle,
+  Trophy,
+  Map,
 } from "lucide-react"
 
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard", exact: true },
-  { href: "/dashboard/profile", icon: UserCircle, label: "Mon profil", exact: false },
+  { href: "/dashboard/track", icon: Map, label: "Mon parcours", exact: false },
+  { href: "/dashboard/leaderboard", icon: Trophy, label: "Classement", exact: false },
   { href: "/dashboard/promo", icon: Users, label: "Ma promo", exact: false },
+  { href: "/dashboard/profile", icon: UserCircle, label: "Mon profil", exact: false },
   { href: "/dashboard/notifications", icon: Bell, label: "Notifications", exact: false },
   { href: "/dashboard/support", icon: LifeBuoy, label: "Support", exact: false },
 ]

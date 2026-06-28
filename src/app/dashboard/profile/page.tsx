@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { Award, Download, TrendingUp, CheckCircle2, Star, Calendar } from "lucide-react"
+import { Award, Download, TrendingUp, CheckCircle2, Star, Calendar, ExternalLink } from "lucide-react"
 
 export default async function ProfilePage() {
   const session = await auth()
@@ -84,6 +84,10 @@ export default async function ProfilePage() {
               <Calendar className="w-3.5 h-3.5" />
               Membre depuis {memberSince}
             </div>
+            <Link href={`/profil/${session.user.id}`} target="_blank" className="mt-3 flex items-center justify-center gap-1.5 text-xs w-full py-2 rounded-lg border transition-colors hover:opacity-80" style={{ borderColor: "var(--primary)", color: "var(--primary)" }}>
+              <ExternalLink className="w-3.5 h-3.5" />
+              Voir mon profil public
+            </Link>
           </div>
 
           {/* Scores */}
