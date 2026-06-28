@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Plus, Trash2, Save, Eye, EyeOff, Link as LinkIcon } from "lucide-react"
+import { Plus, Trash2, Save, Eye, EyeOff, Link as LinkIcon, FileUp, CheckCircle2 } from "lucide-react"
+import { UploadButton } from "@/lib/uploadthing"
 
 type Exercise = { id?: string; title: string; description: string; order: number; difficulty: number; isDefi?: boolean }
 type Skill = { id?: string; name: string }
@@ -202,19 +203,49 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
           </Field>
         </div>
 
-        <Field label="URL du PDF (brief)">
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <Input value={form.pdfUrl ?? ""} onChange={(v) => setForm({ ...form, pdfUrl: v })}
-                placeholder="https://..." />
+        <Field label="PDF du brief">
+          <div className="space-y-2">
+            {/* Zone upload */}
+            <div className="flex items-center gap-3">
+              <UploadButton
+                endpoint="modulePdf"
+                onClientUploadComplete={(res) => {
+                  if (res?.[0]?.ufsUrl) setForm({ ...form, pdfUrl: res[0].ufsUrl })
+                }}
+                onUploadError={(err) => alert(`Erreur upload : ${err.message}`)}
+                appearance={{
+                  button: {
+                    background: "var(--surface-2)",
+                    border: "1px solid var(--border)",
+                    color: "var(--foreground)",
+                    borderRadius: "12px",
+                    padding: "8px 16px",
+                    fontSize: "13px",
+                  },
+                }}
+                content={{ button: (<><FileUp className="w-4 h-4 mr-2 inline" />Uploader un PDF</>) }}
+              />
+              {form.pdfUrl && (
+                <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--success)" }}>
+                  <CheckCircle2 className="w-3.5 h-3.5" /> PDF uploadé
+                </div>
+              )}
             </div>
-            {form.pdfUrl && (
-              <a href={form.pdfUrl} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs border"
-                style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
-                <LinkIcon className="w-3.5 h-3.5" /> Voir
-              </a>
-            )}
+            {/* Ou URL manuelle */}
+            <div className="flex gap-2 items-center">
+              <span className="text-xs flex-shrink-0" style={{ color: "var(--foreground-muted)" }}>ou URL :</span>
+              <div className="flex-1">
+                <Input value={form.pdfUrl ?? ""} onChange={(v) => setForm({ ...form, pdfUrl: v })}
+                  placeholder="https://..." />
+              </div>
+              {form.pdfUrl && (
+                <a href={form.pdfUrl} target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs border flex-shrink-0"
+                  style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
+                  <LinkIcon className="w-3.5 h-3.5" /> Voir
+                </a>
+              )}
+            </div>
           </div>
         </Field>
 
