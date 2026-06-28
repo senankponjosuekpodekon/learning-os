@@ -39,12 +39,13 @@ export async function POST(req: Request) {
           data: { isActive: true },
         })
 
+        let track: Awaited<ReturnType<typeof db.track.findUnique<{ where: { id: string }; include: { levels: { include: { modules: true } } } }>>> | null = null
         if (trackId) {
           const existing = await db.enrollment.findUnique({
             where: { userId_trackId: { userId, trackId } },
           })
           if (!existing) {
-            const track = await db.track.findUnique({
+            track = await db.track.findUnique({
               where: { id: trackId },
               include: { levels: { orderBy: { order: "asc" }, take: 1, include: { modules: { where: { isPublished: true }, orderBy: { order: "asc" }, take: 1 } } } },
             })

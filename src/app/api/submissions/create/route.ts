@@ -82,7 +82,7 @@ export async function POST(req: Request) {
         status: results.passed ? "PASSED" : "FAILED",
         score: results.score,
         scriptResults: results.details as object[],
-        feedback: results.aiReview ? { aiReview: results.aiReview } : null,
+        feedback: results.aiReview ? { aiReview: results.aiReview } : undefined,
         correctedAt: new Date(),
       },
     })
