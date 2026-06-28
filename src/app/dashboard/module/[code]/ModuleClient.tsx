@@ -103,7 +103,11 @@ type SubmissionResult = {
   submissionId?: string
   message?: string
   score?: number
+  passed?: boolean
+  details?: ScriptResult[]
   scriptResults?: ScriptResult[]
+  aiReview?: string | null
+  deadlineMissed?: boolean
   error?: string
 }
 
@@ -470,57 +474,83 @@ export default function ModuleClient({ module, progress, submissions, userId }: 
 
                 {/* Résultat soumission */}
                 {submissionResult && (
-                  <div
-                    className="border rounded-2xl p-6"
-                    style={{
-                      background: submissionResult.success ? "rgba(16,185,129,0.05)" : "rgba(239,68,68,0.05)",
-                      borderColor: submissionResult.success ? "rgba(16,185,129,0.2)" : "rgba(239,68,68,0.2)",
-                    }}
-                  >
-                    <div className="flex items-center gap-2 mb-3">
-                      {submissionResult.success
-                        ? <CheckCircle2 className="w-5 h-5" style={{ color: "var(--success)" }} />
-                        : <XCircle className="w-5 h-5" style={{ color: "var(--error)" }} />
-                      }
-                      <span className="font-semibold text-sm">
-                        {submissionResult.success ? "Soumission envoyée — Correction en cours..." : "Erreur de soumission"}
-                      </span>
+                  <div className="space-y-3">
+                    {/* Header résultat */}
+                    <div
+                      className="border rounded-2xl p-5"
+                      style={{
+                        background: submissionResult.passed ? "rgba(16,185,129,0.05)" : "rgba(239,68,68,0.05)",
+                        borderColor: submissionResult.passed ? "rgba(16,185,129,0.2)" : "rgba(239,68,68,0.2)",
+                      }}
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                          {submissionResult.passed
+                            ? <CheckCircle2 className="w-5 h-5" style={{ color: "var(--success)" }} />
+                            : <XCircle className="w-5 h-5" style={{ color: "var(--error)" }} />
+                          }
+                          <span className="font-semibold text-sm">{submissionResult.message}</span>
+                        </div>
+                        {submissionResult.score !== undefined && (
+                          <span className="text-2xl font-bold"
+                            style={{ color: submissionResult.passed ? "var(--success)" : "var(--error)" }}>
+                            {submissionResult.score}/20
+                          </span>
+                        )}
+                      </div>
+
+                      {submissionResult.error && (
+                        <p className="text-sm" style={{ color: "var(--error)" }}>{submissionResult.error}</p>
+                      )}
+
+                      {/* Alerte deadline */}
+                      {submissionResult.deadlineMissed && (
+                        <div className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg mt-2"
+                          style={{ background: "rgba(239,68,68,0.08)", color: "var(--error)" }}>
+                          <Clock className="w-3.5 h-3.5 flex-shrink-0" />
+                          Soumis après 22h42 — pénalité score de sérieux appliquée.
+                        </div>
+                      )}
                     </div>
 
-                    {submissionResult.error && (
-                      <p className="text-sm" style={{ color: "var(--error)" }}>{submissionResult.error}</p>
+                    {/* Checks Moulinette */}
+                    {(submissionResult.details ?? submissionResult.scriptResults)?.length && (
+                      <div className="border rounded-2xl overflow-hidden"
+                        style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+                        <div className="px-5 py-3 border-b text-xs font-semibold uppercase tracking-wider"
+                          style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
+                          Résultats Moulinette
+                        </div>
+                        <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+                          {(submissionResult.details ?? submissionResult.scriptResults ?? []).map((sr: ScriptResult, i: number) => (
+                            <div key={i} className="flex items-start gap-3 px-5 py-3">
+                              {sr.passed
+                                ? <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "var(--success)" }} />
+                                : <XCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "var(--error)" }} />
+                              }
+                              <div>
+                                <div className="text-sm font-medium">{sr.name ?? `Check ${i + 1}`}</div>
+                                {sr.feedback && (
+                                  <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>{sr.feedback}</div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     )}
 
-                    {submissionResult.scriptResults && (
-                      <div className="space-y-2 mt-3">
-                        <div className="text-xs font-medium mb-2" style={{ color: "var(--foreground-muted)" }}>
-                          Résultats des scripts :
+                    {/* IA Review */}
+                    {submissionResult.aiReview && (
+                      <div className="border rounded-2xl p-5"
+                        style={{ background: "rgba(99,102,241,0.04)", borderColor: "rgba(99,102,241,0.2)" }}>
+                        <div className="flex items-center gap-2 mb-2 text-xs font-semibold uppercase tracking-wider"
+                          style={{ color: "var(--primary)" }}>
+                          🤖 Review IA (Ollama)
                         </div>
-                        {submissionResult.scriptResults.map((sr: ScriptResult, i: number) => (
-                          <div key={i} className="flex items-start gap-2 text-sm">
-                            {sr.passed
-                              ? <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "var(--success)" }} />
-                              : <XCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "var(--error)" }} />
-                            }
-                            <div>
-                              <div className="font-medium">{sr.name ?? `Script ${i + 1}`}</div>
-                              {sr.feedback && (
-                                <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>{sr.feedback}</div>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                        {submissionResult.score !== undefined && (
-                          <div className="mt-3 pt-3 border-t flex items-center gap-2" style={{ borderColor: "var(--border)" }}>
-                            <span className="text-sm" style={{ color: "var(--foreground-muted)" }}>Score final :</span>
-                            <span
-                              className="text-lg font-bold"
-                              style={{ color: submissionResult.score >= 10 ? "var(--success)" : "var(--error)" }}
-                            >
-                              {submissionResult.score}/20
-                            </span>
-                          </div>
-                        )}
+                        <p className="text-sm leading-relaxed" style={{ color: "var(--foreground)" }}>
+                          {submissionResult.aiReview}
+                        </p>
                       </div>
                     )}
                   </div>
