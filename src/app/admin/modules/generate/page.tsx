@@ -13,7 +13,7 @@ export default async function GenerateModulePage() {
   })
 
   return (
-    <div className="p-8 max-w-2xl mx-auto">
+    <div className="p-4 md:p-8 max-w-2xl mx-auto">
       <div className="mb-8">
         <div className="flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full w-fit mb-4"
           style={{ background: "rgba(99,102,241,0.1)", color: "var(--primary)" }}>

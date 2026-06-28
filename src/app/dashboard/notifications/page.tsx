@@ -148,7 +148,7 @@ export default async function NotificationsPage() {
   const unread = notifs.filter((n) => !n.read).length
 
   return (
-    <div className="p-8 max-w-2xl mx-auto">
+    <div className="p-4 md:p-8 max-w-2xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold mb-1 flex items-center gap-2">

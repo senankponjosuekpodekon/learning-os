@@ -52,7 +52,7 @@ export default async function TrackPage() {
 
   if (!enrollment) {
     return (
-      <div className="p-8 text-center">
+      <div className="p-4 md:p-8 text-center">
         <div className="text-4xl mb-4">📚</div>
         <h2 className="text-xl font-bold mb-2">Tu n&apos;es inscrit à aucun parcours</h2>
         <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
@@ -74,7 +74,7 @@ export default async function TrackPage() {
   const progressPct = totalModules > 0 ? Math.round((completedCount / totalModules) * 100) : 0
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="p-4 md:p-8 max-w-4xl mx-auto">
       {/* Header parcours */}
       <div className="border rounded-2xl p-6 mb-8" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <div className="flex items-start justify-between mb-4">

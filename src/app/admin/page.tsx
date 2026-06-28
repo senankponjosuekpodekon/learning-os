@@ -41,7 +41,7 @@ export default async function AdminPage() {
   ]
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
+    <div className="p-4 md:p-8 max-w-6xl mx-auto">
       <div className="mb-8">
         <h1 className="text-2xl font-bold mb-1">Vue d&apos;ensemble</h1>
         <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>

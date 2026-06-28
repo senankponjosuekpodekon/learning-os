@@ -55,7 +55,7 @@ export default async function PromoPage() {
 
   if (!membership) {
     return (
-      <div className="p-8 text-center" style={{ color: "var(--foreground-muted)" }}>
+      <div className="p-4 md:p-8 text-center" style={{ color: "var(--foreground-muted)" }}>
         <div className="text-4xl mb-4">👥</div>
         <h2 className="text-xl font-bold mb-2" style={{ color: "var(--foreground)" }}>
           Tu n&apos;es pas encore dans une promo

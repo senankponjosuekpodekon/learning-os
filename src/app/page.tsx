@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ArrowRight, BookOpen, Award, Users, TrendingUp, Zap, Shield } from "lucide-react"
+import HomeNav from "./HomeNav"
 
 const sectors = [
   { icon: "💻", label: "Digital & Tech", count: "12 parcours", color: "from-indigo-500/20 to-indigo-600/5" },
@@ -53,34 +54,7 @@ const features = [
 export default function HomePage() {
   return (
     <div className="min-h-screen" style={{ background: "var(--background)", color: "var(--foreground)" }}>
-      {/* Navbar */}
-      <nav className="border-b sticky top-0 z-50 backdrop-blur-md" style={{ borderColor: "var(--border)", background: "rgba(15,15,26,0.85)" }}>
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "var(--primary)" }}>
-              <span className="text-white font-bold text-sm">L</span>
-            </div>
-            <span className="font-bold text-lg">Learning OS</span>
-          </div>
-          <div className="hidden md:flex items-center gap-8 text-sm" style={{ color: "var(--foreground-muted)" }}>
-            <Link href="/domains" className="hover:text-white transition-colors">Parcours</Link>
-            <Link href="/about" className="hover:text-white transition-colors">Notre approche</Link>
-            <Link href="/pricing" className="hover:text-white transition-colors">Tarifs</Link>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link href="/auth/login" className="text-sm transition-colors" style={{ color: "var(--foreground-muted)" }}>
-              Connexion
-            </Link>
-            <Link
-              href="/auth/register"
-              className="text-sm text-white px-4 py-2 rounded-lg transition-colors font-medium"
-              style={{ background: "var(--primary)" }}
-            >
-              Commencer
-            </Link>
-          </div>
-        </div>
-      </nav>
+      <HomeNav />
 
       {/* Hero */}
       <section className="relative overflow-hidden">

@@ -200,7 +200,7 @@ export default function UsersClient({ users, currentUserId }: { users: User[]; c
         </div>
       </div>
 
-      <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+      <div className="overflow-x-auto"><div className="border rounded-2xl overflow-hidden min-w-[640px]" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         {/* En-têtes */}
         <div className="grid grid-cols-12 gap-3 px-5 py-3 border-b text-xs font-semibold uppercase tracking-wider"
           style={{ borderColor: "var(--border)", color: "var(--foreground-muted)", background: "var(--surface-2)" }}>
@@ -222,6 +222,7 @@ export default function UsersClient({ users, currentUserId }: { users: User[]; c
             filtered.map((u) => <UserRow key={u.id} user={u} currentUserId={currentUserId} />)
           )}
         </div>
+      </div>
       </div>
 
       <div className="mt-3 text-xs" style={{ color: "var(--foreground-muted)" }}>

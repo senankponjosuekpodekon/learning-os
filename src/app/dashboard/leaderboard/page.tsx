@@ -127,7 +127,7 @@ export default async function LeaderboardPage() {
           )}
 
           {/* Tableau classement */}
-          <div className="border rounded-2xl overflow-hidden"
+          <div className="overflow-x-auto"><div className="border rounded-2xl overflow-hidden min-w-[640px]"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             {/* En-têtes */}
             <div className="grid grid-cols-12 px-5 py-3 border-b text-xs font-semibold uppercase tracking-wider"
@@ -204,6 +204,7 @@ export default async function LeaderboardPage() {
                 )
               })}
             </div>
+          </div>
           </div>
 
           {/* Légende */}

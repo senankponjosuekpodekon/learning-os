@@ -48,7 +48,7 @@ export default async function AdminPromoDetailPage({
   if (id !== "new" && !promo) notFound()
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="p-4 md:p-8 max-w-4xl mx-auto">
       <h1 className="text-2xl font-bold mb-8">
         {id === "new" ? "Nouvelle promotion" : `Gérer — ${promo?.name}`}
       </h1>

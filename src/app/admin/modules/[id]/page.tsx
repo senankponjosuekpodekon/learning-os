@@ -33,7 +33,7 @@ export default async function AdminModuleEditPage({
   if (id !== "new" && !module) notFound()
 
   return (
-    <div className="p-8 max-w-3xl mx-auto">
+    <div className="p-4 md:p-8 max-w-3xl mx-auto">
       <h1 className="text-2xl font-bold mb-8">
         {id === "new" ? "Nouveau module" : `Éditer — ${module?.code}`}
       </h1>

@@ -17,7 +17,7 @@ export default async function AdminModulesPage() {
   })
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
+    <div className="p-4 md:p-8 max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold mb-1">Modules</h1>
@@ -34,7 +34,7 @@ export default async function AdminModulesPage() {
         </Link>
       </div>
 
-      <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+      <div className="overflow-x-auto"><div className="border rounded-2xl overflow-hidden min-w-[640px]" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <div className="px-6 py-3 border-b grid grid-cols-12 gap-4 text-xs font-medium uppercase tracking-wider"
           style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
           <div className="col-span-1">#</div>
@@ -92,6 +92,7 @@ export default async function AdminModulesPage() {
             </div>
           ))}
         </div>
+      </div>
       </div>
     </div>
   )

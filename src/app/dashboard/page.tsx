@@ -117,7 +117,7 @@ export default async function DashboardPage() {
   const firstName = user?.firstName ?? session.user.name?.split(" ")[0] ?? "toi"
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
+    <div className="p-4 md:p-8 max-w-6xl mx-auto">
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-2xl font-bold mb-1">
