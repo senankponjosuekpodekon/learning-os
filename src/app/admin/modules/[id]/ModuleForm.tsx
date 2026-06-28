@@ -152,7 +152,7 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
           Informations générales
         </h2>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Code *">
             <Input value={form.code} onChange={(v) => setForm({ ...form, code: v })} placeholder="WEB-01" />
           </Field>
@@ -181,7 +181,7 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
             placeholder="Contenu pédagogique du module..." rows={3} />
         </Field>
 
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Field label="Difficulté">
             <select
               value={form.level}

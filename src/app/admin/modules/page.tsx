@@ -35,7 +35,7 @@ export default async function AdminModulesPage() {
       </div>
 
       <div className="overflow-x-auto"><div className="border rounded-2xl overflow-hidden min-w-[640px]" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-        <div className="px-6 py-3 border-b grid grid-cols-12 gap-4 text-xs font-medium uppercase tracking-wider"
+        <div className="px-4 py-3 border-b grid grid-cols-12 gap-4 text-xs font-medium uppercase tracking-wider"
           style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
           <div className="col-span-1">#</div>
           <div className="col-span-4">Module</div>
@@ -48,7 +48,7 @@ export default async function AdminModulesPage() {
 
         <div className="divide-y" style={{ borderColor: "var(--border)" }}>
           {modules.map((mod) => (
-            <div key={mod.id} className="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:opacity-90 transition-opacity">
+            <div key={mod.id} className="grid grid-cols-12 gap-4 px-4 py-4 items-center hover:opacity-90 transition-opacity">
               <div className="col-span-1">
                 <span className="text-xs font-mono px-2 py-0.5 rounded" style={{ background: "var(--surface-2)", color: "var(--foreground-muted)" }}>
                   {mod.code}

@@ -332,7 +332,7 @@ export default async function DashboardPage() {
             className="border rounded-2xl overflow-hidden"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
-            <div className="px-6 py-4 border-b flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
+            <div className="px-4 md:px-6 py-4 border-b flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
               <div className="text-sm font-semibold">Tous les modules</div>
               <Link
                 href="/dashboard/track"
@@ -344,14 +344,14 @@ export default async function DashboardPage() {
             </div>
             <div className="divide-y" style={{ borderColor: "var(--border)" }}>
               {progresses.length === 0 ? (
-                <div className="px-6 py-8 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
+                <div className="px-4 md:px-6 py-8 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
                   Aucun module disponible pour le moment.
                 </div>
               ) : (
                 progresses.map((p: Progress, i: number) => (
                   <div
                     key={p.id}
-                    className="flex items-center gap-4 px-6 py-4 transition-colors"
+                    className="flex items-center gap-4 px-4 md:px-6 py-4 transition-colors"
                     style={{
                       opacity: p.status === "LOCKED" ? 0.5 : 1,
                       borderColor: "var(--border)",

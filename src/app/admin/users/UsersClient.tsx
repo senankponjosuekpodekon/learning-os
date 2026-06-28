@@ -215,7 +215,7 @@ export default function UsersClient({ users, currentUserId }: { users: User[]; c
 
         <div className="divide-y" style={{ borderColor: "var(--border)" }}>
           {filtered.length === 0 ? (
-            <div className="px-6 py-10 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
+            <div className="px-4 py-10 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
               Aucun utilisateur.
             </div>
           ) : (

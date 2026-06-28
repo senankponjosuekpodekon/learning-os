@@ -102,18 +102,18 @@ export default async function AdminPage() {
 
       {/* Soumissions récentes */}
       <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-        <div className="px-6 py-4 border-b flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
+        <div className="px-4 md:px-6 py-4 border-b flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
           <div className="text-sm font-semibold">Soumissions récentes</div>
           <Link href="/admin/submissions" className="text-xs" style={{ color: "var(--primary)" }}>Tout voir →</Link>
         </div>
         <div className="divide-y" style={{ borderColor: "var(--border)" }}>
           {recentSubmissions.length === 0 ? (
-            <div className="px-6 py-8 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
+            <div className="px-4 md:px-6 py-8 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
               Aucune soumission pour le moment.
             </div>
           ) : (
             recentSubmissions.map((sub) => (
-              <div key={sub.id} className="flex items-center gap-4 px-6 py-3">
+              <div key={sub.id} className="flex items-center gap-4 px-4 md:px-6 py-3">
                 <div
                   className="w-2 h-2 rounded-full flex-shrink-0"
                   style={{
