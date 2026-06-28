@@ -44,11 +44,11 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const gpaColor = gpa >= 16 ? "var(--success)" : gpa >= 12 ? "var(--primary)" : gpa >= 10 ? "var(--warning)" : "var(--error)"
 
   return (
-    <div className="min-h-screen py-12 px-6" style={{ background: "var(--background)" }}>
+    <div className="min-h-screen py-8 md:py-12 px-4 md:px-6" style={{ background: "var(--background)" }}>
       <div className="max-w-2xl mx-auto space-y-6">
 
         {/* Header profil */}
-        <div className="border rounded-2xl p-8 text-center"
+        <div className="border rounded-2xl p-5 md:p-8 text-center"
           style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <div className="w-20 h-20 rounded-full mx-auto mb-4 flex items-center justify-center text-3xl font-bold"
             style={{ background: "rgba(99,102,241,0.15)", color: "var(--primary)" }}>
@@ -74,8 +74,8 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
 
         {/* Scores */}
         {enrollment && (
-          <div className="grid grid-cols-2 gap-4">
-            <div className="border rounded-2xl p-6 text-center"
+          <div className="grid grid-cols-2 gap-3 md:gap-4">
+            <div className="border rounded-2xl p-4 md:p-6 text-center"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
               <div className="text-4xl font-bold mb-1" style={{ color: gpaColor }}>
                 {gpa.toFixed(1)}
@@ -85,7 +85,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 {completedModules.length} module{completedModules.length > 1 ? "s" : ""} validé{completedModules.length > 1 ? "s" : ""}
               </div>
             </div>
-            <div className="border rounded-2xl p-6 text-center"
+            <div className="border rounded-2xl p-4 md:p-6 text-center"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
               <div className="text-4xl font-bold mb-1" style={{ color: seriousness >= 80 ? "var(--success)" : seriousness >= 60 ? "var(--warning)" : "var(--error)" }}>
                 {seriousness}
@@ -98,7 +98,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
 
         {/* Compétences acquises */}
         {uniqueSkills.length > 0 && (
-          <div className="border rounded-2xl p-6"
+          <div className="border rounded-2xl p-4 md:p-6"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <h2 className="font-semibold mb-4 flex items-center gap-2">
               <Star className="w-4 h-4" style={{ color: "var(--primary)" }} />
@@ -120,14 +120,14 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
         {completedModules.length > 0 && (
           <div className="border rounded-2xl overflow-hidden"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-            <div className="px-6 py-4 border-b font-semibold flex items-center gap-2"
+            <div className="px-4 md:px-6 py-4 border-b font-semibold flex items-center gap-2"
               style={{ borderColor: "var(--border)" }}>
               <BookOpen className="w-4 h-4" style={{ color: "var(--primary)" }} />
               Modules validés
             </div>
             <div className="divide-y" style={{ borderColor: "var(--border)" }}>
               {completedModules.map((mp) => (
-                <div key={mp.id} className="flex items-center justify-between px-6 py-3">
+                <div key={mp.id} className="flex items-center justify-between px-4 md:px-6 py-3">
                   <div>
                     <div className="text-sm font-medium">{mp.module.title}</div>
                     <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
@@ -149,7 +149,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
 
         {/* Certificats */}
         {user.certificates.length > 0 && (
-          <div className="border rounded-2xl p-6"
+          <div className="border rounded-2xl p-4 md:p-6"
             style={{ background: "rgba(99,102,241,0.04)", borderColor: "rgba(99,102,241,0.2)" }}>
             <h2 className="font-semibold mb-4 flex items-center gap-2">
               <Award className="w-4 h-4" style={{ color: "var(--primary)" }} />

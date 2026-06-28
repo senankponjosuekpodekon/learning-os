@@ -21,7 +21,7 @@ export default async function PricingPage() {
   })
 
   return (
-    <div className="min-h-screen py-20 px-6" style={{ background: "var(--background)" }}>
+    <div className="min-h-screen py-12 md:py-20 px-4 md:px-6" style={{ background: "var(--background)" }}>
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="text-center mb-16">
@@ -60,7 +60,7 @@ export default async function PricingPage() {
         </div>
 
         {/* Features */}
-        <div className="border rounded-2xl p-8" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+        <div className="border rounded-2xl p-5 md:p-8" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <div className="flex items-center gap-2 mb-6">
             <Shield className="w-5 h-5" style={{ color: "var(--primary)" }} />
             <h2 className="font-semibold">Inclus dans les deux formules</h2>
@@ -76,7 +76,7 @@ export default async function PricingPage() {
         </div>
 
         {/* Certificat */}
-        <div className="mt-8 border rounded-2xl p-6 flex items-start gap-4"
+        <div className="mt-8 border rounded-2xl p-4 md:p-6 flex items-start gap-4"
           style={{ background: "rgba(99,102,241,0.04)", borderColor: "rgba(99,102,241,0.2)" }}>
           <Award className="w-8 h-8 flex-shrink-0 mt-1" style={{ color: "var(--primary)" }} />
           <div>

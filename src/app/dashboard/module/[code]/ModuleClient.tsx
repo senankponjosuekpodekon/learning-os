@@ -149,39 +149,34 @@ export default function ModuleClient({ module, progress, submissions, userId }: 
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
       {/* Header */}
       <div className="border-b sticky top-0 z-30 backdrop-blur-md" style={{ borderColor: "var(--border)", background: "rgba(15,15,26,0.9)" }}>
-        <div className="max-w-5xl mx-auto px-6 py-3 flex items-center gap-4">
+        <div className="max-w-5xl mx-auto px-4 md:px-6 py-3 flex items-center gap-2 md:gap-4">
           <Link
             href="/dashboard"
-            className="flex items-center gap-1.5 text-sm transition-colors hover:opacity-80"
+            className="flex items-center gap-1 text-sm transition-colors hover:opacity-80 flex-shrink-0"
             style={{ color: "var(--foreground-muted)" }}
           >
             <ChevronLeft className="w-4 h-4" />
-            Dashboard
+            <span className="hidden sm:inline">Dashboard</span>
           </Link>
-          <span style={{ color: "var(--border)" }}>/</span>
-          <span className="text-sm" style={{ color: "var(--foreground-muted)" }}>
+          <span className="hidden sm:inline" style={{ color: "var(--border)" }}>/</span>
+          <span className="hidden sm:inline text-sm truncate max-w-24" style={{ color: "var(--foreground-muted)" }}>
             {module.levelRef.track.domain.name}
           </span>
-          <span style={{ color: "var(--border)" }}>/</span>
-          <span className="text-sm font-medium">{module.code}</span>
+          <span className="hidden sm:inline" style={{ color: "var(--border)" }}>/</span>
+          <span className="text-sm font-medium flex-shrink-0">{module.code}</span>
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-2">
             {progress?.deadline && (
               <div
-                className="flex items-center gap-1.5 text-xs px-3 py-1 rounded-full"
+                className="hidden sm:flex items-center gap-1.5 text-xs px-3 py-1 rounded-full"
                 style={{ background: "rgba(245,158,11,0.1)", color: "var(--warning)" }}
               >
                 <Clock className="w-3 h-3" />
-                Deadline :{" "}
-                {new Date(progress.deadline).toLocaleDateString("fr-FR", {
-                  day: "numeric",
-                  month: "short",
-                })}{" "}
-                · 22h42
+                {new Date(progress.deadline).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · 22h42
               </div>
             )}
             <div
-              className="text-xs px-3 py-1 rounded-full font-medium"
+              className="text-xs px-2.5 py-1 rounded-full font-medium flex-shrink-0"
               style={{ background: statusInfo.bg, color: statusInfo.color }}
             >
               {statusInfo.label}
@@ -190,7 +185,7 @@ export default function ModuleClient({ module, progress, submissions, userId }: 
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-6 py-8">
+      <div className="max-w-5xl mx-auto px-4 md:px-6 py-6 md:py-8">
         {/* Titre */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-2">
