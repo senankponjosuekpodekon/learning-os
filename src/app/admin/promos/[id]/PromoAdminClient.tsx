@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { Save, UserPlus, Trash2, Search } from "lucide-react"
 
 type User = { id: string; name: string | null; firstName: string | null; lastName: string | null; email: string }
-type Member = { id: string; joinedAt: string; user: User & { enrollments: Array<{ gpa: { value: number } | null }> } }
+type Member = { id: string; joinedAt: string; user: User & { enrollments: Array<{ gpa: { currentGpa: number } | null }> } }
 type Track = { id: string; name: string; domain: { name: string } }
 type Promo = {
   id: string; name: string; status: string; maxSize: number
@@ -226,7 +226,7 @@ export default function PromoAdminClient({
             ) : (
               <div className="divide-y" style={{ borderColor: "var(--border)" }}>
                 {members.map((m) => {
-                  const gpa = m.user.enrollments[0]?.gpa?.value
+                  const gpa = m.user.enrollments[0]?.gpa?.currentGpa
                   return (
                     <div key={m.id} className="flex items-center gap-4 px-4 py-3">
                       <div

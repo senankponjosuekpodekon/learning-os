@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { Users, BookOpen, FolderOpen, TrendingUp, AlertTriangle, CheckCircle2, Clock } from "lucide-react"
+import { Users, BookOpen, FolderOpen, TrendingUp, AlertTriangle, Clock } from "lucide-react"
 
 export default async function AdminPage() {
   const session = await auth()

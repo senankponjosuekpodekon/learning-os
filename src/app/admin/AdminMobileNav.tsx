@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useLayoutEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Menu, X, LayoutDashboard, BookOpen, Users, FolderOpen, BarChart2, Settings, ShieldCheck, Sparkles, ArrowLeft } from "lucide-react"
@@ -19,7 +19,8 @@ export default function AdminMobileNav() {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
 
-  useEffect(() => { setOpen(false) }, [pathname])
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useLayoutEffect(() => { setOpen(false) }, [pathname])
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : ""
     return () => { document.body.style.overflow = "" }

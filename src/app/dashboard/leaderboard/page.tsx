@@ -60,7 +60,7 @@ export default async function LeaderboardPage() {
         name: pm.user.firstName && pm.user.lastName
           ? `${pm.user.firstName} ${pm.user.lastName}`
           : pm.user.name ?? pm.user.email,
-        gpa: enroll?.gpa?.value ?? 0,
+        gpa: enroll?.gpa?.currentGpa ?? 0,
         seriousness: enroll?.seriousnessScore?.total ?? 100,
         modulesCompleted: enroll?.moduleProgresses.length ?? 0,
         isCurrentUser: pm.user.id === session.user.id,

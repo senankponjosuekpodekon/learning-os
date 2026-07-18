@@ -16,7 +16,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Code, titre et levelId requis." }, { status: 400 })
     }
 
-    const module = await db.module.create({
+    const moduleData = await db.module.create({
       data: {
         levelId,
         code: code.toUpperCase(),
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
       },
     })
 
-    return NextResponse.json(module, { status: 201 })
+    return NextResponse.json(moduleData, { status: 201 })
   } catch (err) {
     console.error("[ADMIN_MODULE_CREATE]", err)
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })

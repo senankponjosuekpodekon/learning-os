@@ -8,7 +8,7 @@ export default async function ModulePage({ params }: { params: Promise<{ code: s
   const session = await auth()
   if (!session) redirect("/auth/login")
 
-  const module = await db.module.findUnique({
+  const moduleData = await db.module.findUnique({
     where: { code },
     include: {
       exercises: { orderBy: { order: "asc" } },
@@ -20,7 +20,7 @@ export default async function ModulePage({ params }: { params: Promise<{ code: s
     },
   })
 
-  if (!module) notFound()
+  if (!moduleData) notFound()
 
   const enrollment = await db.enrollment.findFirst({
     where: { userId: session.user.id, isActive: true },
@@ -32,21 +32,21 @@ export default async function ModulePage({ params }: { params: Promise<{ code: s
         where: {
           enrollmentId_moduleId: {
             enrollmentId: enrollment.id,
-            moduleId: module.id,
+            moduleId: moduleData.id,
           },
         },
       })
     : null
 
   const submissions = await db.submission.findMany({
-    where: { userId: session.user.id, moduleId: module.id },
+    where: { userId: session.user.id, moduleId: moduleData.id },
     orderBy: { submittedAt: "desc" },
     take: 5,
   })
 
   return (
     <ModuleClient
-      module={JSON.parse(JSON.stringify(module))}
+      module={JSON.parse(JSON.stringify(moduleData))}
       progress={JSON.parse(JSON.stringify(progress))}
       submissions={JSON.parse(JSON.stringify(submissions))}
       userId={session.user.id}

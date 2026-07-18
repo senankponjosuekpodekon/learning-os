@@ -69,7 +69,7 @@ export async function POST(req: Request) {
 
     const count = await db.module.count({ where: { levelId } })
 
-    const module = await db.module.create({
+    const moduleData = await db.module.create({
       data: {
         levelId,
         code: generated.code,
@@ -86,7 +86,7 @@ export async function POST(req: Request) {
       include: { exercises: true, skills: true },
     })
 
-    return NextResponse.json({ success: true, module, source }, { status: 201 })
+    return NextResponse.json({ success: true, module: moduleData, source }, { status: 201 })
   } catch (err) {
     console.error("[AI_MODULE_GENERATE]", err)
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })

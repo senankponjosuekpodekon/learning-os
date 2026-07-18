@@ -1,8 +1,10 @@
 import Stripe from "stripe"
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: "2026-06-24.dahlia",
-})
+const stripeKey = process.env.STRIPE_SECRET_KEY
+
+export const stripe = stripeKey
+  ? new Stripe(stripeKey, { apiVersion: "2026-06-24.dahlia" })
+  : (undefined as unknown as Stripe)
 
 export const PLANS = {
   MONTHLY: {

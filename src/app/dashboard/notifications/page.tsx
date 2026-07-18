@@ -21,7 +21,7 @@ function buildNotifications(
     completedAt: Date | null
     unlockedAt: Date | null
     module: { title: string; code: string }
-    score: number | null
+    lastScore: number | null
   }>,
   seriousness: number | null
 ): Notif[] {
@@ -46,7 +46,7 @@ function buildNotifications(
     }
 
     // Module débloqué récemment (< 3j)
-    if (p.status === "AVAILABLE" && p.unlockedAt) {
+    if ((p.status === "AVAILABLE" || p.status === "UNLOCKED") && p.unlockedAt) {
       const days = (now.getTime() - p.unlockedAt.getTime()) / 1000 / 3600 / 24
       if (days < 3) {
         notifs.push({
@@ -68,7 +68,7 @@ function buildNotifications(
           id: `passed-${p.module.code}`,
           type: "passed",
           title: "Module validé ✓",
-          body: `Tu as validé "${p.module.title}" avec ${p.score}/20. Ton GPA a été mis à jour.`,
+          body: `Tu as validé "${p.module.title}" avec ${p.lastScore}/20. Ton GPA a été mis à jour.`,
           date: p.completedAt,
           read: true,
         })
@@ -83,7 +83,7 @@ function buildNotifications(
           id: `failed-${p.module.code}`,
           type: "failed",
           title: "Module non validé",
-          body: `"${p.module.title}" n'a pas été validé (score: ${p.score}/20). Tu peux re-soumettre.`,
+          body: `"${p.module.title}" n'a pas été validé (score: ${p.lastScore}/20). Tu peux re-soumettre.`,
           date: p.completedAt,
           read: false,
         })

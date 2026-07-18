@@ -17,7 +17,7 @@ export async function PATCH(
     const { levelId, code, title, description, level, order, durationDays, gpaWeight, pdfUrl, isPublished, exercises, skills } = body
 
     // Mettre à jour le module
-    const module = await db.module.update({
+    const moduleData = await db.module.update({
       where: { id },
       data: {
         levelId,
@@ -60,7 +60,7 @@ export async function PATCH(
       }
     }
 
-    return NextResponse.json(module)
+    return NextResponse.json(moduleData)
   } catch (err) {
     console.error("[ADMIN_MODULE_UPDATE]", err)
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })

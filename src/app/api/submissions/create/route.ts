@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { sendSubmissionResultEmail, sendModuleUnlockedEmail } from "@/lib/email"
+import { hitRateLimit } from "@/lib/rate-limit"
 
 const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434"
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5-coder:7b"
@@ -20,10 +21,18 @@ export async function POST(req: Request) {
     const session = await auth()
     if (!session) return NextResponse.json({ error: "Non authentifié." }, { status: 401 })
 
+    const limiter = hitRateLimit({ identifier: `submission:${session.user.id}`, limit: 3, windowMs: 10 * 60_000 })
+    if (!limiter.ok) {
+      return NextResponse.json(
+        { error: `Trop de soumissions. Réessaie dans ${limiter.retryAfter}s.` },
+        { status: 429 }
+      )
+    }
+
     const { moduleId, githubUrl, fileUrl } = await req.json()
     if (!moduleId) return NextResponse.json({ error: "moduleId requis." }, { status: 400 })
 
-    const module = await db.module.findUnique({
+    const moduleData = await db.module.findUnique({
       where: { id: moduleId },
       include: {
         exams: { take: 1 },
@@ -36,7 +45,7 @@ export async function POST(req: Request) {
         },
       },
     })
-    if (!module) return NextResponse.json({ error: "Module introuvable." }, { status: 404 })
+    if (!moduleData) return NextResponse.json({ error: "Module introuvable." }, { status: 404 })
 
     const enrollment = await db.enrollment.findFirst({
       where: { userId: session.user.id, isActive: true },
@@ -58,7 +67,7 @@ export async function POST(req: Request) {
       data: {
         userId: session.user.id,
         moduleId,
-        examId: module.exams[0]?.id ?? null,
+        examId: moduleData.exams[0]?.id ?? null,
         githubUrl: githubUrl ?? null,
         fileUrl: fileUrl ?? null,
         status: "CORRECTING",
@@ -68,7 +77,7 @@ export async function POST(req: Request) {
     // ── Lancer la Moulinette ──────────────────────────────────────────────────
     const results = await runMoulinette({
       githubUrl,
-      module: { title: module.title, description: module.description, exercises: module.exercises },
+      module: { title: moduleData.title, description: moduleData.description, exercises: moduleData.exercises },
     })
 
     // ── Vérifier la deadline 22h42 ────────────────────────────────────────────
@@ -89,11 +98,13 @@ export async function POST(req: Request) {
 
     // ── Mettre à jour la progression apprenant ────────────────────────────────
     if (progress && enrollment) {
+      const newBestScore = Math.max(progress?.bestScore ?? 0, results.score)
       await db.moduleProgress.update({
         where: { enrollmentId_moduleId: { enrollmentId: enrollment.id, moduleId } },
         data: {
           status: results.passed ? "COMPLETED" : "FAILED",
-          score: results.score,
+          lastScore: results.score,
+          bestScore: newBestScore,
           attempts: { increment: 1 },
           completedAt: results.passed ? new Date() : null,
         },
@@ -103,14 +114,14 @@ export async function POST(req: Request) {
 
       if (results.passed) {
         await updateSeriousnessScore(enrollment.id, deadlineMissed ? "LATE_PASS" : "PASS")
-        const nextModule = await unlockNextModule(enrollment.id, module)
+        const nextModule = await unlockNextModule(enrollment.id, moduleData)
 
         // Email résultat
         void sendSubmissionResultEmail({
           to: session.user.email!,
           name: session.user.name ?? "Apprenant",
-          moduleTitle: module.title,
-          moduleCode: module.code,
+          moduleTitle: moduleData.title,
+          moduleCode: moduleData.code,
           score: results.score,
           passed: true,
           gpa: updatedGpa,
@@ -133,8 +144,8 @@ export async function POST(req: Request) {
         void sendSubmissionResultEmail({
           to: session.user.email!,
           name: session.user.name ?? "Apprenant",
-          moduleTitle: module.title,
-          moduleCode: module.code,
+          moduleTitle: moduleData.title,
+          moduleCode: moduleData.code,
           score: results.score,
           passed: false,
           gpa: updatedGpa,
@@ -340,24 +351,29 @@ function isAfterDeadline(now: Date, deadline: Date | null | undefined): boolean 
 
 async function recalculateGPA(enrollmentId: string): Promise<number> {
   const progresses = await db.moduleProgress.findMany({
-    where: { enrollmentId, status: "COMPLETED" },
+    where: { enrollmentId, status: { in: ["COMPLETED", "FAILED"] } },
     include: { module: true },
   })
-  if (progresses.length === 0) return 0
+
+  const completed = progresses.filter((p) => p.status === "COMPLETED")
+  const passedModules = completed.length
+  const failedModules = progresses.filter((p) => p.status === "FAILED").length
+  const totalModules = passedModules + failedModules
 
   let totalWeight = 0
   let weightedSum = 0
-  for (const p of progresses) {
+  for (const p of completed) {
     const w = p.module.gpaWeight
+    const score = p.bestScore ?? p.lastScore ?? 0
     totalWeight += w
-    weightedSum += (p.score ?? 0) * w
+    weightedSum += score * w
   }
   const gpaValue = totalWeight > 0 ? weightedSum / totalWeight : 0
 
   await db.gPA.upsert({
     where: { enrollmentId },
-    create: { enrollmentId, value: gpaValue, totalModules: progresses.length, passedModules: progresses.length },
-    update: { value: gpaValue, passedModules: progresses.length, totalModules: progresses.length },
+    create: { enrollmentId, currentGpa: gpaValue, totalModules, passedModules, failedModules },
+    update: { currentGpa: gpaValue, totalModules, passedModules, failedModules },
   })
   return gpaValue
 }
@@ -420,12 +436,12 @@ async function unlockNextModule(
       create: {
         enrollmentId,
         moduleId: nextInLevel.id,
-        status: "AVAILABLE",
+        status: "UNLOCKED",
         unlockedAt: new Date(),
         deadline: computeDeadline(new Date()),
       },
       update: {
-        status: "AVAILABLE",
+        status: "UNLOCKED",
         unlockedAt: new Date(),
         deadline: computeDeadline(new Date()),
       },
@@ -450,8 +466,8 @@ async function unlockNextModule(
     const firstModuleNextLevel = nextLevel.modules[0]
     await db.moduleProgress.upsert({
       where: { enrollmentId_moduleId: { enrollmentId, moduleId: firstModuleNextLevel.id } },
-      create: { enrollmentId, moduleId: firstModuleNextLevel.id, status: "AVAILABLE", unlockedAt: new Date(), deadline: computeDeadline(new Date()) },
-      update: { status: "AVAILABLE", unlockedAt: new Date(), deadline: computeDeadline(new Date()) },
+      create: { enrollmentId, moduleId: firstModuleNextLevel.id, status: "UNLOCKED", unlockedAt: new Date(), deadline: computeDeadline(new Date()) },
+      update: { status: "UNLOCKED", unlockedAt: new Date(), deadline: computeDeadline(new Date()) },
     })
     await db.enrollment.update({ where: { id: enrollmentId }, data: { currentLevelOrder: nextLevel.order } })
     const m = await db.module.findUnique({ where: { id: firstModuleNextLevel.id }, select: { id: true, title: true, code: true } })

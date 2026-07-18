@@ -5,8 +5,11 @@ import Link from "next/link"
 import { CheckCircle2, Lock, PlayCircle, Clock, ChevronRight, Star } from "lucide-react"
 
 const statusConfig = {
+  VALIDATED: { label: "Validé", color: "var(--success)", bg: "rgba(16,185,129,0.1)", icon: CheckCircle2 },
   COMPLETED: { label: "Validé", color: "var(--success)", bg: "rgba(16,185,129,0.1)", icon: CheckCircle2 },
   IN_PROGRESS: { label: "En cours", color: "var(--primary)", bg: "rgba(99,102,241,0.1)", icon: PlayCircle },
+  SUBMITTED: { label: "Soumis", color: "var(--primary)", bg: "rgba(99,102,241,0.1)", icon: PlayCircle },
+  UNLOCKED: { label: "Débloqué", color: "var(--warning)", bg: "rgba(245,158,11,0.1)", icon: Clock },
   AVAILABLE: { label: "Disponible", color: "var(--warning)", bg: "rgba(245,158,11,0.1)", icon: Clock },
   FAILED: { label: "Échoué", color: "var(--error)", bg: "rgba(239,68,68,0.1)", icon: Clock },
   LOCKED: { label: "Verrouillé", color: "var(--foreground-muted)", bg: "var(--surface-2)", icon: Lock },
@@ -17,8 +20,6 @@ const levelLabel: Record<string, string> = {
   INTERMEDIATE: "Intermédiaire",
   ADVANCED: "Avancé",
 }
-
-const difficultyStars = (n: number) => "★".repeat(n) + "☆".repeat(3 - n)
 
 export default async function TrackPage() {
   const session = await auth()
@@ -91,8 +92,8 @@ export default async function TrackPage() {
             <div className="text-right">
               <div className="text-xs mb-0.5" style={{ color: "var(--foreground-muted)" }}>GPA actuel</div>
               <div className="text-2xl font-bold"
-                style={{ color: gpa.value >= 14 ? "var(--success)" : gpa.value >= 10 ? "var(--warning)" : "var(--error)" }}>
-                {gpa.value.toFixed(1)}
+                style={{ color: gpa.currentGpa >= 14 ? "var(--success)" : gpa.currentGpa >= 10 ? "var(--warning)" : "var(--error)" }}>
+                {gpa.currentGpa.toFixed(1)}
               </div>
             </div>
           )}
@@ -168,7 +169,7 @@ export default async function TrackPage() {
                           style={{ background: cfg.bg, color: cfg.color }}>
                           <cfg.icon className="w-3 h-3" />
                           {cfg.label}
-                          {progress?.score !== null && progress?.score !== undefined && ` — ${progress.score}/20`}
+                          {progress?.lastScore !== null && progress?.lastScore !== undefined && ` — ${progress.lastScore}/20`}
                         </div>
                       </div>
 

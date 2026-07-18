@@ -12,12 +12,12 @@ type Member = {
   user: {
     id: string; name: string | null; firstName: string | null; lastName: string | null
     enrollments: Array<{
-      gpa: { value: number } | null
+      gpa: { currentGpa: number } | null
       seriousnessScore: { total: number } | null
     }>
   }
 }
-type Event = { id: string; title: string; description: string | null; eventDate: string }
+type Event = { id: string; title: string; description: string | null; scheduledAt: string }
 type Promo = {
   id: string; name: string; status: string
   track: { name: string; domain: { name: string } }
@@ -56,7 +56,7 @@ function Avatar({ name, size = 8 }: { name: string | null; size?: number }) {
   )
 }
 
-function PostCard({ post, currentUserId, promoId }: { post: Post; currentUserId: string; promoId: string }) {
+function PostCard({ post, promoId }: { post: Post; promoId: string }) {
   const [showReplies, setShowReplies] = useState(false)
   const [replyContent, setReplyContent] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -168,8 +168,8 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
   }
 
   const sortedMembers = [...promo.members].sort((a, b) => {
-    const gpaA = a.user.enrollments[0]?.gpa?.value ?? 0
-    const gpaB = b.user.enrollments[0]?.gpa?.value ?? 0
+    const gpaA = a.user.enrollments[0]?.gpa?.currentGpa ?? 0
+    const gpaB = b.user.enrollments[0]?.gpa?.currentGpa ?? 0
     return gpaB - gpaA
   })
 
@@ -235,7 +235,7 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
             </div>
           ) : (
             posts.map((post) => (
-              <PostCard key={post.id} post={post} currentUserId={currentUserId} promoId={promo.id} />
+              <PostCard key={post.id} post={post} promoId={promo.id} />
             ))
           )}
         </div>
@@ -245,7 +245,7 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
       {activeTab === "members" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {promo.members.map((m) => {
-            const gpa = m.user.enrollments[0]?.gpa?.value
+            const gpa = m.user.enrollments[0]?.gpa?.currentGpa
             const seriousness = m.user.enrollments[0]?.seriousnessScore?.total
             return (
               <div
@@ -286,7 +286,7 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
           </div>
           <div className="divide-y" style={{ borderColor: "var(--border)" }}>
             {sortedMembers.map((m, i) => {
-              const gpa = m.user.enrollments[0]?.gpa?.value
+              const gpa = m.user.enrollments[0]?.gpa?.currentGpa
               const seriousness = m.user.enrollments[0]?.seriousnessScore?.total
               const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : null
               return (
@@ -349,10 +349,10 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
                   style={{ background: "rgba(99,102,241,0.1)" }}
                 >
                   <div className="text-lg font-bold" style={{ color: "var(--primary)" }}>
-                    {new Date(event.eventDate).getDate()}
+                    {new Date(event.scheduledAt).getDate()}
                   </div>
                   <div className="text-xs" style={{ color: "var(--primary)" }}>
-                    {new Date(event.eventDate).toLocaleDateString("fr-FR", { month: "short" })}
+                    {new Date(event.scheduledAt).toLocaleDateString("fr-FR", { month: "short" })}
                   </div>
                 </div>
                 <div>
@@ -361,7 +361,7 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
                     <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{event.description}</div>
                   )}
                   <div className="text-xs mt-1" style={{ color: "var(--foreground-muted)" }}>
-                    {new Date(event.eventDate).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}
+                    {new Date(event.scheduledAt).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}
                   </div>
                 </div>
               </div>

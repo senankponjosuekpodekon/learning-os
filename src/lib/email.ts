@@ -1,8 +1,12 @@
 import { Resend } from "resend"
 
-const resend = new Resend(process.env.RESEND_API_KEY)
 const FROM = process.env.EMAIL_FROM ?? "Learning OS <noreply@learning-os.io>"
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+
+function getResend(): Resend | null {
+  if (!process.env.RESEND_API_KEY) return null
+  return new Resend(process.env.RESEND_API_KEY)
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -11,7 +15,8 @@ type SendResult = { success: boolean; error?: string }
 // ─── Helper envoi ─────────────────────────────────────────────────────────────
 
 async function send(to: string, subject: string, html: string): Promise<SendResult> {
-  if (!process.env.RESEND_API_KEY) {
+  const resend = getResend()
+  if (!resend) {
     console.warn("[EMAIL] RESEND_API_KEY manquante — email non envoyé :", subject)
     return { success: false, error: "RESEND_API_KEY manquante" }
   }

@@ -62,7 +62,7 @@ export async function POST(req: Request) {
                   data: {
                     enrollmentId: enrollment.id,
                     moduleId: firstModule.id,
-                    status: "AVAILABLE",
+                    status: "UNLOCKED",
                     unlockedAt: new Date(),
                     deadline,
                   },
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
               }
 
               // Créer GPA et score de sérieux initiaux
-              await db.gPA.create({ data: { enrollmentId: enrollment.id, value: 0 } })
+              await db.gPA.create({ data: { enrollmentId: enrollment.id, currentGpa: 0 } })
               await db.seriousnessScore.create({ data: { enrollmentId: enrollment.id } })
             }
           }

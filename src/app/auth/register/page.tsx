@@ -3,7 +3,6 @@
 import { useState } from "react"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
-import { useRouter } from "next/navigation"
 import { Eye, EyeOff, ArrowRight, Check } from "lucide-react"
 
 const trackTypes = [
@@ -20,7 +19,6 @@ const fundingOptions = [
 ]
 
 export default function RegisterPage() {
-  const router = useRouter()
   const [step, setStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")

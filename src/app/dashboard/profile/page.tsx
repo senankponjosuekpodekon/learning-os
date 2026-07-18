@@ -3,6 +3,7 @@ import { db } from "@/lib/db"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { Award, Download, TrendingUp, CheckCircle2, Star, Calendar, ExternalLink } from "lucide-react"
+import { CopyButton } from "@/components/copy-button"
 
 export default async function ProfilePage() {
   const session = await auth()
@@ -42,7 +43,7 @@ export default async function ProfilePage() {
   if (!user) redirect("/auth/login")
 
   const enrollment = user.enrollments[0]
-  const gpa = enrollment?.gpa?.value ?? 0
+  const gpa = enrollment?.gpa?.currentGpa ?? 0
   const seriousness = enrollment?.seriousnessScore?.total ?? 100
   const completedModules = enrollment?.moduleProgresses ?? []
   const allSkills = completedModules.flatMap((p) => p.module.skills.map((s) => s.name))
@@ -52,7 +53,8 @@ export default async function ProfilePage() {
     ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
     : "?"
 
-  const memberSince = new Date(user.createdAt ?? Date.now()).toLocaleDateString("fr-FR", {
+  const memberSinceDate = user.createdAt ? new Date(user.createdAt) : new Date("2026-01-01")
+  const memberSince = memberSinceDate.toLocaleDateString("fr-FR", {
     month: "long",
     year: "numeric",
   })
@@ -230,10 +232,10 @@ export default async function ProfilePage() {
                       <div className="text-sm font-medium truncate">{p.module.title}</div>
                       <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{p.module.code}</div>
                     </div>
-                    {p.score !== null && (
+                    {p.lastScore !== null && (
                       <div className="text-sm font-bold flex-shrink-0"
-                        style={{ color: p.score >= 14 ? "var(--success)" : "var(--warning)" }}>
-                        {p.score}/20
+                        style={{ color: p.lastScore >= 14 ? "var(--success)" : "var(--warning)" }}>
+                        {p.lastScore}/20
                       </div>
                     )}
                     {p.completedAt && (
@@ -248,7 +250,7 @@ export default async function ProfilePage() {
           )}
 
           {/* Générer certificat si éligible */}
-          {gpa >= enrollment?.track.minGpaForCert! && user.certificates.length === 0 && (
+          {enrollment && gpa >= enrollment.track.minGpaForCert && user.certificates.length === 0 && (
             <div className="border rounded-2xl p-6 text-center"
               style={{ background: "rgba(16,185,129,0.05)", borderColor: "rgba(16,185,129,0.2)" }}>
               <Award className="w-10 h-10 mx-auto mb-3" style={{ color: "var(--success)" }} />

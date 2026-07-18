@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   ChevronLeft,
   BookOpen,
@@ -16,6 +17,7 @@ import {
   Lock,
   GitBranch,
   FileUp,
+  MessageSquare,
 } from "lucide-react"
 
 type Exercise = {
@@ -76,6 +78,7 @@ const tabs = [
   { id: "brief", label: "Brief", icon: BookOpen },
   { id: "exercises", label: "Exercices", icon: Dumbbell },
   { id: "submit", label: "Soumettre", icon: Upload },
+  { id: "review", label: "Review", icon: MessageSquare },
 ]
 
 const levelLabel: Record<string, string> = {
@@ -112,14 +115,35 @@ type SubmissionResult = {
 }
 
 export default function ModuleClient({ module, progress, submissions, userId }: Props) {
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState("brief")
   const [submitMode, setSubmitMode] = useState<"github" | "file">("github")
   const [githubUrl, setGithubUrl] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionResult, setSubmissionResult] = useState<SubmissionResult | null>(null)
+  const [reviewLoading, setReviewLoading] = useState(false)
 
   const status = progress?.status ?? "AVAILABLE"
   const statusInfo = statusConfig[status] ?? statusConfig.AVAILABLE
+
+  const startReview = async () => {
+    setReviewLoading(true)
+    try {
+      const res = await fetch("/api/reviews/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ moduleId: module.id }),
+      })
+      const data = await res.json()
+      if (res.ok && data.review?.id) {
+        router.push(`/dashboard/reviews/${data.review.id}`)
+      }
+    } catch {
+      // ignore
+    } finally {
+      setReviewLoading(false)
+    }
+  }
 
   const handleSubmit = async () => {
     if (!githubUrl && submitMode === "github") return
@@ -625,6 +649,25 @@ export default function ModuleClient({ module, progress, submissions, userId }: 
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Onglet Review */}
+        {activeTab === "review" && (
+          <div className="border rounded-2xl p-6 text-center" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+            <MessageSquare className="w-10 h-10 mx-auto mb-3" style={{ color: "var(--primary)" }} />
+            <h3 className="font-semibold mb-2">Review IA du module</h3>
+            <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
+              Une fois le module terminé, lance un review IA pour t&apos;entraîner à l&apos;oral et recevoir un feedback pédagogique.
+            </p>
+            <button
+              onClick={startReview}
+              disabled={reviewLoading}
+              className="flex items-center justify-center gap-2 mx-auto px-6 py-3 rounded-xl text-sm font-semibold text-white disabled:opacity-40"
+              style={{ background: "var(--primary)" }}
+            >
+              {reviewLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Génération...</> : "Lancer le review IA"}
+            </button>
           </div>
         )}
       </div>

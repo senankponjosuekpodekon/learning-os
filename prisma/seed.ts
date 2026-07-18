@@ -51,7 +51,7 @@ async function main() {
     },
   })
 
-  const autoTrack = await db.track.upsert({
+  await db.track.upsert({
     where: { slug: "specialisation-automate-industriel" },
     update: {},
     create: {
@@ -200,7 +200,7 @@ async function main() {
         enrollmentId: enrollment.id,
         moduleId,
         status: statuses[i],
-        score: scores[i],
+        lastScore: scores[i],
         attempts: statuses[i] === "COMPLETED" ? 1 : 0,
         unlockedAt: statuses[i] !== "LOCKED" ? new Date() : null,
         completedAt: statuses[i] === "COMPLETED" ? new Date() : null,
@@ -212,8 +212,8 @@ async function main() {
   // GPA
   await db.gPA.upsert({
     where: { enrollmentId: enrollment.id },
-    update: { value: 15.0, passedModules: 2, totalModules: 2 },
-    create: { enrollmentId: enrollment.id, value: 15.0, passedModules: 2, totalModules: 2 },
+    update: { currentGpa: 15.0, passedModules: 2, totalModules: 2 },
+    create: { enrollmentId: enrollment.id, currentGpa: 15.0, passedModules: 2, totalModules: 2 },
   })
 
   // Score de sérieux

@@ -11,15 +11,6 @@ const sectorIcon: Record<string, string> = {
   LOGISTICS: "📦",
 }
 
-const sectorLabel: Record<string, string> = {
-  DIGITAL: "Digital & Tech",
-  INDUSTRY: "Industrie & Automates",
-  AERONAUTICS: "Aéronautique",
-  ENERGY: "Énergie & Environnement",
-  HEALTH: "Santé & Médical",
-  LOGISTICS: "Logistique & Supply Chain",
-}
-
 const trendConfig = {
   GROWING: { label: "En forte demande", color: "var(--success)", bg: "rgba(16,185,129,0.1)" },
   STABLE: { label: "Marché stable", color: "var(--info)", bg: "rgba(59,130,246,0.1)" },
@@ -164,9 +155,8 @@ export default async function DomainsPage() {
                   {/* Grille parcours */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {domain.tracks.map((track) => (
-                      <Link
+                      <div
                         key={track.id}
-                        href={`/domains/${domain.slug}/${track.slug}`}
                         className="group border rounded-2xl p-5 transition-all hover:border-indigo-500/50 hover:-translate-y-0.5"
                         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
                       >
@@ -202,13 +192,21 @@ export default async function DomainsPage() {
                           )}
                         </div>
 
-                        <div className="mt-4 pt-3 border-t" style={{ borderColor: "var(--border)" }}>
+                        <div className="mt-4 pt-3 border-t flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
                           <div className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>
                             Métier visé :{" "}
                             <span style={{ color: "var(--foreground)" }}>{track.targetJob}</span>
                           </div>
+                          <Link
+                            href={`/track/${track.slug}`}
+                            className="text-xs font-semibold inline-flex items-center gap-1"
+                            style={{ color: "var(--primary)" }}
+                          >
+                            Découvrir
+                            <ChevronRight className="w-3.5 h-3.5" style={{ color: "var(--primary)" }} />
+                          </Link>
                         </div>
-                      </Link>
+                      </div>
                     ))}
                   </div>
                 </section>

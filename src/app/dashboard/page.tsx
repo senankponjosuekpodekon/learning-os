@@ -3,7 +3,6 @@ import { db } from "@/lib/db"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import {
-  TrendingUp,
   Clock,
   Target,
   ChevronRight,
@@ -103,7 +102,7 @@ export default async function DashboardPage() {
   })
 
   const enrollment = user?.enrollments[0]
-  const gpa = enrollment?.gpa?.value ?? 0
+  const gpa = enrollment?.gpa?.currentGpa ?? 0
   const seriousness = enrollment?.seriousnessScore
   const track = enrollment?.track
   const promo = user?.promoMembers[0]?.promo
@@ -299,18 +298,18 @@ export default async function DashboardPage() {
                           : "var(--success)",
                       }}
                     >
-                      {currentModule.status === "IN_PROGRESS" ? "En cours" : "Disponible"}
+                      {currentModule.status === "IN_PROGRESS" ? "En cours" : "Débloqué"}
                     </span>
                   </div>
                   <h3 className="text-lg font-bold mb-1">{currentModule.module.title}</h3>
                   <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
                     {currentModule.module.description}
                   </p>
-                  {currentModule.score !== null && (
+                  {currentModule.lastScore !== null && (
                     <div className="mt-2 text-sm">
                       Score actuel :{" "}
-                      <span className="font-bold" style={{ color: currentModule.score >= 10 ? "var(--success)" : "var(--error)" }}>
-                        {currentModule.score}/20
+                      <span className="font-bold" style={{ color: currentModule.lastScore >= 10 ? "var(--success)" : "var(--error)" }}>
+                        {currentModule.lastScore}/20
                       </span>
                     </div>
                   )}
@@ -386,16 +385,16 @@ export default async function DashboardPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0">
-                      {p.score !== null && (
+                      {p.lastScore !== null && (
                         <span
                           className="text-sm font-bold"
-                          style={{ color: p.score >= 10 ? "var(--success)" : "var(--error)" }}
+                          style={{ color: p.lastScore >= 10 ? "var(--success)" : "var(--error)" }}
                         >
-                          {p.score}/20
+                          {p.lastScore}/20
                         </span>
                       )}
                       <ModuleStatusIcon status={p.status} />
-                      {(p.status === "IN_PROGRESS" || p.status === "AVAILABLE") && (
+                      {(p.status === "IN_PROGRESS" || p.status === "AVAILABLE" || p.status === "UNLOCKED") && (
                         <Link
                           href={`/dashboard/module/${p.module.code}`}
                           className="text-xs px-3 py-1.5 rounded-lg font-medium text-white"

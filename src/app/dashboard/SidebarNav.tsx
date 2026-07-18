@@ -17,6 +17,7 @@ import {
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard", exact: true },
   { href: "/dashboard/track", icon: Map, label: "Mon parcours", exact: false },
+  { href: "/dashboard/reviews", icon: BookOpen, label: "Reviews", exact: false },
   { href: "/dashboard/leaderboard", icon: Trophy, label: "Classement", exact: false },
   { href: "/dashboard/promo", icon: Users, label: "Ma promo", exact: false },
   { href: "/dashboard/profile", icon: UserCircle, label: "Mon profil", exact: false },

@@ -9,6 +9,10 @@ import { stripe, PLANS, type PlanKey } from "@/lib/stripe"
  */
 export async function POST(req: Request) {
   try {
+    if (!stripe) {
+      return NextResponse.json({ error: "Paiement désactivé (Stripe non configuré)." }, { status: 503 })
+    }
+
     const session = await auth()
     if (!session) return NextResponse.json({ error: "Non authentifié." }, { status: 401 })
 

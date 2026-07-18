@@ -44,8 +44,8 @@ export default async function PromoPage() {
             take: 30,
           },
           events: {
-            where: { eventDate: { gte: new Date() } },
-            orderBy: { eventDate: "asc" },
+            where: { scheduledAt: { gte: new Date() } },
+            orderBy: { scheduledAt: "asc" },
             take: 3,
           },
         },

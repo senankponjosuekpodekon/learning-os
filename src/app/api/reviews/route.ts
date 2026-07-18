@@ -1,0 +1,24 @@
+import { NextResponse } from "next/server"
+import { auth } from "@/lib/auth"
+import { db } from "@/lib/db"
+
+export async function GET() {
+  try {
+    const session = await auth()
+    if (!session) return NextResponse.json({ error: "Non authentifié." }, { status: 401 })
+
+    const reviews = await db.review.findMany({
+      where: { learnerId: session.user.id },
+      include: {
+        module: { select: { id: true, title: true, code: true } },
+        reviewer: { select: { id: true, name: true, firstName: true } },
+      },
+      orderBy: { scheduledAt: "asc" },
+    })
+
+    return NextResponse.json({ reviews })
+  } catch (err) {
+    console.error("[REVIEWS_GET_ERROR]", err)
+    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
+  }
+}

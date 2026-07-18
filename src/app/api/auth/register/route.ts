@@ -1,8 +1,18 @@
 import { NextResponse } from "next/server"
 import bcrypt from "bcryptjs"
 import { db } from "@/lib/db"
+import { hitRateLimit } from "@/lib/rate-limit"
 
 export async function POST(req: Request) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown"
+  const limit = hitRateLimit({ identifier: `register:${ip}`, limit: 5, windowMs: 60_000 })
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: `Trop de tentatives. Réessaye dans ${limit.retryAfter}s.` },
+      { status: 429 }
+    )
+  }
+
   try {
     const { firstName, lastName, email, password, currentJob, weeklyHours, language } =
       await req.json()

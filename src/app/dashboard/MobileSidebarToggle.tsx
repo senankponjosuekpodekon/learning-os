@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useLayoutEffect } from "react"
 import { Menu, X } from "lucide-react"
 import SidebarNav from "./SidebarNav"
 import Link from "next/link"
@@ -19,7 +19,8 @@ export default function MobileSidebarToggle({
   const pathname = usePathname()
 
   // Fermer le drawer à chaque changement de route
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOpen(false)
   }, [pathname])
 
