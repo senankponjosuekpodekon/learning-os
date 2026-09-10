@@ -3,11 +3,14 @@
 import { useState } from "react"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Eye, EyeOff, ArrowRight } from "lucide-react"
 
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const callbackUrl = searchParams?.get("callbackUrl") || "/dashboard"
+
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -19,22 +22,38 @@ export default function LoginPage() {
     setIsLoading(true)
     setError("")
 
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    })
+    try {
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+        callbackUrl,
+      })
 
-    if (result?.error) {
-      setError("Email ou mot de passe incorrect.")
+      if (result?.error) {
+        setError(
+          result.error === "CredentialsSignin"
+            ? "Email ou mot de passe incorrect."
+            : `Erreur d'authentification : ${result.error}`
+        )
+        setIsLoading(false)
+        return
+      }
+
+      const target = result?.url ?? callbackUrl
+      if (target.startsWith("http")) {
+        window.location.href = target
+      } else {
+        router.push(target)
+      }
+    } catch {
+      setError("Impossible de contacter le serveur d'authentification.")
       setIsLoading(false)
-    } else {
-      router.push("/dashboard")
     }
   }
 
   const handleGoogle = () => {
-    signIn("google", { callbackUrl: "/dashboard" })
+    signIn("google", { callbackUrl })
   }
 
   return (
