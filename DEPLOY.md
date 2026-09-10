@@ -56,14 +56,42 @@ Variables **optionnelles** :
 
 ## 3. Vercel (limité)
 
-Vercel est pris en charge pour le front, mais **la génération PDF avec Chromium ne fonctionne pas nativement** (Puppeteer nécessite un binaire lourd).
+Vercel est pris en charge pour le front, mais **la génération PDF avec Chromium ne fonctionne pas nativement** (Puppeteer nécessite un binaire lourd et dépasse les limites des fonctions serverless).
 
-Deux options :
+### Prérequis
 
-- **Option A** : Désactiver la génération de certificats PDF ou remplacer `puppeteer-core` par un service externe (`@sparticuz/chromium`, Browserless, etc.).
-- **Option B** : Utiliser `@sparticuz/chromium` et définir `CHROME_PATH=chromium` pour que `puppeteer-core` l'utilise.
+- Une base PostgreSQL externe (Vercel Postgres, **Neon**, **Supabase** ou une autre).
+- Un projet Vercel relié au repo GitHub.
 
-Sur Vercel, les variables `DATABASE_URL`, `NEXTAUTH_SECRET` et `NEXT_PUBLIC_APP_URL` sont requises.
+### Étapes
+
+1. Sur Vercel, clique **Add New Project** → importe `learning-os`.
+2. Dans **Settings → Git**, choisis la branche `dev` (ou `main`).
+3. Dans **Storage**, crée/relie une base **Vercel Postgres** ou renseigne `DATABASE_URL` d'un Neon/Supabase existant.
+4. Remplis les variables d'environnement (voir la liste complète plus haut) :
+   - `DATABASE_URL`
+   - `NEXTAUTH_SECRET` (`openssl rand -base64 32`)
+   - `NEXTAUTH_URL` = `https://<ton-projet>.vercel.app`
+   - `NEXT_PUBLIC_APP_URL` = identique à `NEXTAUTH_URL`
+   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
+   - `UPLOADTHING_TOKEN`
+   - `RESEND_API_KEY`, `STRIPE_*`, `UPSTASH_*`, `SENTRY_DSN` selon les besoins
+5. Applique les migrations sur la base distante :
+
+   ```bash
+   npx prisma migrate deploy
+   # ou avec l'URL distante explicitement
+   DATABASE_URL="postgresql://..." npx prisma migrate deploy
+   ```
+
+6. Déploie (`Build` utilise `npm run build` et `postinstall` lance `prisma generate`).
+
+### Limitations et certificats PDF
+
+Les fonctions Vercel n'incluent pas Chromium. Deux options :
+
+- **Option A (recommandée)** : Désactiver `/api/certificate/generate` ou remplacer la génération Puppeteer par un service externe (`@sparticuz/chromium` packagé, Browserless, API PDF, etc.).
+- **Option B** : Si tu veux garder les PDF, utilise `@sparticuz/chromium-min` avec `puppeteer-core` et adapte `src/lib/certificate.ts` pour charger le binaire Vercel-compatible. Cela augmente la taille du bundle serverless.
 
 ---
 
@@ -104,6 +132,7 @@ npm run e2e
 
 ## Points d'attention
 
-- `next.config.ts` active `cacheComponents`. Ne modifie pas `export const dynamic` dans les route handlers : il est ignoré dans ce mode.
-- Les warnings `HANGING_PROMISE_REJECTION` pendant le build sont liés à Next.js 16 + `auth()` et ne bloquent pas le déploiement.
+- `next.config.ts` active `cacheComponents` (requis par `"use cache"` dans `src/lib/data.ts`).
+- Les appels à `auth()` dans les route handlers API passent par `safeAuth()` qui gère l'erreur `HANGING_PROMISE_REJECTION` pendant le build.
 - N'oublie pas `NEXTAUTH_SECRET` en production.
+- Sur Vercel, la génération de certificats PDF nécessite une alternative à Puppeteer/Chromium (voir section Vercel).
