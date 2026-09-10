@@ -78,24 +78,23 @@ Vercel est pris en charge pour le front, mais **la génération PDF avec Chromiu
 
 1. Sur Vercel, clique **Add New Project** → importe `learning-os`.
 2. Dans **Settings → Git**, choisis la branche `dev` (ou `main`).
-3. Dans **Storage**, crée/relie une base **Vercel Postgres** ou renseigne `DATABASE_URL` d'un Neon/Supabase existant.
-4. Remplis les variables d'environnement (voir la liste complète plus haut) :
-   - `DATABASE_URL`
+3. Le `vercel.json` à la racine configure déjà :
+   - `framework: nextjs`
+   - `buildCommand: prisma migrate deploy && next build`
+   - `installCommand: npm install`
+4. Dans **Storage**, crée/relie une base **Vercel Postgres** ou renseigne `DATABASE_URL` d'un **Neon** existant.
+   - Avec **Neon**, utilise l'URL **pooled** (`*-pooler.*`) pour `DATABASE_URL`.
+   - Renseigne aussi `DIRECT_URL` avec l'URL **non-pooled** de Neon pour que `prisma migrate deploy` fonctionne.
+5. Remplis les variables d'environnement (voir la liste complète plus haut) :
+   - `DATABASE_URL` (Neon pooled / Vercel Postgres)
+   - `DIRECT_URL` (Neon non-pooled, pour les migrations)
    - `NEXTAUTH_SECRET` (`openssl rand -base64 32`)
    - `NEXTAUTH_URL` = `https://<ton-projet>.vercel.app`
    - `NEXT_PUBLIC_APP_URL` = identique à `NEXTAUTH_URL`
    - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
    - `UPLOADTHING_TOKEN`
    - `RESEND_API_KEY`, `STRIPE_*`, `UPSTASH_*`, `SENTRY_DSN` selon les besoins
-5. Applique les migrations sur la base distante :
-
-   ```bash
-   npx prisma migrate deploy
-   # ou avec l'URL distante explicitement
-   DATABASE_URL="postgresql://..." npx prisma migrate deploy
-   ```
-
-6. Déploie (`Build` utilise `npm run build` et `postinstall` lance `prisma generate`).
+6. Déploie. Le build lance automatiquement `prisma migrate deploy` puis `next build`.
 
 ### Limitations et certificats PDF
 
