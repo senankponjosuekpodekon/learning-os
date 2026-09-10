@@ -33,24 +33,37 @@ Variables **optionnelles** :
 
 ## 1. Render (recommandé pour le free tier)
 
-1. **Base de données** : tu peux utiliser le PostgreSQL gratuit de Render ou un service externe comme **Neon**.
-   - Si tu utilises **Neon**, copie l'URL **pooled** (`*-pooler.*`) pour l'app et l'URL **non-pooled** (`*.neon.tech` sans `-pooler`) pour les migrations (`DIRECT_URL` dans `prisma/schema.prisma` si tu l'ajoutes).
-2. Crée un **Web Service** avec `Docker` comme environnement.
-3. Connecte le repo GitHub (branche `dev`).
-4. Render utilise automatiquement le `Dockerfile` à la racine.
-5. Renseigne les variables d'environnement dans l'interface Render :
-   - `DATABASE_URL` (et `DIRECT_URL` si configuré)
-   - `NEXTAUTH_URL` = `https://<service>.onrender.com`
-   - `NEXTAUTH_SECRET`
-   - `NEXT_PUBLIC_APP_URL` = identique à `NEXTAUTH_URL`
-   - `CHROME_PATH=/usr/bin/chromium`
-6. Déclenche le déploiement.
-7. Applique les migrations sur la base distante si nécessaire :
+Un blueprint `render.yaml` est fourni à la racine du repo. Il crée un Web Service Docker avec :
+- `preDeployCommand: npx prisma migrate deploy` (migrations avant chaque déploiement)
+- injection automatique des variables d'environnement en tant que *build args*
+- installation de Chromium dans le conteneur (génération de PDF)
 
-   ```bash
-   DATABASE_URL="postgresql://..." npx prisma migrate deploy
-   ```
+### Avec le blueprint (recommandé)
 
+1. Va sur [dashboard.render.com](https://dashboard.render.com) → **New** → **Blueprint**.
+2. Sélectionne le repo `learning-os` et la branche `dev`.
+3. Remplis les variables demandées :
+   - `DATABASE_URL` : URL **pooled** de Neon (ou connexion Render Postgres)
+   - `DIRECT_URL` : URL **non-pooled** de Neon (uniquement pour les migrations)
+   - `NEXTAUTH_URL` : `https://<nom-service>.onrender.com`
+   - `NEXT_PUBLIC_APP_URL` : identique à `NEXTAUTH_URL`
+   - `NEXTAUTH_SECRET` : généré automatiquement
+   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` : optionnel
+   - `UPLOADTHING_TOKEN`, `STRIPE_*`, `RESEND_API_KEY`, `UPSTASH_*`, `SENTRY_DSN` : optionnels
+4. Clique **Apply**.
+
+Render va builder l'image Docker, appliquer les migrations, puis démarrer le service.
+
+### Manuellement
+
+1. Crée un **Web Service** avec `Docker` comme environnement.
+2. Connecte le repo GitHub (branche `dev`).
+3. Renseigne les variables d'environnement (mêmes que ci-dessus).
+4. Dans **Settings → Pre-deploy Command**, ajoute : `npx prisma migrate deploy`.
+5. Déploie.
+
+> Le `Dockerfile` expose `ARG DATABASE_URL`, `ARG GOOGLE_CLIENT_ID`, `ARG GOOGLE_CLIENT_SECRET` et `ARG NEXT_PUBLIC_APP_URL` pour que le build Next.js puisse utiliser les variables d'environnement.
+>
 > Le Dockerfile installe Chromium pour la génération de certificats PDF.
 
 ---

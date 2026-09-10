@@ -10,6 +10,13 @@ RUN npm ci --omit=dev
 
 COPY . .
 RUN npx prisma generate
+
+# Build-time env variables (Render injects service env vars as build args)
+ARG DATABASE_URL
+ARG GOOGLE_CLIENT_ID
+ARG GOOGLE_CLIENT_SECRET
+ARG NEXT_PUBLIC_APP_URL
+ENV NODE_ENV=production
 RUN npm run build
 
 FROM node:22-slim AS runner
