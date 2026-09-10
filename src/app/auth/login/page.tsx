@@ -8,6 +8,8 @@ import { useSearchParams } from "next/navigation"
 import { Eye, EyeOff, ArrowRight } from "lucide-react"
 import { loginAction } from "./actions"
 
+type LoginState = { error?: string } | null
+
 export default function LoginPage() {
   const searchParams = useSearchParams()
   const callbackUrl = searchParams?.get("callbackUrl") || "/dashboard"
@@ -15,7 +17,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [state, formAction, isPending] = useActionState(loginAction, null)
+  const [state, formAction, isPending] = useActionState<LoginState, FormData>(loginAction, null)
 
   const handleGoogle = () => {
     const absoluteCallbackUrl = new URL(
