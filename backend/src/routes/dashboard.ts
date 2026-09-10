@@ -231,4 +231,89 @@ router.get("/promo", authMiddleware, async (req, res) => {
   }
 })
 
+router.get("/track", authMiddleware, async (req, res) => {
+  try {
+    const enrollment = await db.enrollment.findFirst({
+      where: { userId: req.user?.userId, isActive: true },
+      include: {
+        track: {
+          include: {
+            domain: true,
+            levels: {
+              orderBy: { order: "asc" },
+              include: {
+                modules: {
+                  where: { isPublished: true },
+                  orderBy: { order: "asc" },
+                  include: {
+                    skills: true,
+                    _count: { select: { exercises: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        gpa: true,
+        moduleProgresses: true,
+      },
+    })
+
+    res.json({ enrollment })
+  } catch (err) {
+    logger.error("[dashboard] track failed", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur" })
+  }
+})
+
+router.get("/module/:code", authMiddleware, async (req, res) => {
+  try {
+    const { code } = req.params
+
+    const moduleData = await db.module.findUnique({
+      where: { code },
+      include: {
+        exercises: { orderBy: { order: "asc" } },
+        exams: true,
+        skills: true,
+        levelRef: {
+          include: { track: { include: { domain: true } } },
+        },
+      },
+    })
+
+    if (!moduleData) {
+      res.status(404).json({ error: "Module introuvable" })
+      return
+    }
+
+    const enrollment = await db.enrollment.findFirst({
+      where: { userId: req.user?.userId, isActive: true },
+      include: { track: true },
+    })
+
+    const progress = enrollment
+      ? await db.moduleProgress.findUnique({
+          where: {
+            enrollmentId_moduleId: {
+              enrollmentId: enrollment.id,
+              moduleId: moduleData.id,
+            },
+          },
+        })
+      : null
+
+    const submissions = await db.submission.findMany({
+      where: { userId: req.user?.userId, moduleId: moduleData.id },
+      orderBy: { submittedAt: "desc" },
+      take: 5,
+    })
+
+    res.json({ module: moduleData, progress, submissions, userId: req.user?.userId })
+  } catch (err) {
+    logger.error("[dashboard] module failed", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur" })
+  }
+})
+
 export default router

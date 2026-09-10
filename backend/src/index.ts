@@ -6,6 +6,7 @@ import catalogRouter from "./routes/catalog"
 import dashboardRouter from "./routes/dashboard"
 import entryTestRouter from "./routes/entryTest"
 import forumRouter from "./routes/forum"
+import submissionsRouter from "./routes/submissions"
 import supportRouter from "./routes/support"
 import { logger } from "./lib/logger"
 
@@ -32,6 +33,7 @@ app.use("/api/catalog", catalogRouter)
 app.use("/api/dashboard", dashboardRouter)
 app.use("/api/entry-test", entryTestRouter)
 app.use("/api/forum", forumRouter)
+app.use("/api/submissions", submissionsRouter)
 app.use("/api/support", supportRouter)
 
 const port = Number(process.env.PORT) || 3000

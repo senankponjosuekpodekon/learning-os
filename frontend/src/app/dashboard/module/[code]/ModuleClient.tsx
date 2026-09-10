@@ -1,0 +1,309 @@
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import {
+  ChevronLeft,
+  BookOpen,
+  Dumbbell,
+  Upload,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  Send,
+  Star,
+} from "lucide-react"
+
+const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+
+type Exercise = {
+  id: string
+  title: string
+  description: string
+  order: number
+  difficulty: number
+  isDefi: boolean
+}
+
+type Skill = { id: string; name: string }
+
+type Submission = {
+  id: string
+  status: string
+  score: number | null
+  submittedAt: string
+}
+
+type ModuleProgress = {
+  status: string
+  score: number | null
+  attempts: number
+  deadline: string | null
+}
+
+type ModuleData = {
+  id: string
+  code: string
+  title: string
+  description: string
+  level: string
+  durationDays: number
+  gpaWeight: number
+  exercises: Exercise[]
+  skills: Skill[]
+  levelRef: {
+    name: string
+    track: {
+      name: string
+      domain: { name: string; sector: string }
+    }
+  }
+}
+
+type Props = {
+  module: ModuleData
+  progress: ModuleProgress | null
+  submissions: Submission[]
+  userId: string
+}
+
+const levelLabel: Record<string, string> = {
+  BEGINNER: "Débutant",
+  INTERMEDIATE: "Intermédiaire",
+  ADVANCED: "Avancé",
+}
+
+const statusConfig: Record<string, { label: string; color: string; bg: string }> = {
+  LOCKED: { label: "Bloqué", color: "var(--foreground-muted)", bg: "var(--surface-2)" },
+  AVAILABLE: { label: "Disponible", color: "var(--info)", bg: "rgba(59,130,246,0.1)" },
+  IN_PROGRESS: { label: "En cours", color: "var(--primary)", bg: "rgba(99,102,241,0.1)" },
+  COMPLETED: { label: "Validé", color: "var(--success)", bg: "rgba(16,185,129,0.1)" },
+  FAILED: { label: "Échoué", color: "var(--error)", bg: "rgba(239,68,68,0.1)" },
+}
+
+export default function ModuleClient({ module, progress, submissions }: Props) {
+  const router = useRouter()
+  const [content, setContent] = useState("")
+  const [githubUrl, setGithubUrl] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState("")
+
+  const status = progress?.status ?? "LOCKED"
+  const cfg = statusConfig[status] ?? statusConfig.LOCKED
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!content.trim() && !githubUrl.trim()) {
+      setError("Ajoute un texte ou un lien GitHub.")
+      return
+    }
+    setIsSubmitting(true)
+    setError("")
+    try {
+      const res = await fetch(`${apiUrl}/api/submissions/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ moduleId: module.id, content, githubUrl }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.error ?? "Erreur lors de la soumission.")
+      }
+      setContent("")
+      setGithubUrl("")
+      router.refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erreur inconnue.")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="p-4 md:p-8 max-w-4xl mx-auto">
+      {/* Header */}
+      <Link
+        href="/dashboard/track"
+        className="inline-flex items-center gap-1.5 text-sm mb-6 transition-colors hover:opacity-80"
+        style={{ color: "var(--foreground-muted)" }}
+      >
+        <ChevronLeft className="w-4 h-4" />
+        Mon parcours
+      </Link>
+
+      <div className="border rounded-2xl p-6 mb-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+        <div className="flex items-start justify-between gap-4 mb-3">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-xs font-mono px-2 py-0.5 rounded" style={{ background: "var(--surface-2)", color: "var(--foreground-muted)" }}>
+                {module.code}
+              </span>
+              <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>
+                {levelLabel[module.level] ?? module.level}
+              </span>
+              <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: cfg.bg, color: cfg.color }}>
+                {cfg.label}
+              </span>
+            </div>
+            <h1 className="text-2xl font-bold mb-1">{module.title}</h1>
+            <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
+              {module.levelRef.track.name} · {module.levelRef.track.domain.name}
+            </p>
+          </div>
+          <div className="text-right flex-shrink-0">
+            <div className="text-xs mb-0.5" style={{ color: "var(--foreground-muted)" }}>Durée</div>
+            <div className="text-lg font-bold">{module.durationDays}j</div>
+            {module.gpaWeight > 1 && (
+              <div className="text-xs mt-1 flex items-center justify-end gap-0.5" style={{ color: "var(--warning)" }}>
+                <Star className="w-3 h-3" /> coef. {module.gpaWeight}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <p className="text-sm leading-relaxed mb-4" style={{ color: "var(--foreground-muted)" }}>
+          {module.description}
+        </p>
+
+        {module.skills.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {module.skills.map((skill) => (
+              <span key={skill.id} className="text-xs px-2.5 py-1 rounded-full border" style={{ borderColor: "rgba(99,102,241,0.3)", background: "rgba(99,102,241,0.08)", color: "var(--primary)" }}>
+                {skill.name}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {progress?.deadline && (
+          <div className="mt-4 flex items-center gap-1.5 text-xs" style={{ color: "var(--warning)" }}>
+            <Clock className="w-3.5 h-3.5" />
+            Deadline : {new Date(progress.deadline).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+          </div>
+        )}
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        {/* Exercices */}
+        <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+          <div className="px-5 py-4 border-b flex items-center gap-2 text-sm font-semibold" style={{ borderColor: "var(--border)" }}>
+            <Dumbbell className="w-4 h-4" style={{ color: "var(--primary)" }} />
+            Exercices ({module.exercises.length})
+          </div>
+          {module.exercises.length === 0 ? (
+            <div className="px-5 py-8 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
+              Aucun exercice publié pour le moment.
+            </div>
+          ) : (
+            <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+              {module.exercises.map((ex) => (
+                <div key={ex.id} className="px-5 py-4">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center" style={{ background: "var(--surface-2)", color: "var(--foreground-muted)" }}>
+                      {ex.order}
+                    </span>
+                    <span className="text-sm font-medium">{ex.title}</span>
+                    {ex.isDefi && (
+                      <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.1)", color: "var(--warning)" }}>
+                        Défi
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs pl-8" style={{ color: "var(--foreground-muted)" }}>{ex.description}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Soumission */}
+        <div className="space-y-6">
+          <form onSubmit={submit} className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+            <div className="flex items-center gap-2 text-sm font-semibold mb-4">
+              <Upload className="w-4 h-4" style={{ color: "var(--primary)" }} />
+              Soumettre mon travail
+            </div>
+
+            {error && (
+              <div className="text-xs px-3 py-2 rounded-lg mb-3" style={{ background: "rgba(239,68,68,0.08)", color: "var(--error)" }}>
+                {error}
+              </div>
+            )}
+
+            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Lien GitHub / dépôt</label>
+            <input
+              type="url"
+              value={githubUrl}
+              onChange={(e) => setGithubUrl(e.target.value)}
+              placeholder="https://github.com/..."
+              className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border mb-3"
+              style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
+            />
+
+            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Notes / explications</label>
+            <textarea
+              rows={4}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Explique ton approche, tes choix, les difficultés rencontrées..."
+              className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border resize-none mb-4"
+              style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
+            />
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex items-center gap-2 text-sm text-white px-4 py-2.5 rounded-xl font-medium disabled:opacity-60"
+              style={{ background: "var(--primary)" }}
+            >
+              {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              Soumettre
+            </button>
+          </form>
+
+          {/* Historique */}
+          <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+            <div className="px-5 py-4 border-b flex items-center gap-2 text-sm font-semibold" style={{ borderColor: "var(--border)" }}>
+              <BookOpen className="w-4 h-4" style={{ color: "var(--primary)" }} />
+              Mes soumissions
+            </div>
+            {submissions.length === 0 ? (
+              <div className="px-5 py-8 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
+                Aucune soumission pour ce module.
+              </div>
+            ) : (
+              <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+                {submissions.map((s) => (
+                  <div key={s.id} className="px-5 py-4 flex items-center justify-between gap-3">
+                    <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
+                      {new Date(s.submittedAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {s.score !== null && s.score !== undefined ? (
+                        <span className="text-sm font-bold" style={{ color: s.score >= 10 ? "var(--success)" : "var(--error)" }}>
+                          {s.score.toFixed(1)}/20
+                        </span>
+                      ) : (
+                        <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(99,102,241,0.1)", color: "var(--primary)" }}>
+                          En correction
+                        </span>
+                      )}
+                      {s.status === "PASSED" ? (
+                        <CheckCircle2 className="w-4 h-4" style={{ color: "var(--success)" }} />
+                      ) : s.status === "FAILED" ? (
+                        <XCircle className="w-4 h-4" style={{ color: "var(--error)" }} />
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

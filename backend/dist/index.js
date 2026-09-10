@@ -11,6 +11,7 @@ const catalog_1 = __importDefault(require("./routes/catalog"));
 const dashboard_1 = __importDefault(require("./routes/dashboard"));
 const entryTest_1 = __importDefault(require("./routes/entryTest"));
 const forum_1 = __importDefault(require("./routes/forum"));
+const submissions_1 = __importDefault(require("./routes/submissions"));
 const support_1 = __importDefault(require("./routes/support"));
 const logger_1 = require("./lib/logger");
 const app = (0, express_1.default)();
@@ -30,6 +31,7 @@ app.use("/api/catalog", catalog_1.default);
 app.use("/api/dashboard", dashboard_1.default);
 app.use("/api/entry-test", entryTest_1.default);
 app.use("/api/forum", forum_1.default);
+app.use("/api/submissions", submissions_1.default);
 app.use("/api/support", support_1.default);
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, "0.0.0.0", () => {
