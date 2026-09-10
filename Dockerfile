@@ -56,4 +56,6 @@ COPY --from=builder /app/next.config.* ./
 
 EXPOSE 3000
 
-CMD ["npm", "start"]
+# Run migrations on container start, then start the app
+# (Render free tier does not support preDeployCommand)
+CMD ["sh", "-c", "npx prisma migrate deploy && npm start"]

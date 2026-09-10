@@ -34,9 +34,9 @@ Variables **optionnelles** :
 ## 1. Render (recommandé pour le free tier)
 
 Un blueprint `render.yaml` est fourni à la racine du repo. Il crée un Web Service Docker avec :
-- `preDeployCommand: npx prisma migrate deploy` (migrations avant chaque déploiement)
 - injection automatique des variables d'environnement en tant que *build args*
 - installation de Chromium dans le conteneur (génération de PDF)
+- `CMD` du `Dockerfile` qui applique `npx prisma migrate deploy` au démarrage du conteneur (le *pre-deploy command* n'étant pas disponible sur le free tier)
 
 ### Avec le blueprint (recommandé)
 
@@ -52,15 +52,14 @@ Un blueprint `render.yaml` est fourni à la racine du repo. Il crée un Web Serv
    - `UPLOADTHING_TOKEN`, `STRIPE_*`, `RESEND_API_KEY`, `UPSTASH_*`, `SENTRY_DSN` : optionnels
 4. Clique **Apply**.
 
-Render va builder l'image Docker, appliquer les migrations, puis démarrer le service.
+Render va builder l'image Docker puis démarrer le service. Les migrations s'appliquent automatiquement au démarrage du conteneur (`npx prisma migrate deploy` dans le `Dockerfile` `CMD`).
 
 ### Manuellement
 
 1. Crée un **Web Service** avec `Docker` comme environnement.
 2. Connecte le repo GitHub (branche `dev`).
 3. Renseigne les variables d'environnement (mêmes que ci-dessus).
-4. Dans **Settings → Pre-deploy Command**, ajoute : `npx prisma migrate deploy`.
-5. Déploie.
+4. Déploie.
 
 > Le `Dockerfile` expose `ARG DATABASE_URL`, `ARG GOOGLE_CLIENT_ID`, `ARG GOOGLE_CLIENT_SECRET` et `ARG NEXT_PUBLIC_APP_URL` pour que le build Next.js puisse utiliser les variables d'environnement.
 >

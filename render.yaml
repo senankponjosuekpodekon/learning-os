@@ -3,10 +3,8 @@ services:
     name: learning-os
     runtime: docker
     plan: free
-    region: frankfurt
     branch: dev
     dockerfilePath: ./Dockerfile
-    preDeployCommand: npx prisma migrate deploy
     envVars:
       - key: NODE_ENV
         value: production
