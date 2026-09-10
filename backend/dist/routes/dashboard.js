@@ -43,4 +43,78 @@ router.get("/", auth_1.authMiddleware, async (req, res) => {
         res.status(500).json({ error: "Erreur serveur" });
     }
 });
+router.get("/leaderboard", auth_1.authMiddleware, async (req, res) => {
+    try {
+        const userId = req.user?.userId;
+        const enrollment = await db_1.db.enrollment.findFirst({
+            where: { userId, isActive: true },
+            include: { track: true },
+        });
+        const promoMember = enrollment
+            ? await db_1.db.promoMember.findFirst({
+                where: { userId },
+                include: { promo: true },
+            })
+            : null;
+        if (!promoMember) {
+            res.json({ leaderboard: [], promo: null });
+            return;
+        }
+        const promoMembers = await db_1.db.promoMember.findMany({
+            where: { promoId: promoMember.promoId },
+            include: {
+                user: {
+                    include: {
+                        enrollments: {
+                            where: { isActive: true },
+                            include: {
+                                gpa: true,
+                                seriousnessScore: true,
+                                moduleProgresses: { where: { status: "COMPLETED" } },
+                            },
+                        },
+                    },
+                },
+            },
+        });
+        const rows = promoMembers
+            .map((pm) => {
+            const enroll = pm.user.enrollments[0];
+            return {
+                userId: pm.user.id,
+                name: pm.user.firstName && pm.user.lastName
+                    ? `${pm.user.firstName} ${pm.user.lastName}`
+                    : pm.user.name ?? pm.user.email,
+                gpa: enroll?.gpa?.currentGpa ?? 0,
+                seriousness: enroll?.seriousnessScore?.total ?? 100,
+                modulesCompleted: enroll?.moduleProgresses.length ?? 0,
+                isCurrentUser: pm.user.id === userId,
+            };
+        })
+            .sort((a, b) => b.gpa - a.gpa || b.seriousness - a.seriousness)
+            .map((r, i) => ({ ...r, rank: i + 1 }));
+        res.json({ leaderboard: rows, promo: promoMember.promo });
+    }
+    catch (err) {
+        logger_1.logger.error("[dashboard] leaderboard failed", { error: err instanceof Error ? err.message : String(err) });
+        res.status(500).json({ error: "Erreur serveur" });
+    }
+});
+router.get("/reviews", auth_1.authMiddleware, async (req, res) => {
+    try {
+        const reviews = await db_1.db.review.findMany({
+            where: { learnerId: req.user?.userId },
+            include: {
+                module: { select: { id: true, title: true, code: true } },
+                reviewer: { select: { id: true, name: true, firstName: true } },
+            },
+            orderBy: { scheduledAt: "asc" },
+        });
+        res.json({ reviews });
+    }
+    catch (err) {
+        logger_1.logger.error("[dashboard] reviews failed", { error: err instanceof Error ? err.message : String(err) });
+        res.status(500).json({ error: "Erreur serveur" });
+    }
+});
 exports.default = router;
