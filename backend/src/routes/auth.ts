@@ -13,6 +13,18 @@ const loginSchema = z.object({
   password: z.string().min(1),
 })
 
+const registerSchema = z.object({
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  email: z.string().email(),
+  password: z.string().min(8),
+  currentJob: z.string().optional().nullable(),
+  weeklyHours: z.string().optional().nullable(),
+  language: z.enum(["FR", "EN"]).default("FR"),
+  trackType: z.string().optional().nullable(),
+  funding: z.string().optional().nullable(),
+})
+
 router.post("/login", async (req, res) => {
   try {
     const parsed = loginSchema.safeParse(req.body)
@@ -71,6 +83,52 @@ router.post("/login", async (req, res) => {
   } catch (err) {
     logger.error("[auth] login failed", { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: "Erreur serveur" })
+  }
+})
+
+router.post("/register", async (req, res) => {
+  try {
+    const parsed = registerSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: "Champs requis manquants ou invalides." })
+      return
+    }
+
+    const { firstName, lastName, email, password, currentJob, weeklyHours, language } = parsed.data
+
+    const existing = await db.user.findUnique({ where: { email } })
+    if (existing) {
+      res.status(409).json({ error: "Un compte existe déjà avec cet email." })
+      return
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12)
+
+    const user = await db.user.create({
+      data: {
+        email,
+        firstName,
+        lastName,
+        name: `${firstName} ${lastName}`,
+        currentJob: currentJob || null,
+        weeklyHours: weeklyHours ? parseInt(weeklyHours) : null,
+        language,
+        accounts: {
+          create: {
+            type: "credentials",
+            provider: "credentials",
+            providerAccountId: email,
+            access_token: hashedPassword,
+          },
+        },
+      },
+    })
+
+    logger.info("[auth] register success", { userId: user.id, email: user.email })
+    res.status(201).json({ success: true, userId: user.id })
+  } catch (err) {
+    logger.error("[auth] register failed", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
   }
 })
 
