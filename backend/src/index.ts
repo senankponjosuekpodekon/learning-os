@@ -2,6 +2,7 @@ import "dotenv/config"
 import express from "express"
 import cors from "cors"
 import authRouter from "./routes/auth"
+import catalogRouter from "./routes/catalog"
 import { logger } from "./lib/logger"
 
 const app = express()
@@ -23,6 +24,7 @@ app.get("/api/health", (_req, res) => {
 })
 
 app.use("/api/auth", authRouter)
+app.use("/api/catalog", catalogRouter)
 
 const port = Number(process.env.PORT) || 3000
 
