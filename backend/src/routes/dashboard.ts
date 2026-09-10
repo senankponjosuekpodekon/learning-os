@@ -127,4 +127,47 @@ router.get("/reviews", authMiddleware, async (req, res) => {
   }
 })
 
+router.get("/profile", authMiddleware, async (req, res) => {
+  try {
+    const user = await db.user.findUnique({
+      where: { id: req.user?.userId },
+      include: {
+        enrollments: {
+          where: { isActive: true },
+          include: {
+            track: { include: { domain: true } },
+            gpa: true,
+            seriousnessScore: true,
+            moduleProgresses: {
+              where: { status: "COMPLETED" },
+              include: { module: { include: { skills: true } } },
+            },
+          },
+          take: 1,
+        },
+        certificates: { orderBy: { issuedAt: "desc" } },
+        submissions: {
+          where: { status: "PASSED" },
+          include: { module: true },
+          orderBy: { submittedAt: "desc" },
+        },
+        promoMembers: {
+          include: { promo: { include: { track: true } } },
+          take: 1,
+        },
+      },
+    })
+
+    if (!user) {
+      res.status(404).json({ error: "User not found" })
+      return
+    }
+
+    res.json({ user })
+  } catch (err) {
+    logger.error("[dashboard] profile failed", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur" })
+  }
+})
+
 export default router
