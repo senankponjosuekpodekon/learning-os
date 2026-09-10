@@ -1,0 +1,31 @@
+import "dotenv/config"
+import express from "express"
+import cors from "cors"
+import authRouter from "./routes/auth"
+import { logger } from "./lib/logger"
+
+const app = express()
+
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || "*",
+    credentials: true,
+  })
+)
+app.use(express.json())
+
+app.get("/health", (_req, res) => {
+  res.json({ ok: true, timestamp: new Date().toISOString() })
+})
+
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, timestamp: new Date().toISOString() })
+})
+
+app.use("/api/auth", authRouter)
+
+const port = Number(process.env.PORT) || 3000
+
+app.listen(port, "0.0.0.0", () => {
+  logger.info("[backend] started", { port, env: process.env.NODE_ENV })
+})
