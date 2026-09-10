@@ -30,4 +30,46 @@ router.get("/domains", async (_req, res) => {
   }
 })
 
+router.get("/tracks/:slug", async (req, res) => {
+  try {
+    const { slug } = req.params
+
+    const track = await db.track.findUnique({
+      where: { slug },
+      include: {
+        domain: true,
+        levels: {
+          orderBy: { order: "asc" },
+          include: {
+            modules: {
+              where: { isPublished: true },
+              orderBy: { order: "asc" },
+              include: {
+                skills: true,
+                _count: { select: { exercises: true } },
+              },
+            },
+          },
+        },
+        promos: {
+          where: { status: "ACTIVE" },
+          orderBy: { startDate: "asc" },
+          select: { id: true, name: true, startDate: true },
+          take: 3,
+        },
+      },
+    })
+
+    if (!track || !track.isPublished) {
+      res.status(404).json({ error: "Parcours introuvable" })
+      return
+    }
+
+    res.json({ track })
+  } catch (err) {
+    logger.error("[catalog] track failed", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur" })
+  }
+})
+
 export default router
