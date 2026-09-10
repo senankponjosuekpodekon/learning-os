@@ -9,6 +9,27 @@ import { logger } from "@/lib/logger"
 const rawSecret =
   process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET
 
+function deriveAuthUrl(): string | undefined {
+  const renderExternalUrl = process.env.RENDER_EXTERNAL_URL?.trim().replace(/\/$/g, "")
+  if (renderExternalUrl) return `${renderExternalUrl}/api/auth`
+
+  const renderHostname = process.env.RENDER_EXTERNAL_HOSTNAME?.trim()
+  if (renderHostname) return `https://${renderHostname}/api/auth`
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/g, "")
+  if (appUrl) return `${appUrl}/api/auth`
+
+  return undefined
+}
+
+if (!process.env.AUTH_URL && !process.env.NEXTAUTH_URL) {
+  const authUrl = deriveAuthUrl()
+  if (authUrl) {
+    process.env.AUTH_URL = authUrl
+    logger.info(`[AUTH] AUTH_URL auto-détecté : ${authUrl}`)
+  }
+}
+
 const isBuild = process.argv.some((arg) => arg.includes("build"))
 
 let authSecret = rawSecret
