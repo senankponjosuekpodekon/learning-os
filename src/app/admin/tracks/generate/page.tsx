@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { redirect } from "next/navigation"
-import GenerateTrackClient from "./GenerateTrackClient"
+import GenerateTrackClient from "./_components/GenerateTrackClient"
 
 export default async function GenerateTrackPage() {
   const session = await auth()
