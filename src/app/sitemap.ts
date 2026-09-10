@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next"
+import { unstable_noStore } from "next/cache"
 import { db } from "@/lib/db"
 
 const staticRoutes = [
@@ -10,8 +11,18 @@ const staticRoutes = [
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  unstable_noStore()
   const baseUrl = "https://learning-os.com"
-  const tracks = await db.track.findMany({ where: { isPublished: true }, select: { slug: true, updatedAt: true } })
+
+  let tracks: { slug: string; updatedAt: Date }[] = []
+  try {
+    tracks = await db.track.findMany({
+      where: { isPublished: true },
+      select: { slug: true, updatedAt: true },
+    })
+  } catch {
+    // Database may not be migrated yet during the Docker build; return static URLs only.
+  }
 
   const urls: MetadataRoute.Sitemap = [
     ...staticRoutes.map((path) => ({
