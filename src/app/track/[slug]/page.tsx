@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import Link from "next/link"
-import { db } from "@/lib/db"
+import { getPublicTrack } from "@/lib/data"
 import { ArrowRight, Clock, Flame, Target, Users, BookOpen, Calendar, Shield } from "lucide-react"
 
 const valueProps = [
@@ -25,31 +25,7 @@ const valueProps = [
 export default async function PublicTrackPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
 
-  const track = await db.track.findUnique({
-    where: { slug },
-    include: {
-      domain: true,
-      levels: {
-        orderBy: { order: "asc" },
-        include: {
-          modules: {
-            where: { isPublished: true },
-            orderBy: { order: "asc" },
-            include: {
-              skills: true,
-              _count: { select: { exercises: true } },
-            },
-          },
-        },
-      },
-      promos: {
-        where: { status: "ACTIVE" },
-        orderBy: { startDate: "asc" },
-        select: { id: true, name: true, startDate: true },
-        take: 3,
-      },
-    },
-  })
+  const track = await getPublicTrack(slug)
 
   if (!track || !track.isPublished) {
     notFound()
@@ -254,14 +230,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const track = await db.track.findUnique({
-    where: { slug },
-    select: {
-      name: true,
-      description: true,
-      targetJob: true,
-    },
-  })
+  const track = await getPublicTrack(slug)
 
   if (!track) {
     return {

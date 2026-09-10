@@ -614,6 +614,49 @@ certificate.service.ts
 ╚══════════════════════════════════════════════════════════╝
 ```
 
+### Vérification publique & partage
+
+1. **Page `/verify/[code]`**
+   - Route App Router server-side qui normalise le `verificationCode` (uppercase) puis charge `Certificate`, `User` et `Track`.
+   - UI : statut validé, détenteur, parcours, cible métier, date, score (GPA converti en %).
+   - CTA intégrés : `CopyButton` pour le code, lien "Ouvrir" + `CopyButton` pour l’URL publique, bloc support.
+
+2. **API JSON `/api/certificate/verify?code=LOS-XXXX-XXXX`**
+   - Endpoint GET sans auth, destiné aux partenaires RH.
+   - Exemple :
+     ```json
+     {
+       "verificationCode": "LOS-ABCD-1234",
+       "publicUrl": "https://learning-os.com/verify/LOS-ABCD-1234",
+       "holder": "Jane Doe",
+       "track": "AI Product Engineer",
+       "targetJob": "Ingénieur Produit IA",
+       "finalGpa": 16.4,
+       "seriousnessScore": 92,
+       "score": 82,
+       "issuedAt": "2026-06-21T18:30:00.000Z"
+     }
+     ```
+   - Implémentation : requêtes Prisma séparées (`user`, `track`) pour éviter les `include` non supportés.
+
+3. **QR code dans le PDF**
+   - `src/lib/certificate.ts` génère un QR (lib `qrcode`) et l’injecte dans le footer.
+   - URL calculée via `NEXT_PUBLIC_APP_URL ?? "https://learning-os.com"`.
+
+4. **Actions dans le dashboard / profil public**
+   - Chaque certificat expose : PDF, Vérifier (ouvre `/verify`), Copier (code/URL).
+   - Spotlight sur la colonne gauche du dashboard : code + lien public + bouton copier.
+   - La carte d’éligibilité rappelle de partager l’URL dès la génération.
+
+5. **Sécurité / quotas**
+   - Format de code : `LOS-${hex}-${hex}` (8 caractères hex, uppercase).
+   - Rate limit : `/api/certificate/generate` (3 req / 10 min / user) + middleware global.
+   - Vérification = lecture seule, aucune donnée sensible additionnelle.
+
+6. **Notifications email**
+   - `sendCertificateEmail` (Resend) est déclenché après `db.certificate.create`.
+   - Contenu : GPA, code, CTA PDF et lien `/verify/<code>`.
+
 ---
 
 ## 12. Notifications & Emails
@@ -733,6 +776,17 @@ npm run format                # Prettier
 npm run build                 # Build Next.js
 npm run start                 # Lance en mode production
 ```
+
+### Tests automatisés & couverture certificats
+
+- **Vitest (env Node)**
+  - `src/lib/__tests__/review.test.ts`
+  - `src/lib/__tests__/certificate-verify-api.test.ts`
+  - `src/lib/__tests__/certificate-download-api.test.ts`
+  - `src/app/verify/[code]/page.test.tsx`
+- **Commandes**
+  - `npm run test`
+  - `npm run lint` / `npm run type-check`
 
 ---
 

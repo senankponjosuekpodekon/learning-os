@@ -1,5 +1,10 @@
 import puppeteer from "puppeteer-core"
 import QRCode from "qrcode"
+import { UTApi, UTFile } from "uploadthing/server"
+import { db } from "@/lib/db"
+import { sendCertificateEmail } from "@/lib/email"
+import { logger } from "@/lib/logger"
+import { randomBytes } from "node:crypto"
 
 const CHROME_PATH = process.env.CHROME_PATH ?? "/usr/bin/google-chrome"
 
@@ -210,4 +215,106 @@ export async function generateCertificatePdf(data: CertificateData): Promise<Buf
   await browser.close()
 
   return Buffer.from(pdfBuffer)
+}
+
+export async function uploadCertificatePdf(buffer: Buffer, name: string): Promise<string | null> {
+  try {
+    const utapi = new UTApi()
+    const arrayBuffer = new Uint8Array(buffer).buffer
+    const blob = new Blob([arrayBuffer], { type: "application/pdf" })
+    const file = new UTFile([blob], name, { type: "application/pdf" })
+    const result = await utapi.uploadFiles(file)
+
+    if (result.error) {
+      logger.error("[CERTIFICATE_UPLOAD_ERROR]", { error: result.error })
+      return null
+    }
+
+    return result.data.ufsUrl ?? result.data.url ?? null
+  } catch (err) {
+    logger.error("[CERTIFICATE_UPLOAD_ERROR]", { error: err })
+    return null
+  }
+}
+
+export async function issueCertificate({
+  userId,
+  trackId,
+  enrollmentId,
+  finalGpa,
+  seriousnessScore,
+  completedModules,
+}: {
+  userId: string
+  trackId: string
+  enrollmentId: string
+  finalGpa: number
+  seriousnessScore: number
+  completedModules: number
+}) {
+  const existing = await db.certificate.findFirst({
+    where: { userId, trackId },
+  })
+  if (existing) return existing
+
+  const user = await db.user.findUnique({ where: { id: userId } })
+  if (!user) throw new Error("Utilisateur introuvable.")
+
+  const track = await db.track.findUnique({
+    where: { id: trackId },
+    include: { domain: true },
+  })
+  if (!track) throw new Error("Track introuvable.")
+
+  const verificationCode = `LOS-${randomBytes(4).toString("hex").toUpperCase()}-${randomBytes(4).toString("hex").toUpperCase()}`
+  const publicVerifyUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "https://learning-os.com"}/verify/${verificationCode}`
+  const issuedAt = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
+
+  const pdfBuffer = await generateCertificatePdf({
+    name: user.name ?? `${user.firstName} ${user.lastName}`,
+    trackName: track.name,
+    domainName: track.domain.name,
+    targetJob: track.targetJob,
+    gpa: finalGpa,
+    seriousness: seriousnessScore,
+    completedModules,
+    verificationCode,
+    verificationUrl: publicVerifyUrl,
+    issuedAt,
+  })
+
+  const pdfName = `certificat-learning-os-${verificationCode}.pdf`
+  const uploadedUrl = await uploadCertificatePdf(pdfBuffer, pdfName)
+
+  const certificate = await db.certificate.create({
+    data: {
+      userId,
+      trackId,
+      enrollmentId,
+      verificationCode,
+      certificateUrl: uploadedUrl ?? `/api/certificate/${verificationCode}`,
+      finalGpa,
+      seriousnessScore,
+    },
+  })
+
+  if (uploadedUrl) {
+    logger.info("Certificate issued and uploaded", { userId, trackId, verificationCode })
+  } else {
+    logger.warn("Certificate issued but upload failed, using fallback URL", { userId, trackId, verificationCode })
+  }
+
+  if (user.email) {
+    void sendCertificateEmail({
+      to: user.email,
+      name: user.name ?? `${user.firstName} ${user.lastName}`,
+      trackName: track.name,
+      gpa: finalGpa,
+      pdfUrl: certificate.certificateUrl,
+      verificationCode,
+      userId,
+    }).catch((err) => logger.error("[CERTIFICATE_EMAIL_ERROR]", { error: err }))
+  }
+
+  return certificate
 }

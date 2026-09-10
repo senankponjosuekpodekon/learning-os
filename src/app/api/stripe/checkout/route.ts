@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { safeAuth } from "@/lib/auth"
 import { stripe, PLANS, type PlanKey } from "@/lib/stripe"
 
 /**
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Paiement désactivé (Stripe non configuré)." }, { status: 503 })
     }
 
-    const session = await auth()
+    const session = await safeAuth()
     if (!session) return NextResponse.json({ error: "Non authentifié." }, { status: 401 })
 
     const { plan = "MONTHLY", trackId } = await req.json()

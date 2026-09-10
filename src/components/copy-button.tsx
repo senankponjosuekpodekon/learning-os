@@ -22,7 +22,7 @@ export function CopyButton({ value, size = "sm" }: CopyButtonProps) {
   }
 
   const baseClasses =
-    "inline-flex items-center gap-1 rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+    "inline-flex items-center gap-1 rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
   const sizeClasses =
     size === "sm" ? "text-[11px] px-2.5 py-1.5" : "text-xs px-3 py-2"
 
@@ -32,7 +32,7 @@ export function CopyButton({ value, size = "sm" }: CopyButtonProps) {
       onClick={copy}
       aria-label="Copier le code"
       className={`${baseClasses} ${sizeClasses}`}
-      style={{ borderColor: "var(--border)", color: "var(--foreground)" }}
+      style={{ borderColor: "var(--border)", color: "var(--foreground)", background: "rgba(15,23,42,0.4)" }}
     >
       {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
       {copied ? "Copié" : "Copier"}

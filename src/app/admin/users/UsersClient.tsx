@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
-import { Shield, UserCheck, UserX, ChevronDown } from "lucide-react"
+import { Shield, UserCheck, UserX, ChevronDown, Building2 } from "lucide-react"
 
-const ROLES = ["LEARNER", "REVIEWER", "ADMIN", "SUPER_ADMIN"] as const
+const ROLES = ["LEARNER", "REVIEWER", "ADMIN", "SUPER_ADMIN", "RECRUITER"] as const
 type Role = typeof ROLES[number]
 
 const ROLE_LABELS: Record<Role, { label: string; color: string; bg: string }> = {
@@ -12,6 +12,7 @@ const ROLE_LABELS: Record<Role, { label: string; color: string; bg: string }> = 
   REVIEWER: { label: "Reviewer", color: "#10b981", bg: "rgba(16,185,129,0.1)" },
   ADMIN: { label: "Admin", color: "#6366f1", bg: "rgba(99,102,241,0.1)" },
   SUPER_ADMIN: { label: "Super Admin", color: "#f59e0b", bg: "rgba(245,158,11,0.1)" },
+  RECRUITER: { label: "Recruteur", color: "#3b82f6", bg: "rgba(59,130,246,0.1)" },
 }
 
 type User = {
@@ -22,24 +23,29 @@ type User = {
   isActive: boolean
   firstName: string | null
   lastName: string | null
+  companyId: string | null
   createdAt: Date
   enrollments: Array<{ track: { name: string }; gpa: { value: number } | null; seriousnessScore: { total: number } | null }>
   _count: { submissions: number }
 }
+
+type Company = { id: string; name: string }
 
 function RoleBadge({ role }: { role: string }) {
   const cfg = ROLE_LABELS[role as Role] ?? ROLE_LABELS.LEARNER
   return (
     <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium"
       style={{ background: cfg.bg, color: cfg.color }}>
-      {role === "ADMIN" || role === "SUPER_ADMIN" ? <Shield className="w-3 h-3" /> : null}
+      {role === "ADMIN" || role === "SUPER_ADMIN" ? <Shield className="w-3 h-3" /> : role === "RECRUITER" ? <Building2 className="w-3 h-3" /> : null}
       {cfg.label}
     </span>
   )
 }
 
-function UserRow({ user, currentUserId }: { user: User; currentUserId: string }) {
+function UserRow({ user, companies, currentUserId }: { user: User; companies: Company[]; currentUserId: string }) {
   const [role, setRole] = useState(user.role)
+  const [companyId, setCompanyId] = useState(user.companyId ?? "")
+  const [showCompanySelect, setShowCompanySelect] = useState(false)
   const [active, setActive] = useState(user.isActive)
   const [showRoleMenu, setShowRoleMenu] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -49,18 +55,32 @@ function UserRow({ user, currentUserId }: { user: User; currentUserId: string })
   const seriousness = enrollment?.seriousnessScore?.total
   const displayName = user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.name ?? "—"
 
-  const changeRole = (newRole: Role) => {
-    setShowRoleMenu(false)
-    if (newRole === role) return
+  const submitRole = (newRole: Role, newCompanyId: string | null) => {
     startTransition(async () => {
       const res = await fetch(`/api/admin/users/${user.id}/role`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: newRole }),
+        body: JSON.stringify({ role: newRole, companyId: newCompanyId }),
       })
-      if (res.ok) setRole(newRole)
-      else alert("Erreur lors du changement de rôle.")
+      if (res.ok) {
+        setRole(newRole)
+        setCompanyId(newCompanyId ?? "")
+        setShowCompanySelect(false)
+      } else {
+        const data = await res.json().catch(() => ({}))
+        alert(data.error ?? "Erreur lors du changement de rôle.")
+      }
     })
+  }
+
+  const changeRole = (newRole: Role) => {
+    setShowRoleMenu(false)
+    if (newRole === role && !showCompanySelect) return
+    if (newRole === "RECRUITER") {
+      setShowCompanySelect(true)
+    } else {
+      submitRole(newRole, null)
+    }
   }
 
   const toggleActive = () => {
@@ -132,6 +152,29 @@ function UserRow({ user, currentUserId }: { user: User; currentUserId: string })
             ))}
           </div>
         )}
+        {(showCompanySelect || role === "RECRUITER") && (
+          <div className="absolute left-0 top-16 z-20 w-56 border rounded-xl p-2 shadow-xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+            <select
+              value={companyId}
+              onChange={(e) => setCompanyId(e.target.value)}
+              className="w-full px-2 py-1.5 rounded-lg text-xs outline-none border mb-2"
+              style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
+            >
+              <option value="">Choisir une entreprise</option>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+            <button
+              onClick={() => companyId && submitRole("RECRUITER", companyId)}
+              disabled={!companyId || isPending}
+              className="w-full text-xs text-white px-2 py-1.5 rounded-lg font-medium disabled:opacity-50"
+              style={{ background: "var(--primary)" }}
+            >
+              Valider
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Statut actif */}
@@ -159,7 +202,7 @@ function UserRow({ user, currentUserId }: { user: User; currentUserId: string })
   )
 }
 
-export default function UsersClient({ users, currentUserId }: { users: User[]; currentUserId: string }) {
+export default function UsersClient({ users, companies, currentUserId }: { users: User[]; companies: Company[]; currentUserId: string }) {
   const [filterRole, setFilterRole] = useState<Role | "ALL">("ALL")
   const [filterActive, setFilterActive] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL")
 
@@ -219,7 +262,7 @@ export default function UsersClient({ users, currentUserId }: { users: User[]; c
               Aucun utilisateur.
             </div>
           ) : (
-            filtered.map((u) => <UserRow key={u.id} user={u} currentUserId={currentUserId} />)
+            filtered.map((u) => <UserRow key={u.id} user={u} companies={companies} currentUserId={currentUserId} />)
           )}
         </div>
       </div>

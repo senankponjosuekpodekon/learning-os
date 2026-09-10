@@ -14,6 +14,7 @@ enum Role {
   REVIEWER
   PEDAGOGUE
   SUPER_ADMIN
+  RECRUITER
 }
 
 enum Language {
@@ -119,6 +120,14 @@ enum PromoMemberRole {
   MENTOR
 }
 
+enum JobApplicationStatus {
+  PENDING
+  REVIEWING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
 enum ForumCategory {
   ANNOUNCEMENT
   GENERAL
@@ -174,6 +183,7 @@ model User {
   currentJob    String?
   weeklyHours   Int?
   isActive      Boolean   @default(true)
+  companyId     String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -192,6 +202,8 @@ model User {
   applications    JobApplication[]
   internships     Internship[]
   notifications   Notification[]
+  emailEvents     EmailEvent[]
+  company         Company?    @relation(fields: [companyId], references: [id])
 
   @@map("users")
 }
@@ -276,6 +288,7 @@ model Track {
   enrollments Enrollment[]
   entryTests  EntryTest[]
   promos      Promo[]
+  certificates Certificate[]
 
   @@map("tracks")
 }
@@ -519,9 +532,12 @@ model Certificate {
   skills           Json?
   partnerCompany   String?
   issuedAt         DateTime @default(now())
+  publicCode       String?  @unique
+  score            Float?
 
   enrollment Enrollment? @relation(fields: [enrollmentId], references: [id])
   user       User       @relation(fields: [userId], references: [id])
+  track      Track      @relation(fields: [trackId], references: [id])
 
   @@map("certificates")
 }
@@ -621,6 +637,27 @@ model SupportTicket {
   @@map("support_tickets")
 }
 
+model EmailEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  email     String
+  subject   String
+  template  String
+  status    EmailStatus @default(SENT)
+  error     String?
+  createdAt DateTime    @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("email_events")
+}
+
+enum EmailStatus {
+  SENT
+  FAILED
+  SKIPPED
+}
+
 model MarketSkill {
   id          String       @id @default(cuid())
   domainId    String
@@ -671,6 +708,7 @@ model Company {
 
   jobOffers   JobOffer[]
   internships Internship[]
+  recruiters  User[]
 
   @@map("companies")
 }
@@ -698,12 +736,14 @@ model JobOffer {
 }
 
 model JobApplication {
-  id          String   @id @default(cuid())
-  userId      String
-  jobOfferId  String
-  status      String   @default("PENDING")
-  appliedAt   DateTime @default(now())
-  notes       String?
+  id             String              @id @default(cuid())
+  userId         String
+  jobOfferId     String
+  status         JobApplicationStatus @default(PENDING)
+  appliedAt      DateTime            @default(now())
+  notes          String?
+  recruiterNotes String?
+  updatedAt      DateTime            @updatedAt
 
   user     User     @relation(fields: [userId], references: [id])
   jobOffer JobOffer @relation(fields: [jobOfferId], references: [id])

@@ -1,4 +1,5 @@
 import { Resend } from "resend"
+import { db } from "@/lib/db"
 
 const FROM = process.env.EMAIL_FROM ?? "Learning OS <noreply@learning-os.io>"
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
@@ -12,20 +13,58 @@ function getResend(): Resend | null {
 
 type SendResult = { success: boolean; error?: string }
 
+type SendPayload = {
+  to: string
+  subject: string
+  html: string
+  template: string
+  userId?: string
+}
+
+type EmailEventStatus = "SENT" | "FAILED" | "SKIPPED"
+
+async function logEmailEvent(payload: {
+  to: string
+  subject: string
+  template: string
+  status: EmailEventStatus
+  error?: string
+  userId?: string
+}) {
+  try {
+    await db.emailEvent.create({
+      data: {
+        email: payload.to,
+        subject: payload.subject,
+        template: payload.template,
+        status: payload.status,
+        error: payload.error,
+        userId: payload.userId,
+      },
+    })
+  } catch (err) {
+    console.error("[EMAIL_EVENT_LOG_ERROR]", err)
+  }
+}
+
 // ─── Helper envoi ─────────────────────────────────────────────────────────────
 
-async function send(to: string, subject: string, html: string): Promise<SendResult> {
+async function send({ to, subject, html, template, userId }: SendPayload): Promise<SendResult> {
   const resend = getResend()
   if (!resend) {
     console.warn("[EMAIL] RESEND_API_KEY manquante — email non envoyé :", subject)
+    await logEmailEvent({ to, subject, template, status: "SKIPPED", error: "RESEND_API_KEY manquante", userId })
     return { success: false, error: "RESEND_API_KEY manquante" }
   }
   try {
     await resend.emails.send({ from: FROM, to, subject, html })
+    await logEmailEvent({ to, subject, template, status: "SENT", userId })
     return { success: true }
   } catch (err) {
     console.error("[EMAIL_ERROR]", err)
-    return { success: false, error: String(err) }
+    const errorMessage = String(err)
+    await logEmailEvent({ to, subject, template, status: "FAILED", error: errorMessage, userId })
+    return { success: false, error: errorMessage }
   }
 }
 
@@ -89,6 +128,7 @@ export async function sendWelcomeEmail(opts: {
   trackName: string
   firstModuleTitle: string
   firstModuleCode: string
+  userId?: string
 }): Promise<SendResult> {
   const html = layout(`
     ${h1(`Bienvenue sur Learning OS, ${opts.name} ! 🎉`)}
@@ -101,7 +141,13 @@ export async function sendWelcomeEmail(opts: {
     ${btn("Commencer le module →", `${APP_URL}/dashboard/module/${opts.firstModuleCode}`)}
     ${p(`<em style="color:#64748b;">Rappel : la deadline est fixée à 22h42. Chaque soumission en retard impacte ton score de sérieux.</em>`)}
   `)
-  return send(opts.to, `Bienvenue ! Ton parcours ${opts.trackName} commence maintenant`, html)
+  return send({
+    to: opts.to,
+    subject: `Bienvenue ! Ton parcours ${opts.trackName} commence maintenant`,
+    html,
+    template: "welcome",
+    userId: opts.userId,
+  })
 }
 
 /**
@@ -113,6 +159,7 @@ export async function sendModuleUnlockedEmail(opts: {
   moduleTitle: string
   moduleCode: string
   deadlineStr: string
+  userId?: string
 }): Promise<SendResult> {
   const html = layout(`
     ${badge("Nouveau module débloqué", "#10b981")}
@@ -126,7 +173,13 @@ export async function sendModuleUnlockedEmail(opts: {
     </div>
     ${btn("Accéder au module →", `${APP_URL}/dashboard/module/${opts.moduleCode}`)}
   `)
-  return send(opts.to, `🔓 Nouveau module débloqué : ${opts.moduleTitle}`, html)
+  return send({
+    to: opts.to,
+    subject: `🔓 Nouveau module débloqué : ${opts.moduleTitle}`,
+    html,
+    template: "module_unlocked",
+    userId: opts.userId,
+  })
 }
 
 /**
@@ -137,6 +190,7 @@ export async function sendDeadlineReminderEmail(opts: {
   name: string
   moduleTitle: string
   moduleCode: string
+  userId?: string
 }): Promise<SendResult> {
   const html = layout(`
     ${badge("Rappel deadline", "#f59e0b")}
@@ -147,7 +201,13 @@ export async function sendDeadlineReminderEmail(opts: {
     ${btn("Soumettre maintenant →", `${APP_URL}/dashboard/module/${opts.moduleCode}`)}
     ${p(`<em style="color:#64748b;">Si tu as déjà soumis, ignore cet email.</em>`)}
   `)
-  return send(opts.to, `⏰ Deadline ce soir 22h42 — ${opts.moduleTitle}`, html)
+  return send({
+    to: opts.to,
+    subject: `⏰ Deadline ce soir 22h42 — ${opts.moduleTitle}`,
+    html,
+    template: "deadline_reminder",
+    userId: opts.userId,
+  })
 }
 
 /**
@@ -161,6 +221,7 @@ export async function sendSubmissionResultEmail(opts: {
   score: number
   passed: boolean
   gpa: number
+  userId?: string
 }): Promise<SendResult> {
   const scoreColor = opts.passed ? "#10b981" : "#ef4444"
   const html = layout(`
@@ -178,11 +239,15 @@ export async function sendSubmissionResultEmail(opts: {
     }
     ${btn(opts.passed ? "Continuer le parcours →" : "Re-soumettre →", `${APP_URL}/dashboard/module/${opts.moduleCode}`)}
   `)
-  return send(
-    opts.to,
-    opts.passed ? `✅ ${opts.moduleTitle} validé — ${opts.score}/20` : `❌ ${opts.moduleTitle} — tentative échouée (${opts.score}/20)`,
-    html
-  )
+  return send({
+    to: opts.to,
+    subject: opts.passed
+      ? `✅ ${opts.moduleTitle} validé — ${opts.score}/20`
+      : `❌ ${opts.moduleTitle} — tentative échouée (${opts.score}/20)`,
+    html,
+    template: "submission_result",
+    userId: opts.userId,
+  })
 }
 
 /**
@@ -195,6 +260,7 @@ export async function sendCertificateEmail(opts: {
   gpa: number
   pdfUrl: string
   verificationCode: string
+  userId?: string
 }): Promise<SendResult> {
   const html = layout(`
     ${badge("Certificat émis 🏆", "#f59e0b")}
@@ -209,5 +275,11 @@ export async function sendCertificateEmail(opts: {
     ${btn("Télécharger mon certificat PDF →", opts.pdfUrl)}
     ${p(`Partage ton profil public pour présenter tes compétences : <a href="${APP_URL}/profil/${opts.verificationCode}" style="color:#6366f1;">${APP_URL}/profil/...</a>`)}
   `)
-  return send(opts.to, `🏆 Ton certificat Learning OS est prêt — ${opts.trackName}`, html)
+  return send({
+    to: opts.to,
+    subject: `🏆 Ton certificat Learning OS est prêt — ${opts.trackName}`,
+    html,
+    template: "certificate",
+    userId: opts.userId,
+  })
 }

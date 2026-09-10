@@ -18,28 +18,34 @@ export default async function AdminUsersPage({
 
   const { q } = await searchParams
 
-  const users = await db.user.findMany({
-    where: q
-      ? {
-          OR: [
-            { name: { contains: q, mode: "insensitive" } },
-            { email: { contains: q, mode: "insensitive" } },
-            { firstName: { contains: q, mode: "insensitive" } },
-            { lastName: { contains: q, mode: "insensitive" } },
-          ],
-        }
-      : {},
-    include: {
-      enrollments: {
-        where: { isActive: true },
-        include: { track: true, gpa: true, seriousnessScore: true },
-        take: 1,
+  const [users, companies] = await Promise.all([
+    db.user.findMany({
+      where: q
+        ? {
+            OR: [
+              { name: { contains: q, mode: "insensitive" } },
+              { email: { contains: q, mode: "insensitive" } },
+              { firstName: { contains: q, mode: "insensitive" } },
+              { lastName: { contains: q, mode: "insensitive" } },
+            ],
+          }
+        : {},
+      include: {
+        enrollments: {
+          where: { isActive: true },
+          include: { track: true, gpa: true, seriousnessScore: true },
+          take: 1,
+        },
+        _count: { select: { submissions: true } },
       },
-      _count: { select: { submissions: true } },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 200,
-  })
+      orderBy: { createdAt: "desc" },
+      take: 200,
+    }),
+    db.company.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ])
 
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto">
@@ -64,7 +70,7 @@ export default async function AdminUsersPage({
         </form>
       </div>
 
-      <UsersClient users={JSON.parse(JSON.stringify(users))} currentUserId={session.user.id} />
+      <UsersClient users={JSON.parse(JSON.stringify(users))} companies={JSON.parse(JSON.stringify(companies))} currentUserId={session.user.id} />
     </div>
   )
 }

@@ -1,3 +1,6 @@
+import { Ratelimit } from "@upstash/ratelimit"
+import { Redis } from "@upstash/redis"
+
 type Bucket = {
   count: number
   expiresAt: number
@@ -5,15 +8,39 @@ type Bucket = {
 
 const globalStore = globalThis as typeof globalThis & {
   __rateLimitStore?: Map<string, Bucket>
+  __upstashRatelimits?: Map<string, Ratelimit>
 }
 
-const store = (globalStore.__rateLimitStore ??= new Map<string, Bucket>())
+const memoryStore = (globalStore.__rateLimitStore ??= new Map<string, Bucket>())
+const upstashInstances = (globalStore.__upstashRatelimits ??= new Map<string, Ratelimit>())
 
 export type RateLimitResult =
   | { ok: true; remaining: number }
   | { ok: false; retryAfter: number }
 
-export function hitRateLimit({
+function getUpstashRatelimit(limit: number, windowSeconds: number): Ratelimit | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN
+
+  if (!url || !token) return null
+
+  const key = `${limit}:${windowSeconds}`
+  const cached = upstashInstances.get(key)
+  if (cached) return cached
+
+  const redis = new Redis({ url, token })
+  const ratelimit = new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(limit, `${windowSeconds} s`),
+    analytics: true,
+    prefix: "ratelimit",
+  })
+
+  upstashInstances.set(key, ratelimit)
+  return ratelimit
+}
+
+function hitMemoryRateLimit({
   identifier,
   limit,
   windowMs,
@@ -23,10 +50,10 @@ export function hitRateLimit({
   windowMs: number
 }): RateLimitResult {
   const now = Date.now()
-  const bucket = store.get(identifier)
+  const bucket = memoryStore.get(identifier)
 
   if (!bucket || bucket.expiresAt < now) {
-    store.set(identifier, { count: 1, expiresAt: now + windowMs })
+    memoryStore.set(identifier, { count: 1, expiresAt: now + windowMs })
     return { ok: true, remaining: limit - 1 }
   }
 
@@ -36,6 +63,35 @@ export function hitRateLimit({
   }
 
   bucket.count += 1
-  store.set(identifier, bucket)
+  memoryStore.set(identifier, bucket)
   return { ok: true, remaining: Math.max(0, limit - bucket.count) }
+}
+
+/**
+ * Rate limiting with Upstash Redis on serverless (Vercel), falls back to in-memory
+ * for local development / CI. Returns the number of requests remaining or a
+ * retry-after value in seconds.
+ */
+export async function hitRateLimit({
+  identifier,
+  limit,
+  windowMs,
+}: {
+  identifier: string
+  limit: number
+  windowMs: number
+}): Promise<RateLimitResult> {
+  const windowSeconds = Math.max(1, Math.ceil(windowMs / 1000))
+  const upstash = getUpstashRatelimit(limit, windowSeconds)
+
+  if (upstash) {
+    const result = await upstash.limit(identifier)
+    if (!result.success) {
+      const retryAfter = Math.max(1, Math.ceil((result.reset - Date.now()) / 1000))
+      return { ok: false, retryAfter }
+    }
+    return { ok: true, remaining: result.remaining }
+  }
+
+  return hitMemoryRateLimit({ identifier, limit, windowMs })
 }

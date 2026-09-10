@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
 export async function GET() {
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session) return NextResponse.json({ error: "Non authentifié." }, { status: 401 })
 
     const notifications = await db.notification.findMany({
@@ -26,7 +26,7 @@ export async function GET() {
 
 export async function PATCH() {
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session) return NextResponse.json({ error: "Non authentifié." }, { status: 401 })
 
     await db.notification.updateMany({

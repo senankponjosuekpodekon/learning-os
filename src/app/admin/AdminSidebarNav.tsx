@@ -2,14 +2,22 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, BookOpen, Users, FolderOpen, BarChart2, Settings, Sparkles, ArrowLeft } from "lucide-react"
+import { LayoutDashboard, BookOpen, Users, FolderOpen, BarChart2, Settings, Sparkles, ArrowLeft, ClipboardList, LifeBuoy, Globe, Route, TrendingUp, Building, MessageSquare } from "lucide-react"
 
 const navItems = [
   { href: "/admin", icon: LayoutDashboard, label: "Vue d'ensemble", exact: true },
   { href: "/admin/users", icon: Users, label: "Apprenants", exact: false },
+  { href: "/admin/domains", icon: Globe, label: "Domaines", exact: false },
+  { href: "/admin/tracks", icon: Route, label: "Tracks", exact: false },
+  { href: "/admin/tracks/generate", icon: Sparkles, label: "Générer track IA", exact: true },
+  { href: "/admin/market-skills", icon: TrendingUp, label: "Marché skills", exact: false },
   { href: "/admin/modules", icon: BookOpen, label: "Modules", exact: false },
-  { href: "/admin/modules/generate", icon: Sparkles, label: "Générer avec IA", exact: true },
+  { href: "/admin/modules/generate", icon: Sparkles, label: "Générer module IA", exact: true },
   { href: "/admin/promos", icon: FolderOpen, label: "Promos", exact: false },
+  { href: "/admin/companies", icon: Building, label: "Entreprises", exact: false },
+  { href: "/admin/forum", icon: MessageSquare, label: "Forum", exact: false },
+  { href: "/reviewer", icon: ClipboardList, label: "Reviews", exact: false },
+  { href: "/pedagogue", icon: LifeBuoy, label: "Support & Pédagogie", exact: false },
   { href: "/admin/stats", icon: BarChart2, label: "Statistiques", exact: false },
   { href: "/admin/settings", icon: Settings, label: "Paramètres", exact: false },
 ]

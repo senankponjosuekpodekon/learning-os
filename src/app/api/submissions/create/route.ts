@@ -1,27 +1,40 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { randomUUID } from "node:crypto"
+import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { sendSubmissionResultEmail, sendModuleUnlockedEmail } from "@/lib/email"
+import { logger } from "@/lib/logger"
 import { hitRateLimit } from "@/lib/rate-limit"
+import { emitSubmissionEvent } from "@/lib/submission-events"
+import { issueCertificate } from "@/lib/certificate"
+import { executeSandboxScripts, type SandboxEvent, type SandboxScript, type SandboxScriptResult } from "@/lib/moulinette"
 
 const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434"
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5-coder:7b"
 const DEADLINE_HOUR = 22
 const DEADLINE_MINUTE = 42
+const SCRIPT_WEIGHT_FALLBACK = 6
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type CheckResult = { name: string; passed: boolean; feedback: string; points: number }
-type MoulinetteResult = { passed: boolean; score: number; details: CheckResult[]; aiReview: string | null }
+type MoulinetteResult = {
+  passed: boolean
+  score: number
+  details: CheckResult[]
+  scriptResults: SandboxScriptResult[]
+  aiReview: string | null
+}
 
 // ─── Route principale ─────────────────────────────────────────────────────────
 
 export async function POST(req: Request) {
+  let liveChannel: string | null = null
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session) return NextResponse.json({ error: "Non authentifié." }, { status: 401 })
 
-    const limiter = hitRateLimit({ identifier: `submission:${session.user.id}`, limit: 3, windowMs: 10 * 60_000 })
+    const limiter = await hitRateLimit({ identifier: `submission:${session.user.id}`, limit: 3, windowMs: 10 * 60_000 })
     if (!limiter.ok) {
       return NextResponse.json(
         { error: `Trop de soumissions. Réessaie dans ${limiter.retryAfter}s.` },
@@ -29,8 +42,11 @@ export async function POST(req: Request) {
       )
     }
 
-    const { moduleId, githubUrl, fileUrl } = await req.json()
+    const { moduleId, githubUrl, fileUrl, clientRequestId } = await req.json()
     if (!moduleId) return NextResponse.json({ error: "moduleId requis." }, { status: 400 })
+
+    const channel: string = clientRequestId || randomUUID()
+    liveChannel = channel
 
     const moduleData = await db.module.findUnique({
       where: { id: moduleId },
@@ -49,7 +65,7 @@ export async function POST(req: Request) {
 
     const enrollment = await db.enrollment.findFirst({
       where: { userId: session.user.id, isActive: true },
-      include: { track: true },
+      include: { track: true, gpa: true, seriousnessScore: true },
     })
 
     const progress = enrollment
@@ -74,10 +90,15 @@ export async function POST(req: Request) {
       },
     })
 
+    emitSubmissionEvent(channel, { type: "START", message: `Correction du module ${moduleData.code}` })
+
     // ── Lancer la Moulinette ──────────────────────────────────────────────────
     const results = await runMoulinette({
       githubUrl,
+      fileUrl,
       module: { title: moduleData.title, description: moduleData.description, exercises: moduleData.exercises },
+      exam: moduleData.exams[0] ?? null,
+      liveChannel: channel,
     })
 
     // ── Vérifier la deadline 22h42 ────────────────────────────────────────────
@@ -90,7 +111,7 @@ export async function POST(req: Request) {
       data: {
         status: results.passed ? "PASSED" : "FAILED",
         score: results.score,
-        scriptResults: results.details as object[],
+        scriptResults: results.scriptResults as object[],
         feedback: results.aiReview ? { aiReview: results.aiReview } : undefined,
         correctedAt: new Date(),
       },
@@ -115,6 +136,21 @@ export async function POST(req: Request) {
       if (results.passed) {
         await updateSeriousnessScore(enrollment.id, deadlineMissed ? "LATE_PASS" : "PASS")
         const nextModule = await unlockNextModule(enrollment.id, moduleData)
+
+        // Certificat automatique si GPA >= seuil du track
+        if (updatedGpa >= enrollment.track.minGpaForCert) {
+          const completedCount = await db.moduleProgress.count({
+            where: { enrollmentId: enrollment.id, status: "COMPLETED" },
+          })
+          void issueCertificate({
+            userId: session.user.id,
+            trackId: enrollment.trackId,
+            enrollmentId: enrollment.id,
+            finalGpa: updatedGpa,
+            seriousnessScore: enrollment.seriousnessScore?.total ?? 100,
+            completedModules: completedCount,
+          }).catch((err) => logger.error("[AUTO_CERTIFICATE_ERROR]", { error: err }))
+        }
 
         // Email résultat
         void sendSubmissionResultEmail({
@@ -153,12 +189,16 @@ export async function POST(req: Request) {
       }
     }
 
+    emitSubmissionEvent(channel, { type: "COMPLETE", passed: results.passed, score: results.score })
+
     return NextResponse.json({
       success: true,
       submissionId: submission.id,
+      requestId: liveChannel,
       score: results.score,
       passed: results.passed,
       details: results.details,
+      scriptResults: results.scriptResults,
       aiReview: results.aiReview,
       deadlineMissed,
       message: results.passed
@@ -169,6 +209,12 @@ export async function POST(req: Request) {
     })
   } catch (err) {
     console.error("[SUBMISSION_ERROR]", err)
+    if (liveChannel) {
+      emitSubmissionEvent(liveChannel, {
+        type: "ERROR",
+        message: "La correction a échoué. Réessaie dans quelques minutes.",
+      })
+    }
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
   }
 }
@@ -177,44 +223,154 @@ export async function POST(req: Request) {
 
 async function runMoulinette({
   githubUrl,
+  fileUrl,
   module,
+  exam,
+  liveChannel,
 }: {
   githubUrl: string | null
+  fileUrl: string | null
   module: { title: string; description: string; exercises: Array<{ title: string; description: string }> }
+  exam: { gradingCriteria?: unknown; passingScore?: number; maxScore?: number } | null
+  liveChannel?: string
 }): Promise<MoulinetteResult> {
   const checks: CheckResult[] = []
+  let scriptResults: SandboxScriptResult[] = []
+  const sandboxScripts = resolveSandboxScripts(exam?.gradingCriteria)
+  const push = (event: Parameters<typeof emitSubmissionEvent>[1]) => {
+    if (liveChannel) emitSubmissionEvent(liveChannel, event)
+  }
 
   // ── Check 1 : URL GitHub valide ──────────────────────────────────────────
+  push({ type: "CHECK_START", name: "URL GitHub" })
   const urlCheck = checkGithubUrl(githubUrl)
   checks.push(urlCheck)
+  push({ type: "CHECK_RESULT", name: urlCheck.name, passed: urlCheck.passed, feedback: urlCheck.feedback, points: urlCheck.points })
   if (!urlCheck.passed) {
-    return { passed: false, score: 0, details: checks, aiReview: null }
+    return { passed: false, score: 0, details: checks, scriptResults, aiReview: null }
   }
 
   // ── Check 2 : Repo accessible (HEAD request) ──────────────────────────────
+  push({ type: "CHECK_START", name: "Dépôt accessible" })
   const repoCheck = await checkRepoAccessible(githubUrl!)
   checks.push(repoCheck)
+  push({ type: "CHECK_RESULT", name: repoCheck.name, passed: repoCheck.passed, feedback: repoCheck.feedback, points: repoCheck.points })
 
   // ── Check 3 : README présent via API GitHub ───────────────────────────────
+  push({ type: "CHECK_START", name: "README" })
   const readmeCheck = await checkFileExists(githubUrl!, "README.md")
   checks.push(readmeCheck)
+  push({ type: "CHECK_RESULT", name: readmeCheck.name, passed: readmeCheck.passed, feedback: readmeCheck.feedback, points: readmeCheck.points })
 
   // ── Check 4 : Contenu non vide (au moins 1 commit visible) ───────────────
+  push({ type: "CHECK_START", name: "Activité du repo" })
   const contentCheck = await checkRepoHasContent(githubUrl!)
   checks.push(contentCheck)
+  push({ type: "CHECK_RESULT", name: contentCheck.name, passed: contentCheck.passed, feedback: contentCheck.feedback, points: contentCheck.points })
 
-  // ── Calcul score basé sur checks ─────────────────────────────────────────
+  if (repoCheck.passed && sandboxScripts.length > 0) {
+    try {
+      scriptResults = await executeSandboxScripts({
+        githubUrl: githubUrl ?? undefined,
+        fileUrl: fileUrl ?? undefined,
+        scripts: sandboxScripts,
+        onEvent: (event) => forwardSandboxEvent(event, push),
+      })
+    } catch (err) {
+      console.error("[SANDBOX_ERROR]", err)
+      push({ type: "ERROR", message: "Erreur lors de l'exécution des scripts Moulinette." })
+      scriptResults = [
+        {
+          name: "Exécution scripts",
+          command: "sandbox",
+          passed: false,
+          output: err instanceof Error ? err.message : String(err),
+          exitCode: null,
+          weight: 0,
+          durationMs: 0,
+        },
+      ]
+    }
+  }
+
+  // ── Calcul score basé sur checks + scripts ────────────────────────────────
   const baseScore = checks.reduce((sum, c) => sum + (c.passed ? c.points : 0), 0)
-  const score = Math.min(20, Math.max(0, baseScore))
-  const passed = score >= 10
+  const scriptScore = scriptResults.reduce((sum, s) => sum + (s.passed ? s.weight : 0), 0)
+  const maxScore = exam?.maxScore ?? 20
+  const rawScore = Math.min(maxScore, Math.max(0, baseScore + scriptScore))
+  const passingScore = exam?.passingScore ?? 10
+  const passed = rawScore >= passingScore
 
   // ── IA Review via Ollama (async, non-bloquant sur le score) ──────────────
   let aiReview: string | null = null
   if (repoCheck.passed) {
+    push({ type: "AI_REVIEW", message: "Analyse IA du dépôt" })
     aiReview = await generateAIReview({ githubUrl: githubUrl!, module }).catch(() => null)
   }
 
-  return { passed, score, details: checks, aiReview }
+  return { passed, score: rawScore, details: checks, scriptResults, aiReview }
+}
+
+function forwardSandboxEvent(event: SandboxEvent, push: (event: Parameters<typeof emitSubmissionEvent>[1]) => void) {
+  switch (event.type) {
+    case "SCRIPT_START":
+      push({ type: "SCRIPT_START", name: event.script })
+      break
+    case "SCRIPT_RESULT":
+      push({
+        type: "SCRIPT_RESULT",
+        name: event.script,
+        passed: event.success,
+        feedback: summarizeOutput(event.output),
+        weight: event.weight,
+        durationMs: event.durationMs,
+      })
+      break
+    default:
+      break
+  }
+}
+
+function resolveSandboxScripts(raw: unknown): SandboxScript[] {
+  if (!raw) return []
+  const candidateList = Array.isArray(raw)
+    ? raw
+    : Array.isArray((raw as { scripts?: unknown }).scripts)
+      ? (raw as { scripts: unknown[] }).scripts
+      : []
+
+  return candidateList
+    .map((entry, index) => normalizeSandboxScript(entry, index))
+    .filter((item): item is SandboxScript => Boolean(item))
+}
+
+function normalizeSandboxScript(entry: unknown, index: number): SandboxScript | null {
+  if (!entry || typeof entry !== "object") return null
+  const payload = entry as Record<string, unknown>
+  const command = typeof payload.command === "string" ? payload.command.trim() : ""
+  if (!command) return null
+
+  const name = typeof payload.name === "string" && payload.name.trim().length > 0 ? payload.name.trim() : `Script ${index + 1}`
+  const weight = typeof payload.weight === "number" ? payload.weight : SCRIPT_WEIGHT_FALLBACK
+  const timeoutMs = typeof payload.timeoutMs === "number" ? payload.timeoutMs : undefined
+  const image = typeof payload.image === "string" ? payload.image : undefined
+  const stopOnFail = typeof payload.stopOnFail === "boolean" ? payload.stopOnFail : undefined
+  const env = sanitizeEnv(payload.env)
+
+  return { name, command, weight, timeoutMs, image, stopOnFail, env }
+}
+
+function sanitizeEnv(env: unknown): Record<string, string> | undefined {
+  if (!env || typeof env !== "object") return undefined
+  const entries = Object.entries(env as Record<string, unknown>).filter(([, value]) => typeof value === "string")
+  if (!entries.length) return undefined
+  return Object.fromEntries(entries) as Record<string, string>
+}
+
+function summarizeOutput(output: string): string {
+  if (!output) return ""
+  const cleaned = output.replace(/\u001b\[[0-9;]*m/g, "").trim()
+  return cleaned.length > 280 ? `${cleaned.slice(0, 277)}...` : cleaned
 }
 
 // ─── Checks individuels ───────────────────────────────────────────────────────

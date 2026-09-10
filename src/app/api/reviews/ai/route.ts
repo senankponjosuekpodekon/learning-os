@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { generateAIReviewQuestions } from "@/lib/review"
 
 export async function POST(req: Request) {
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session) return NextResponse.json({ error: "Non authentifié." }, { status: 401 })
 
     const { moduleId } = await req.json()

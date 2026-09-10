@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
 const allowedRoles = ["ADMIN", "SUPER_ADMIN", "PEDAGOGUE"]
@@ -9,18 +9,21 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session || !allowedRoles.includes(session.user.role ?? "")) {
       return NextResponse.json({ error: "Non autorisé." }, { status: 403 })
     }
 
     const { id } = await params
-    const offers = await db.jobOffer.findMany({
-      where: { companyId: id },
-      orderBy: { createdAt: "desc" },
-    })
+    const [company, offers] = await Promise.all([
+      db.company.findUnique({ where: { id }, select: { name: true } }),
+      db.jobOffer.findMany({
+        where: { companyId: id },
+        orderBy: { createdAt: "desc" },
+      }),
+    ])
 
-    return NextResponse.json({ offers })
+    return NextResponse.json({ company, offers })
   } catch (err) {
     console.error("[ADMIN_OFFERS_GET]", err)
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
@@ -32,7 +35,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session || !allowedRoles.includes(session.user.role ?? "")) {
       return NextResponse.json({ error: "Non autorisé." }, { status: 403 })
     }

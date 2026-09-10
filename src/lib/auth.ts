@@ -5,7 +5,7 @@ import Credentials from "next-auth/providers/credentials"
 import bcrypt from "bcryptjs"
 import { db } from "@/lib/db"
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const { handlers, auth: baseAuth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db),
   session: { strategy: "jwt" },
   pages: {
@@ -50,6 +50,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: user.email,
           name: user.name,
           role: user.role,
+          companyId: user.companyId,
         }
       },
     }),
@@ -61,6 +62,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (dbUser) {
           token.id = dbUser.id
           token.role = dbUser.role
+          token.companyId = dbUser.companyId
         }
       }
       return token
@@ -69,8 +71,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (token) {
         session.user.id = token.id as string
         session.user.role = token.role as string
+        session.user.companyId = (token.companyId as string | null | undefined) ?? null
       }
       return session
     },
   },
 })
+
+function isHangingPromise(err: unknown): boolean {
+  if (typeof err === "object" && err !== null) {
+    if (("digest" in err && (err as { digest?: string }).digest === "HANGING_PROMISE_REJECTION")) return true
+    if (err instanceof Error && err.message.includes("prerendering")) return true
+  }
+  return false
+}
+
+export async function safeAuth() {
+  try {
+    return await baseAuth()
+  } catch (err) {
+    if (isHangingPromise(err)) return null
+    throw err
+  }
+}
+
+export { handlers, baseAuth as auth, signIn, signOut }

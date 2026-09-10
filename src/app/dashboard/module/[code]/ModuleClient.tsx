@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -19,6 +19,7 @@ import {
   FileUp,
   MessageSquare,
 } from "lucide-react"
+import type { SubmissionLiveEvent } from "@/lib/submission-events"
 
 type Exercise = {
   id: string
@@ -27,6 +28,20 @@ type Exercise = {
   order: number
   difficulty: number
   isDefi: boolean
+}
+
+type LiveFeedItem = {
+  id: string
+  label: string
+  tone: "muted" | "info" | "success" | "warning" | "error"
+}
+
+const LIVE_TONE_STYLES: Record<LiveFeedItem["tone"], { bg: string; color: string }> = {
+  muted: { bg: "var(--surface-2)", color: "var(--foreground-muted)" },
+  info: { bg: "rgba(99,102,241,0.12)", color: "var(--primary)" },
+  success: { bg: "rgba(16,185,129,0.14)", color: "var(--success)" },
+  warning: { bg: "rgba(245,158,11,0.14)", color: "var(--warning)" },
+  error: { bg: "rgba(239,68,68,0.14)", color: "var(--error)" },
 }
 
 type Skill = { id: string; name: string }
@@ -99,11 +114,16 @@ type ScriptResult = {
   name?: string
   passed?: boolean
   feedback?: string
+  output?: string
+  points?: number
+  weight?: number
+  durationMs?: number
 }
 
 type SubmissionResult = {
   success: boolean
   submissionId?: string
+  requestId?: string
   message?: string
   score?: number
   passed?: boolean
@@ -122,9 +142,105 @@ export default function ModuleClient({ module, progress, submissions, userId }: 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionResult, setSubmissionResult] = useState<SubmissionResult | null>(null)
   const [reviewLoading, setReviewLoading] = useState(false)
+  const [liveFeed, setLiveFeed] = useState<LiveFeedItem[]>([])
+  const [liveSource, setLiveSource] = useState<EventSource | null>(null)
 
   const status = progress?.status ?? "AVAILABLE"
   const statusInfo = statusConfig[status] ?? statusConfig.AVAILABLE
+
+  const pushLiveItem = useCallback((item: LiveFeedItem) => {
+    setLiveFeed((prev) => [...prev.slice(-7), item])
+  }, [])
+
+  const mapLivePayload = useCallback((payload: SubmissionLiveEvent): LiveFeedItem | null => {
+    switch (payload.type) {
+      case "CONNECTED":
+        return { id: `${Date.now()}-connected`, label: "Canal temps réel connecté.", tone: "muted" }
+      case "START":
+        return { id: `${Date.now()}-start`, label: payload.message ?? "Correction démarrée", tone: "info" }
+      case "CHECK_START":
+        return { id: `${Date.now()}-${payload.name}-start`, label: `▶ ${payload.name}`, tone: "muted" }
+      case "CHECK_RESULT":
+        return {
+          id: `${Date.now()}-${payload.name}-result`,
+          label: `${payload.name} ${payload.passed ? "validé" : "bloqué"} · ${payload.feedback}`,
+          tone: payload.passed ? "success" : "error",
+        }
+      case "SCRIPT_START":
+        return { id: `${Date.now()}-${payload.name}-script-start`, label: `▶ Script ${payload.name}`, tone: "info" }
+      case "SCRIPT_RESULT":
+        return {
+          id: `${Date.now()}-${payload.name}-script-result`,
+          label: `${payload.name} ${payload.passed ? "✅" : "❌"}${payload.feedback ? ` · ${payload.feedback}` : ""}`,
+          tone: payload.passed ? "success" : "error",
+        }
+      case "AI_REVIEW":
+        return { id: `${Date.now()}-ai`, label: payload.message, tone: "info" }
+      case "COMPLETE":
+        return {
+          id: `${Date.now()}-complete`,
+          label: `Correction terminée — ${payload.score}/20 ${payload.passed ? "(validé)" : "(à retravailler)"}`,
+          tone: payload.passed ? "success" : "warning",
+        }
+      case "ERROR":
+        return { id: `${Date.now()}-error`, label: payload.message, tone: "error" }
+      default:
+        return null
+    }
+  }, [])
+
+  const closeLiveStream = useCallback(() => {
+    setLiveSource((current) => {
+      current?.close()
+      return null
+    })
+  }, [])
+
+  const openLiveStream = useCallback(
+    (requestId: string) => {
+      closeLiveStream()
+      setLiveFeed([])
+      try {
+        const source = new EventSource(`/api/submissions/live?requestId=${requestId}`)
+        source.onmessage = (event) => {
+          if (!event.data) return
+          try {
+            const payload = JSON.parse(event.data) as SubmissionLiveEvent
+            const mapped = mapLivePayload(payload)
+            if (mapped) pushLiveItem(mapped)
+            if (payload.type === "COMPLETE" || payload.type === "ERROR") {
+              source.close()
+              setLiveSource(null)
+            }
+          } catch (e) {
+            console.error("[LIVE_FEED_PARSE]", e)
+          }
+        }
+        source.onerror = () => {
+          pushLiveItem({ id: `${requestId}-disconnect`, label: "Connexion aux événements interrompue.", tone: "warning" })
+          source.close()
+          setLiveSource(null)
+        }
+        setLiveSource(source)
+      } catch {
+        pushLiveItem({ id: `${requestId}-noevent`, label: "Impossible d'ouvrir le flux temps réel.", tone: "warning" })
+      }
+    },
+    [closeLiveStream, mapLivePayload, pushLiveItem]
+  )
+
+  useEffect(() => {
+    return () => {
+      liveSource?.close()
+    }
+  }, [liveSource])
+
+  const newClientRequestId = () => {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID()
+    }
+    return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+  }
 
   const startReview = async () => {
     setReviewLoading(true)
@@ -149,6 +265,8 @@ export default function ModuleClient({ module, progress, submissions, userId }: 
     if (!githubUrl && submitMode === "github") return
     setIsSubmitting(true)
     setSubmissionResult(null)
+    const requestId = newClientRequestId()
+    openLiveStream(requestId)
 
     try {
       const res = await fetch("/api/submissions/create", {
@@ -158,16 +276,32 @@ export default function ModuleClient({ module, progress, submissions, userId }: 
           moduleId: module.id,
           userId,
           githubUrl: submitMode === "github" ? githubUrl : null,
+          clientRequestId: requestId,
         }),
       })
       const data: SubmissionResult = await res.json()
       setSubmissionResult(data)
+      if (!res.ok || !data.success) {
+        closeLiveStream()
+        pushLiveItem({
+          id: `${requestId}-server-error`,
+          label: data.error ?? "Soumission refusée par la Moulinette.",
+          tone: "error",
+        })
+      }
     } catch {
       setSubmissionResult({ success: false, error: "Erreur réseau. Réessaie." })
+      closeLiveStream()
+      pushLiveItem({ id: `${requestId}-network`, label: "Erreur réseau pendant la correction.", tone: "error" })
     } finally {
       setIsSubmitting(false)
     }
   }
+
+  const combinedResults = useMemo<ScriptResult[]>(() => {
+    if (!submissionResult) return []
+    return [...(submissionResult.details ?? []), ...(submissionResult.scriptResults ?? [])]
+  }, [submissionResult])
 
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
@@ -251,12 +385,12 @@ export default function ModuleClient({ module, progress, submissions, userId }: 
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 mb-6 border-b" style={{ borderColor: "var(--border)" }}>
+        <div className="flex gap-1 mb-6 border-b overflow-x-auto" style={{ borderColor: "var(--border)" }}>
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className="flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors -mb-px"
+              className="flex items-center gap-2 px-3 md:px-4 py-3 text-sm font-medium border-b-2 transition-colors -mb-px flex-shrink-0 whitespace-nowrap"
               style={{
                 borderColor: activeTab === tab.id ? "var(--primary)" : "transparent",
                 color: activeTab === tab.id ? "var(--primary)" : "var(--foreground-muted)",
@@ -491,6 +625,33 @@ export default function ModuleClient({ module, progress, submissions, userId }: 
                   )}
                 </div>
 
+                {/* Temps réel */}
+                {liveFeed.length > 0 && (
+                  <div
+                    className="border rounded-2xl p-5"
+                    style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+                  >
+                    <div className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "var(--foreground-muted)" }}>
+                      Feedback temps réel
+                    </div>
+                    <div className="space-y-2">
+                      {liveFeed.map((item) => {
+                        const tone = LIVE_TONE_STYLES[item.tone]
+                        return (
+                          <div
+                            key={item.id}
+                            className="text-xs px-3 py-2 rounded-xl flex items-center gap-2"
+                            style={{ background: tone.bg, color: tone.color }}
+                          >
+                            <span className="w-2 h-2 rounded-full" style={{ background: tone.color }} />
+                            <span>{item.label}</span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Résultat soumission */}
                 {submissionResult && (
                   <div className="space-y-3">
@@ -532,8 +693,8 @@ export default function ModuleClient({ module, progress, submissions, userId }: 
                       )}
                     </div>
 
-                    {/* Checks Moulinette */}
-                    {(submissionResult.details ?? submissionResult.scriptResults)?.length && (
+                    {/* Checks + scripts Moulinette */}
+                    {combinedResults.length > 0 && (
                       <div className="border rounded-2xl overflow-hidden"
                         style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
                         <div className="px-5 py-3 border-b text-xs font-semibold uppercase tracking-wider"
@@ -541,16 +702,29 @@ export default function ModuleClient({ module, progress, submissions, userId }: 
                           Résultats Moulinette
                         </div>
                         <div className="divide-y" style={{ borderColor: "var(--border)" }}>
-                          {(submissionResult.details ?? submissionResult.scriptResults ?? []).map((sr: ScriptResult, i: number) => (
-                            <div key={i} className="flex items-start gap-3 px-5 py-3">
+                          {combinedResults.map((sr, i) => (
+                            <div key={`${sr.name ?? "check"}-${i}`} className="flex items-start gap-3 px-5 py-3">
                               {sr.passed
                                 ? <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "var(--success)" }} />
                                 : <XCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "var(--error)" }} />
                               }
-                              <div>
-                                <div className="text-sm font-medium">{sr.name ?? `Check ${i + 1}`}</div>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-sm font-medium">{sr.name ?? `Étape ${i + 1}`}</div>
                                 {sr.feedback && (
-                                  <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>{sr.feedback}</div>
+                                  <div className="text-xs mt-0.5 whitespace-pre-line" style={{ color: "var(--foreground-muted)" }}>{sr.feedback}</div>
+                                )}
+                                {sr.output && (
+                                  <pre className="text-xs mt-1 px-3 py-2 rounded-lg overflow-x-auto whitespace-pre-wrap"
+                                    style={{ background: "var(--surface-2)", color: "var(--foreground-muted)" }}>
+                                    {sr.output}
+                                  </pre>
+                                )}
+                                {(sr.points !== undefined || sr.weight !== undefined || sr.durationMs !== undefined) && (
+                                  <div className="text-[11px] mt-1" style={{ color: "var(--foreground-muted)" }}>
+                                    {sr.points !== undefined && <span className="mr-2">Points : {sr.points}</span>}
+                                    {sr.weight !== undefined && <span className="mr-2">Poids : {sr.weight}</span>}
+                                    {sr.durationMs !== undefined && <span>Durée : {(sr.durationMs / 1000).toFixed(1)}s</span>}
+                                  </div>
                                 )}
                               </div>
                             </div>

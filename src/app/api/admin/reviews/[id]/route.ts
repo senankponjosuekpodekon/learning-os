@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
 const allowedRoles = ["ADMIN", "SUPER_ADMIN", "REVIEWER", "PEDAGOGUE"]
@@ -9,7 +9,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session || !allowedRoles.includes(session.user.role ?? "")) {
       return NextResponse.json({ error: "Non autorisé." }, { status: 403 })
     }
@@ -35,6 +35,13 @@ export async function PATCH(
       },
     })
 
+    if (status === "COMPLETED" && typeof score === "number") {
+      await db.moduleProgress.updateMany({
+        where: { enrollment: { userId: review.learnerId }, moduleId: review.moduleId },
+        data: { reviewStatus: score >= 10 ? "PASSED" : "FAILED" },
+      })
+    }
+
     return NextResponse.json({ review })
   } catch (err) {
     console.error("[ADMIN_REVIEW_PATCH]", err)
@@ -47,7 +54,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session || !allowedRoles.includes(session.user.role ?? "")) {
       return NextResponse.json({ error: "Non autorisé." }, { status: 403 })
     }

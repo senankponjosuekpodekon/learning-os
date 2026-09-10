@@ -8,7 +8,7 @@ export { GET }
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown"
-  const limiter = hitRateLimit({ identifier: `auth:${ip}`, limit: 10, windowMs: 60_000 })
+  const limiter = await hitRateLimit({ identifier: `auth:${ip}`, limit: 10, windowMs: 60_000 })
   if (!limiter.ok) {
     return new Response(
       JSON.stringify({ error: `Trop de tentatives. Réessaie dans ${limiter.retryAfter}s.` }),

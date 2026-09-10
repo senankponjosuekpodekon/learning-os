@@ -3,14 +3,20 @@
 import { useState, useEffect, useLayoutEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu, X, LayoutDashboard, BookOpen, Users, FolderOpen, BarChart2, Settings, ShieldCheck, Sparkles, ArrowLeft } from "lucide-react"
+import { Menu, X, LayoutDashboard, BookOpen, Users, FolderOpen, BarChart2, Settings, ShieldCheck, Sparkles, ArrowLeft, Globe, Route, TrendingUp, Building, MessageSquare } from "lucide-react"
 
 const navItems = [
   { href: "/admin", icon: LayoutDashboard, label: "Vue d'ensemble" },
   { href: "/admin/users", icon: Users, label: "Apprenants" },
+  { href: "/admin/domains", icon: Globe, label: "Domaines" },
+  { href: "/admin/tracks", icon: Route, label: "Tracks" },
+  { href: "/admin/tracks/generate", icon: Sparkles, label: "Générer track IA" },
+  { href: "/admin/market-skills", icon: TrendingUp, label: "Marché skills" },
   { href: "/admin/modules", icon: BookOpen, label: "Modules" },
-  { href: "/admin/modules/generate", icon: Sparkles, label: "Générer avec IA" },
+  { href: "/admin/modules/generate", icon: Sparkles, label: "Générer module IA" },
   { href: "/admin/promos", icon: FolderOpen, label: "Promos" },
+  { href: "/admin/companies", icon: Building, label: "Entreprises" },
+  { href: "/admin/forum", icon: MessageSquare, label: "Forum" },
   { href: "/admin/stats", icon: BarChart2, label: "Statistiques" },
   { href: "/admin/settings", icon: Settings, label: "Paramètres" },
 ]

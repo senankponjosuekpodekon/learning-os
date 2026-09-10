@@ -1,5 +1,5 @@
 import { auth } from "@/lib/auth"
-import { db } from "@/lib/db"
+import { getDashboardData } from "@/lib/data"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import {
@@ -73,33 +73,7 @@ export default async function DashboardPage() {
   const session = await auth()
   if (!session) redirect("/auth/login")
 
-  const user = await db.user.findUnique({
-    where: { id: session.user.id },
-    include: {
-      enrollments: {
-        where: { isActive: true },
-        include: {
-          track: { include: { domain: true } },
-          gpa: true,
-          seriousnessScore: true,
-          moduleProgresses: {
-            include: { module: true },
-            orderBy: { module: { order: "asc" } },
-            take: 8,
-          },
-        },
-        take: 1,
-      },
-      promoMembers: {
-        include: {
-          promo: {
-            include: { _count: { select: { members: true } } },
-          },
-        },
-        take: 1,
-      },
-    },
-  })
+  const user = await getDashboardData(session.user.id)
 
   const enrollment = user?.enrollments[0]
   const gpa = enrollment?.gpa?.currentGpa ?? 0

@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { getLeaderboard } from "@/lib/data"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { Trophy, Medal, Star, TrendingUp, ExternalLink } from "lucide-react"
@@ -35,41 +36,7 @@ export default async function LeaderboardPage() {
   }> = []
 
   if (promoMember) {
-    const promoMembers = await db.promoMember.findMany({
-      where: { promoId: promoMember.promoId },
-      include: {
-        user: {
-          include: {
-            enrollments: {
-              where: { isActive: true },
-              include: {
-                gpa: true,
-                seriousnessScore: true,
-                moduleProgresses: { where: { status: "COMPLETED" } },
-              },
-            },
-          },
-        },
-      },
-    })
-
-    const rows = promoMembers.map((pm) => {
-      const enroll = pm.user.enrollments[0]
-      return {
-        userId: pm.user.id,
-        name: pm.user.firstName && pm.user.lastName
-          ? `${pm.user.firstName} ${pm.user.lastName}`
-          : pm.user.name ?? pm.user.email,
-        gpa: enroll?.gpa?.currentGpa ?? 0,
-        seriousness: enroll?.seriousnessScore?.total ?? 100,
-        modulesCompleted: enroll?.moduleProgresses.length ?? 0,
-        isCurrentUser: pm.user.id === session.user.id,
-      }
-    })
-
-    // Trier par GPA desc, puis sérieux desc
-    rows.sort((a, b) => b.gpa - a.gpa || b.seriousness - a.seriousness)
-    leaderboard = rows.map((r, i) => ({ ...r, rank: i + 1 }))
+    leaderboard = await getLeaderboard(promoMember.promoId, session.user.id)
   }
 
   const currentUserRank = leaderboard.find((r) => r.isCurrentUser)

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
 export async function POST(
@@ -7,7 +7,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session) return NextResponse.json({ error: "Non authentifié." }, { status: 401 })
 
     const { id } = await params
@@ -32,7 +32,7 @@ export async function POST(
     })
 
     const gpa = enrollment?.gpa?.currentGpa ?? 0
-    const seriousness = enrollment?.seriousnessScore?.score ?? 0
+    const seriousness = enrollment?.seriousnessScore?.total ?? 0
     if (offer.minGpa && gpa < offer.minGpa) {
       return NextResponse.json({ error: `GPA minimum requis : ${offer.minGpa}.` }, { status: 403 })
     }
@@ -44,7 +44,7 @@ export async function POST(
       data: {
         userId: session.user.id,
         jobOfferId: id,
-        status: "PENDING",
+        status: "PENDING" as const,
         notes: notes?.trim() ?? null,
       },
     })

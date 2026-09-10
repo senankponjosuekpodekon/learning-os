@@ -173,6 +173,8 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
     return gpaB - gpaA
   })
 
+  const leader = sortedMembers[0]?.user
+
   return (
     <div className="p-4 md:p-8 max-w-5xl mx-auto">
       {/* Header */}
@@ -181,15 +183,20 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
         <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
           {promo.track.name} · {promo.track.domain.name} · {promo._count.members} membres
         </p>
+        {leader && (
+          <div className="mt-3 inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full border" style={{ borderColor: "rgba(245,158,11,0.3)", background: "rgba(245,158,11,0.08)", color: "var(--warning)" }}>
+            ⭐ Chef de promo · {leader.firstName ?? leader.name ?? "Anonyme"}
+          </div>
+        )}
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 border-b" style={{ borderColor: "var(--border)" }}>
+      <div className="flex gap-1 mb-6 border-b overflow-x-auto" style={{ borderColor: "var(--border)" }}>
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className="flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors -mb-px"
+            className="flex items-center gap-2 px-3 md:px-4 py-3 text-sm font-medium border-b-2 transition-colors -mb-px flex-shrink-0 whitespace-nowrap"
             style={{
               borderColor: activeTab === tab.id ? "var(--primary)" : "transparent",
               color: activeTab === tab.id ? "var(--primary)" : "var(--foreground-muted)",

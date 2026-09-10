@@ -51,7 +51,25 @@ prisma/
 - Notifications temps réel (SSE) et feed apprenant
 - Parcours public : `/about`, `/domains`, `/track/[slug]`, onboarding wizard `/onboarding` avec CTA vers test d'entrée
 - SEO prêt pour prod : métadonnées Next 16, JSON-LD (Organisation + Program), sitemap dynamique (`/sitemap.xml`), robots.txt custom
-- Vérification de certificats : page publique `/verify/[code]` affichant nom, module, score et date
+- Vérification de certificats : page publique `/verify/[code]` (QR + partage direct) et API `GET /api/certificate/verify?code=LOS-XXXX` pour intégration externe
+
+### Vérification & partage des certificats
+
+1. **Génération** : l'apprenant déclenche `/api/certificate/generate` depuis son dashboard lorsqu'il dépasse le GPA requis. Le PDF inclut désormais un QR code renvoyant vers `/verify/[code]`.
+2. **Page publique** : `/verify/[code]` affiche nom, parcours, GPA, score et date + boutons "Ouvrir" / "Copier" pour partager l'URL et le code.
+3. **API JSON** :
+   ```http
+   GET /api/certificate/verify?code=LOS-ABCD-1234
+   → {
+        "verificationCode": "LOS-ABCD-1234",
+        "holder": "Jane Doe",
+        "track": "Product Engineer",
+        "finalGpa": 16.4,
+        "score": 82,
+        "publicUrl": "https://learning-os.com/verify/LOS-ABCD-1234"
+      }
+   ```
+4. **Dashboard** : chaque certificat possède les actions PDF / Vérifier / Copier. La carte d'éligibilité propose aussi un raccourci vers la page publique pour préparer les partages RH.
 
 ## Prérequis & Installation
 
@@ -114,6 +132,10 @@ Toutes les variables attendues sont documentées dans `env.example`. Principales
 ## Tests & CI/CD
 
 - Tests unitaires : Vitest (`src/lib/__tests__/review.test.ts`)
+- Vérification certificats :
+  - `src/lib/__tests__/certificate-verify-api.test.ts` (API JSON `/api/certificate/verify`)
+  - `src/lib/__tests__/certificate-download-api.test.ts` (PDF `/api/certificate/[code]`)
+  - `src/app/verify/[code]/page.test.tsx` (SSR render + fallback `notFound`)
 - Qualité : `npm run lint`, `npm run type-check`, `npm run build`
 - CI GitHub Actions : `.github/workflows/ci.yml` → installe deps, lance `type-check`, `build`, `lint`, `test`, synchronise Prisma avec Postgres ephemeral
 

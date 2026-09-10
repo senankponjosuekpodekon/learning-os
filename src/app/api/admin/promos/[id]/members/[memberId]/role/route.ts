@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
 const allowedRoles = ["ADMIN", "SUPER_ADMIN", "PEDAGOGUE"]
@@ -9,7 +9,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string; memberId: string }> }
 ) {
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session || !allowedRoles.includes(session.user.role ?? "")) {
       return NextResponse.json({ error: "Non autorisé." }, { status: 403 })
     }

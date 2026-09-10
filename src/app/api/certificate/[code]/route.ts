@@ -31,6 +31,10 @@ export async function GET(
       return NextResponse.json({ error: "Données de parcours manquantes." }, { status: 404 })
     }
 
+    if (certificate.certificateUrl && certificate.certificateUrl.startsWith("http")) {
+      return NextResponse.redirect(certificate.certificateUrl, { status: 303 })
+    }
+
     const publicVerifyUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "https://learning-os.com"}/verify/${certificate.verificationCode}`
 
     const pdfBuffer = await generateCertificatePdf({

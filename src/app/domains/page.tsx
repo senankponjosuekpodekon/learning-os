@@ -1,4 +1,4 @@
-import { db } from "@/lib/db"
+import { getPublicDomains } from "@/lib/data"
 import Link from "next/link"
 import { ArrowRight, Clock, TrendingUp, Users, ChevronRight } from "lucide-react"
 
@@ -25,24 +25,7 @@ const trackTypeLabel: Record<string, string> = {
 }
 
 export default async function DomainsPage() {
-  const domains = await db.domain.findMany({
-    where: { isActive: true },
-    include: {
-      tracks: {
-        where: { isPublished: true },
-        include: {
-          _count: { select: { levels: true } },
-        },
-        orderBy: { createdAt: "asc" },
-      },
-      marketSkills: {
-        where: { horizon: "NOW" },
-        orderBy: { demandScore: "desc" },
-        take: 4,
-      },
-    },
-    orderBy: { createdAt: "asc" },
-  })
+  const domains = await getPublicDomains()
 
   const totalTracks = domains.reduce((acc, d) => acc + d.tracks.length, 0)
 

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { redirect } from "next/navigation"
@@ -9,7 +10,7 @@ export default async function ProfilePage() {
   const session = await auth()
   if (!session) redirect("/auth/login")
 
-  const user = await db.user.findUnique({
+  const userQuery = Prisma.validator<Prisma.UserFindUniqueArgs>()({
     where: { id: session.user.id },
     include: {
       enrollments: {
@@ -40,14 +41,35 @@ export default async function ProfilePage() {
     },
   })
 
+  type UserWithRelations = Prisma.UserGetPayload<typeof userQuery>
+  type ActiveEnrollment = UserWithRelations["enrollments"][number]
+  type CompletedModule = ActiveEnrollment["moduleProgresses"][number]
+
+  const user = await db.user.findUnique(userQuery)
+
   if (!user) redirect("/auth/login")
 
-  const enrollment = user.enrollments[0]
+  const enrollment: ActiveEnrollment | null = user.enrollments[0] ?? null
   const gpa = enrollment?.gpa?.currentGpa ?? 0
   const seriousness = enrollment?.seriousnessScore?.total ?? 100
-  const completedModules = enrollment?.moduleProgresses ?? []
-  const allSkills = completedModules.flatMap((p) => p.module.skills.map((s) => s.name))
-  const uniqueSkills = [...new Set(allSkills)]
+  const completedModules: CompletedModule[] = enrollment?.moduleProgresses ?? []
+  const allSkills: string[] = completedModules.flatMap((moduleProgress) => moduleProgress.module.skills.map((skill) => skill.name))
+  const uniqueSkills = Array.from(new Set(allSkills))
+  const certificateTrackIds = Array.from(
+    new Set(
+      user.certificates
+        .map((certificate) => certificate.trackId)
+        .filter((trackId): trackId is string => Boolean(trackId)),
+    ),
+  )
+  const certificateTracks = certificateTrackIds.length
+    ? await db.track.findMany({ where: { id: { in: certificateTrackIds } }, select: { id: true, name: true } })
+    : []
+  const trackById = new Map(certificateTracks.map((track) => [track.id, track]))
+  const latestCertificate = user.certificates[0]
+  const latestVerifyUrl = latestCertificate
+    ? `${process.env.NEXT_PUBLIC_APP_URL ?? "https://learning-os.com"}/verify/${latestCertificate.verificationCode}`
+    : null
 
   const initials = user.name
     ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
@@ -92,6 +114,48 @@ export default async function ProfilePage() {
             </Link>
           </div>
 
+          {/* Spotlight certificat */}
+          {latestCertificate && latestVerifyUrl && (
+            <div
+              className="border rounded-2xl p-5"
+              style={{
+                background: "linear-gradient(135deg, #1b1b3a, #0f1c31)",
+                borderColor: "rgba(99,102,241,0.6)",
+                boxShadow: "0 15px 40px rgba(15,23,42,0.45)",
+              }}
+            >
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div>
+                  <div className="text-xs uppercase tracking-wide" style={{ color: "rgba(226,232,240,0.8)" }}>Partage officiel</div>
+                  <h3 className="text-base font-semibold" style={{ color: "#fff" }}>Ton certificat est prêt à être vérifié</h3>
+                </div>
+                <span
+                  className="text-[11px] font-mono px-2 py-1 rounded-lg"
+                  style={{ background: "rgba(255,255,255,0.15)", color: "var(--primary)", border: "1px solid rgba(99,102,241,0.6)" }}
+                >
+                  {latestCertificate.verificationCode}
+                </span>
+              </div>
+              <p className="text-sm" style={{ color: "rgba(226,232,240,0.7)" }}>
+                Partage directement le lien public avec les recruteurs ou ton équipe RH.
+              </p>
+              <div className="mt-4 flex flex-col gap-2">
+                <div className="text-xs break-all" style={{ color: "rgba(226,232,240,0.85)" }}>{latestVerifyUrl}</div>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href={`/verify/${latestCertificate.verificationCode}`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
+                    style={{ background: "var(--primary)", color: "white" }}
+                  >
+                    <ExternalLink className="w-3 h-3" /> Ouvrir la page publique
+                  </Link>
+                  <CopyButton value={latestVerifyUrl} size="md" />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Scores */}
           <div className="border rounded-2xl p-5 space-y-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="flex items-center justify-between">
@@ -128,25 +192,46 @@ export default async function ProfilePage() {
                 <Award className="w-4 h-4" style={{ color: "var(--warning)" }} />
                 Certificats
               </div>
-              {user.certificates.map((cert) => (
-                <div key={cert.id} className="flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-medium">GPA final : {cert.finalGpa.toFixed(1)}</div>
-                    <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                      {new Date(cert.issuedAt).toLocaleDateString("fr-FR")}
+              <div className="space-y-3">
+                {user.certificates.map((cert) => {
+                  const certificateTrack = cert.trackId ? trackById.get(cert.trackId) : null
+                  return (
+                    <div key={cert.id} className="space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="text-xs font-medium">{certificateTrack?.name ?? "Parcours validé"}</div>
+                          <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
+                            GPA final : {cert.finalGpa.toFixed(1)} · {new Date(cert.issuedAt).toLocaleDateString("fr-FR")}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={cert.certificateUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg text-white"
+                            style={{ background: "var(--primary)" }}
+                          >
+                            <Download className="w-3 h-3" /> PDF
+                          </a>
+                          <Link
+                            href={`/verify/${cert.verificationCode}`}
+                            target="_blank"
+                            className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border"
+                            style={{ borderColor: "var(--border)", color: "var(--primary)" }}
+                          >
+                            <ExternalLink className="w-3 h-3" /> Vérifier
+                          </Link>
+                          <CopyButton value={cert.verificationCode} />
+                        </div>
+                      </div>
+                      <div className="text-[11px]" style={{ color: "var(--foreground-muted)" }}>
+                        Code : <span className="font-mono">{cert.verificationCode}</span>
+                      </div>
                     </div>
-                  </div>
-                  <a
-                    href={cert.pdfUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg text-white"
-                    style={{ background: "var(--primary)" }}
-                  >
-                    <Download className="w-3 h-3" /> PDF
-                  </a>
-                </div>
-              ))}
+                  )
+                })}
+              </div>
             </div>
           )}
         </div>
@@ -258,13 +343,22 @@ export default async function ProfilePage() {
               <p className="text-sm mb-4" style={{ color: "var(--foreground-muted)" }}>
                 Ton GPA de {gpa.toFixed(1)} dépasse le seuil requis de {enrollment?.track.minGpaForCert}.
               </p>
-              <Link
-                href="/api/certificate/generate"
-                className="inline-flex items-center gap-2 text-white text-sm font-medium px-5 py-2.5 rounded-xl"
-                style={{ background: "var(--success)" }}
-              >
-                <Download className="w-4 h-4" /> Générer mon certificat
-              </Link>
+              <div className="flex flex-col md:flex-row gap-3 justify-center">
+                <Link
+                  href="/api/certificate/generate"
+                  className="inline-flex items-center gap-2 text-white text-sm font-medium px-5 py-2.5 rounded-xl"
+                  style={{ background: "var(--success)" }}
+                >
+                  <Download className="w-4 h-4" /> Générer mon certificat
+                </Link>
+                <Link
+                  href="/verify/"
+                  className="inline-flex items-center gap-2 text-sm font-medium px-5 py-2.5 rounded-xl border"
+                  style={{ borderColor: "var(--border)", color: "var(--primary)" }}
+                >
+                  <ExternalLink className="w-4 h-4" /> Voir vérification publique
+                </Link>
+              </div>
             </div>
           )}
         </div>

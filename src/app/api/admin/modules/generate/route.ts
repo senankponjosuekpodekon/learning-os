@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
 // ─── Config providers ─────────────────────────────────────────────────────────
@@ -24,7 +24,7 @@ const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-4o-mini"
  */
 export async function POST(req: Request) {
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session || !["ADMIN", "SUPER_ADMIN"].includes(session.user.role ?? "")) {
       return NextResponse.json({ error: "Non autorisé." }, { status: 403 })
     }

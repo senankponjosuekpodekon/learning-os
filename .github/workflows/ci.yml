@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main, develop]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -15,6 +19,9 @@ jobs:
       NEXTAUTH_URL: http://localhost:3000
       OLLAMA_URL: http://localhost:11434
       OLLAMA_MODEL: qwen2.5-coder:7b
+      UPLOADTHING_TOKEN: ci-token
+      RESEND_API_KEY: ci-resend
+      REDIS_URL: redis://localhost:6379
     services:
       postgres:
         image: postgres:16
@@ -36,11 +43,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm install
-      - run: npm run type-check
-      - run: npm run build
-      - run: npm run lint
-      - run: npm run test
       - run: npx prisma generate
-      - run: npx prisma db push --accept-data-loss
+      - run: npx prisma migrate deploy
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres?schema=public
+      - run: npm run type-check
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

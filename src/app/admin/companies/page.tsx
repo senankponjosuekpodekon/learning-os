@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState, useCallback } from "react"
-import { Building2, Plus, Trash2 } from "lucide-react"
+import Link from "next/link"
+import { Building2, Plus, Trash2, Briefcase } from "lucide-react"
 
 export default function AdminCompaniesPage() {
   const [companies, setCompanies] = useState<Array<{ id: string; name: string; isPartner: boolean; website: string | null }>>([])
@@ -83,9 +84,14 @@ export default function AdminCompaniesPage() {
                   <div className="font-medium text-sm">{c.name}</div>
                   <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{c.isPartner ? "Partenaire" : "Non partenaire"} {c.website && `· ${c.website}`}</div>
                 </div>
-                <button onClick={() => handleDelete(c.id)} className="p-1.5 rounded-lg" style={{ color: "var(--error)" }}>
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <Link href={`/admin/companies/${c.id}/offers`} className="flex items-center gap-1 text-xs px-2 py-1.5 rounded-lg border" style={{ borderColor: "var(--border)", color: "var(--primary)" }}>
+                    <Briefcase className="w-3.5 h-3.5" /> Offres
+                  </Link>
+                  <button onClick={() => handleDelete(c.id)} className="p-1.5 rounded-lg" style={{ color: "var(--error)" }}>
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>

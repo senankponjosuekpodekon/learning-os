@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
 export async function POST(
@@ -7,7 +7,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth()
+    const session = await safeAuth()
     if (!session || !["ADMIN", "SUPER_ADMIN"].includes(session.user.role ?? "")) {
       return NextResponse.json({ error: "Non autorisé." }, { status: 403 })
     }
