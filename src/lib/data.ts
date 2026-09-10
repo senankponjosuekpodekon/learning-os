@@ -1,15 +1,9 @@
-"use cache"
-
 import { db } from "@/lib/db"
-import { cacheLife, cacheTag } from "next/cache"
 
 /**
- * Cached public catalogue of domains and tracks.
- * Invalidated by domain/track mutations via `revalidateTag("domains")`.
+ * Public catalogue of domains and tracks.
  */
 export async function getPublicDomains() {
-  cacheLife("hours")
-  cacheTag("domains")
 
   return db.domain.findMany({
     where: { isActive: true },
@@ -30,12 +24,9 @@ export async function getPublicDomains() {
 }
 
 /**
- * Cached public track page with levels, modules and active promos.
+ * Public track page with levels, modules and active promos.
  */
 export async function getPublicTrack(slug: string) {
-  cacheLife("hours")
-  cacheTag("tracks")
-  cacheTag(`track:${slug}`)
 
   return db.track.findUnique({
     where: { slug },
@@ -75,12 +66,9 @@ type LeaderboardRow = {
 }
 
 /**
- * Cached leaderboard for a given promo.
+ * Leaderboard for a given promo.
  */
 export async function getLeaderboard(promoId: string, currentUserId: string): Promise<LeaderboardRow[]> {
-  cacheLife("minutes")
-  cacheTag("leaderboard")
-  cacheTag(`leaderboard:${promoId}`)
 
   const promoMembers = await db.promoMember.findMany({
     where: { promoId },
@@ -119,12 +107,9 @@ export async function getLeaderboard(promoId: string, currentUserId: string): Pr
 }
 
 /**
- * Cached dashboard data for a learner.
+ * Dashboard data for a learner.
  */
 export async function getDashboardData(userId: string) {
-  cacheLife("minutes")
-  cacheTag("dashboard")
-  cacheTag(`dashboard:${userId}`)
 
   return db.user.findUnique({
     where: { id: userId },
