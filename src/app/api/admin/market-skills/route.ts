@@ -5,7 +5,7 @@ import { revalidateTag } from "next/cache"
 import { logger } from "@/lib/logger"
 import { requireAdmin } from "@/lib/auth-guards"
 import { createMarketSkillSchema } from "@/lib/validation"
-import { Prisma } from "@prisma/client"
+import type { Prisma } from "@prisma/client"
 
 export async function GET() {
   try {

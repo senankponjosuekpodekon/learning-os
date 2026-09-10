@@ -65,9 +65,26 @@ type LeaderboardRow = {
   isCurrentUser: boolean
 }
 
+type LeaderboardRowInput = Omit<LeaderboardRow, "rank">
+
 /**
  * Leaderboard for a given promo.
  */
+type PromoMemberWithUser = {
+  user: {
+    id: string
+    firstName?: string | null
+    lastName?: string | null
+    name?: string | null
+    email: string
+    enrollments: Array<{
+      gpa?: { currentGpa?: number | null } | null
+      seriousnessScore?: { total?: number | null } | null
+      moduleProgresses: unknown[]
+    }>
+  }
+}
+
 export async function getLeaderboard(promoId: string, currentUserId: string): Promise<LeaderboardRow[]> {
 
   const promoMembers = await db.promoMember.findMany({
@@ -88,7 +105,7 @@ export async function getLeaderboard(promoId: string, currentUserId: string): Pr
     },
   })
 
-  const rows = promoMembers.map((pm) => {
+  const rows: LeaderboardRowInput[] = promoMembers.map((pm: PromoMemberWithUser) => {
     const enroll = pm.user.enrollments[0]
     return {
       userId: pm.user.id,
@@ -102,8 +119,8 @@ export async function getLeaderboard(promoId: string, currentUserId: string): Pr
     }
   })
 
-  rows.sort((a, b) => b.gpa - a.gpa || b.seriousness - a.seriousness)
-  return rows.map((r, i) => ({ ...r, rank: i + 1 }))
+  rows.sort((a: LeaderboardRowInput, b: LeaderboardRowInput) => b.gpa - a.gpa || b.seriousness - a.seriousness)
+  return rows.map((r: LeaderboardRowInput, i: number) => ({ ...r, rank: i + 1 }))
 }
 
 /**

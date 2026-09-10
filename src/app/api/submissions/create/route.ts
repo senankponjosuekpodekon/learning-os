@@ -506,7 +506,14 @@ function isAfterDeadline(now: Date, deadline: Date | null | undefined): boolean 
 // ─── GPA ─────────────────────────────────────────────────────────────────────
 
 async function recalculateGPA(enrollmentId: string): Promise<number> {
-  const progresses = await db.moduleProgress.findMany({
+  type ModuleProgressWithModule = {
+    status: string
+    bestScore?: number | null
+    lastScore?: number | null
+    module: { gpaWeight: number }
+  }
+
+  const progresses: ModuleProgressWithModule[] = await db.moduleProgress.findMany({
     where: { enrollmentId, status: { in: ["COMPLETED", "FAILED"] } },
     include: { module: true },
   })

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { Prisma } from "@prisma/client"
+import type { Prisma } from "@prisma/client"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { revalidateTag } from "next/cache"
