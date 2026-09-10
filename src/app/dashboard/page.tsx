@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth"
 import { getDashboardData } from "@/lib/data"
+import { logger } from "@/lib/logger"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import {
@@ -71,6 +72,11 @@ function ModuleStatusIcon({ status }: { status: string }) {
 
 export default async function DashboardPage() {
   const session = await auth()
+  logger.info("[dashboard] auth result", {
+    hasSession: !!session,
+    userId: session?.user?.id,
+    role: session?.user?.role,
+  })
   if (!session) redirect("/auth/login")
 
   const user = await getDashboardData(session.user.id)

@@ -4,6 +4,11 @@ import { signIn } from "@/lib/auth"
 import { logger } from "@/lib/logger"
 import { AuthError } from "next-auth"
 
+function getString(value: FormDataEntryValue | null): string | null {
+  if (typeof value === "string") return value
+  return null
+}
+
 export type LoginState = { error?: string } | null
 
 function isRedirectError(err: unknown): boolean {
@@ -21,6 +26,10 @@ export async function loginAction(
   _prevState: LoginState,
   formData: FormData
 ): Promise<LoginState> {
+  const email = getString(formData.get("email"))
+  const redirectTo = getString(formData.get("redirectTo"))
+  logger.info("[loginAction] invoked", { email, redirectTo })
+
   try {
     await signIn("credentials", formData)
   } catch (err) {

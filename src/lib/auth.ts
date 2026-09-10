@@ -11,13 +11,13 @@ const rawSecret =
 
 function deriveAuthUrl(): string | undefined {
   const renderExternalUrl = process.env.RENDER_EXTERNAL_URL?.trim().replace(/\/$/g, "")
-  if (renderExternalUrl) return `${renderExternalUrl}/api/auth`
+  if (renderExternalUrl) return renderExternalUrl
 
   const renderHostname = process.env.RENDER_EXTERNAL_HOSTNAME?.trim()
-  if (renderHostname) return `https://${renderHostname}/api/auth`
+  if (renderHostname) return `https://${renderHostname}`
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/g, "")
-  if (appUrl) return `${appUrl}/api/auth`
+  if (appUrl) return appUrl
 
   return undefined
 }
@@ -83,6 +83,11 @@ const providers = [
 
         if (!isValid) return null
 
+        logger.info("[auth][authorize] credentials accepted", {
+          userId: user.id,
+          email: user.email,
+          role: user.role,
+        })
         return {
           id: user.id,
           email: user.email,
@@ -174,6 +179,11 @@ const { handlers, auth: baseAuth, signIn, signOut } = NextAuth({
           logger.error("[auth][session] session enrichment failed", { error: err })
         }
       }
+      logger.info("[auth][session] session resolved", {
+        hasId: !!session.user.id,
+        hasRole: !!session.user.role,
+        userId: session.user.id,
+      })
       return session
     },
   },
