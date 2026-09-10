@@ -101,10 +101,17 @@ const providers = [
     : []),
 ]
 
+const trustHost =
+  process.env.NODE_ENV === "development" ||
+  !!process.env.RENDER_EXTERNAL_URL ||
+  !!process.env.RENDER_EXTERNAL_HOSTNAME ||
+  !!process.env.VERCEL_URL ||
+  !!process.env.NEXT_PUBLIC_APP_URL
+
 const { handlers, auth: baseAuth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db),
   secret: authSecret,
-  trustHost: true,
+  trustHost,
   session: { strategy: "jwt" },
   pages: {
     signIn: "/auth/login",
@@ -112,6 +119,16 @@ const { handlers, auth: baseAuth, signIn, signOut } = NextAuth({
   },
   providers,
   callbacks: {
+    async signIn({ user, account }) {
+      if (account?.provider === "google" && user.email) {
+        const dbUser = await db.user.findUnique({
+          where: { email: user.email },
+          select: { isActive: true },
+        })
+        if (!dbUser?.isActive) return false
+      }
+      return true
+    },
     async jwt({ token, user }) {
       if (user) {
         const dbUser = await db.user.findUnique({ where: { email: user.email! } })
