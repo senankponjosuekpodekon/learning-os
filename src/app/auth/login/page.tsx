@@ -1,23 +1,61 @@
 "use client"
 
 import { useState } from "react"
-import { useActionState } from "react"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Eye, EyeOff, ArrowRight } from "lucide-react"
-import { loginAction } from "./actions"
-
-type LoginState = { error?: string } | null
 
 export default function LoginPage() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const callbackUrl = searchParams?.get("callbackUrl") || "/dashboard"
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [state, formAction, isPending] = useActionState<LoginState, FormData>(loginAction, null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState("")
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+    setError("")
+
+    const absoluteCallbackUrl = new URL(
+      callbackUrl,
+      typeof window !== "undefined" ? window.location.href : "http://localhost:3000"
+    ).toString()
+
+    try {
+      const result = await signIn("credentials", {
+        email,
+        password,
+        callbackUrl: absoluteCallbackUrl,
+        redirect: false,
+      })
+
+      if (result?.error) {
+        setError(
+          result.error === "CredentialsSignin"
+            ? "Email ou mot de passe incorrect."
+            : `Erreur d'authentification : ${result.error}`
+        )
+        setIsLoading(false)
+        return
+      }
+
+      const target = result?.url ?? absoluteCallbackUrl
+      if (target.startsWith("http")) {
+        window.location.href = target
+      } else {
+        router.push(target)
+      }
+    } catch {
+      setError("Impossible de contacter le serveur d'authentification.")
+      setIsLoading(false)
+    }
+  }
 
   const handleGoogle = () => {
     const absoluteCallbackUrl = new URL(
@@ -109,8 +147,7 @@ export default function LoginPage() {
           </div>
 
           {/* Formulaire */}
-          <form action={formAction} className="space-y-4">
-            <input type="hidden" name="redirectTo" value={callbackUrl} />
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-1.5">Email</label>
               <input
@@ -167,19 +204,19 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {state?.error && (
+            {error && (
               <div className="rounded-xl px-4 py-3 text-sm" style={{ background: "rgba(239,68,68,0.1)", color: "var(--error)", border: "1px solid rgba(239,68,68,0.2)" }}>
-                {state.error}
+                {error}
               </div>
             )}
 
             <button
               type="submit"
-              disabled={isPending}
+              disabled={isLoading}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               style={{ background: "var(--primary)" }}
             >
-              {isPending ? "Connexion..." : (
+              {isLoading ? "Connexion..." : (
                 <><span>Se connecter</span> <ArrowRight className="w-4 h-4" /></>
               )}
             </button>
