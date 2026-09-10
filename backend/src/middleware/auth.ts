@@ -10,9 +10,18 @@ declare global {
   }
 }
 
+function readCookieToken(req: Request): string | undefined {
+  const cookieHeader = req.headers.cookie || ""
+  const cookie = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("auth-token="))
+  return cookie?.split("=").slice(1).join("=")
+}
+
 export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
   const header = req.headers.authorization
-  const token = header?.startsWith("Bearer ") ? header.slice(7) : undefined
+  const token = header?.startsWith("Bearer ") ? header.slice(7) : readCookieToken(req)
 
   if (!token) {
     res.status(401).json({ error: "Missing token" })
