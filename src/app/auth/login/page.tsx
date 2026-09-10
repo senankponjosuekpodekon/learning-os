@@ -22,12 +22,17 @@ export default function LoginPage() {
     setIsLoading(true)
     setError("")
 
+    const absoluteCallbackUrl = new URL(
+      callbackUrl,
+      typeof window !== "undefined" ? window.location.href : "http://localhost:3000"
+    ).toString()
+
     try {
       const result = await signIn("credentials", {
         email,
         password,
         redirect: false,
-        callbackUrl,
+        callbackUrl: absoluteCallbackUrl,
       })
 
       if (result?.error) {
@@ -40,7 +45,7 @@ export default function LoginPage() {
         return
       }
 
-      const target = result?.url ?? callbackUrl
+      const target = result?.url ?? absoluteCallbackUrl
       if (target.startsWith("http")) {
         window.location.href = target
       } else {
@@ -53,7 +58,11 @@ export default function LoginPage() {
   }
 
   const handleGoogle = () => {
-    signIn("google", { callbackUrl })
+    const absoluteCallbackUrl = new URL(
+      callbackUrl,
+      typeof window !== "undefined" ? window.location.href : "http://localhost:3000"
+    ).toString()
+    signIn("google", { callbackUrl: absoluteCallbackUrl })
   }
 
   return (
