@@ -83,12 +83,35 @@ const statusConfig: Record<string, { label: string; color: string; bg: string }>
   FAILED: { label: "Échoué", color: "var(--error)", bg: "rgba(239,68,68,0.1)" },
 }
 
+type CheckResult = { name: string; passed: boolean; feedback: string; points: number }
+type ScriptResult = {
+  name: string
+  command: string
+  passed: boolean
+  output: string
+  exitCode: number | null
+  weight: number
+  durationMs: number
+}
+type SubmissionResult = {
+  success: boolean
+  score: number
+  passed: boolean
+  details: CheckResult[]
+  scriptResults: ScriptResult[]
+  aiReview: string | null
+  deadlineMissed: boolean
+  gpa: number
+  message: string
+}
+
 export default function ModuleClient({ module, progress, submissions }: Props) {
   const router = useRouter()
   const [content, setContent] = useState("")
   const [githubUrl, setGithubUrl] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState("")
+  const [result, setResult] = useState<SubmissionResult | null>(null)
 
   const status = progress?.status ?? "LOCKED"
   const cfg = statusConfig[status] ?? statusConfig.LOCKED
@@ -101,6 +124,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
     }
     setIsSubmitting(true)
     setError("")
+    setResult(null)
     try {
       const res = await fetch(`${apiUrl}/api/submissions/create`, {
         method: "POST",
@@ -112,6 +136,8 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
         const data = await res.json().catch(() => null)
         throw new Error(data?.error ?? "Erreur lors de la soumission.")
       }
+      const data = (await res.json()) as SubmissionResult
+      setResult(data)
       setContent("")
       setGithubUrl("")
       router.refresh()
@@ -263,6 +289,75 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
               Soumettre
             </button>
           </form>
+
+          {/* Résultat Moulinette */}
+          {result && (
+            <div className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: result.passed ? "rgba(16,185,129,0.3)" : "rgba(239,68,68,0.3)" }}>
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-sm font-semibold">Résultat de la correction</div>
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl font-bold" style={{ color: result.passed ? "var(--success)" : "var(--error)" }}>
+                    {result.score.toFixed(1)}/20
+                  </span>
+                  <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: result.passed ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)", color: result.passed ? "var(--success)" : "var(--error)" }}>
+                    {result.passed ? "Validé" : "Échoué"}
+                  </span>
+                </div>
+              </div>
+              <p className="text-sm mb-4" style={{ color: "var(--foreground-muted)" }}>{result.message}</p>
+
+              {/* Checks */}
+              <div className="space-y-2 mb-4">
+                {result.details.map((check) => (
+                  <div key={check.name} className="flex items-start gap-2 text-sm">
+                    {check.passed ? (
+                      <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: "var(--success)" }} />
+                    ) : (
+                      <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: "var(--error)" }} />
+                    )}
+                    <div>
+                      <span className="font-medium">{check.name}</span>
+                      <span className="ml-2 text-xs" style={{ color: "var(--foreground-muted)" }}>{check.feedback}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Scripts */}
+              {result.scriptResults.length > 0 && (
+                <div className="mb-4">
+                  <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: "var(--foreground-muted)" }}>
+                    Scripts Moulinette
+                  </div>
+                  <div className="space-y-2">
+                    {result.scriptResults.map((s) => (
+                      <div key={s.name} className="rounded-xl px-3 py-2" style={{ background: "var(--surface-2)" }}>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium">{s.name}</span>
+                          <span style={{ color: s.passed ? "var(--success)" : "var(--error)" }}>
+                            {s.passed ? "✓" : "✗"} {s.weight} pts
+                          </span>
+                        </div>
+                        {s.output && (
+                          <pre className="mt-1 text-xs whitespace-pre-wrap" style={{ color: "var(--foreground-muted)" }}>{s.output}</pre>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* AI Review */}
+              {result.aiReview && (
+                <div className="rounded-xl p-4" style={{ background: "rgba(99,102,241,0.05)", border: "1px solid rgba(99,102,241,0.15)" }}>
+                  <div className="text-xs font-semibold mb-1.5" style={{ color: "var(--primary)" }}>
+                    Review IA
+                  </div>
+                  <p className="text-sm whitespace-pre-line" style={{ color: "var(--foreground)" }}>{result.aiReview}</p>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Historique */}
           <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
