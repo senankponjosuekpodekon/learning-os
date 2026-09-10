@@ -1,8 +1,9 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
-export async function PATCH(
+async function _PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -67,7 +68,7 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
+async function _DELETE(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -85,3 +86,6 @@ export async function DELETE(
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
   }
 }
+
+export const PATCH = apiRoute(_PATCH)
+export const DELETE = apiRoute(_DELETE)

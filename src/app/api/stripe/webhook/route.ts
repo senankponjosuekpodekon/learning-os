@@ -1,3 +1,4 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { stripe } from "@/lib/stripe"
 import { db } from "@/lib/db"
@@ -9,7 +10,7 @@ import type Stripe from "stripe"
  * Reçoit les events Stripe et active l'accès apprenant.
  * Configurer dans Stripe Dashboard : checkout.session.completed, customer.subscription.deleted
  */
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   const body = await req.text()
   const sig = req.headers.get("stripe-signature")
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
@@ -118,3 +119,5 @@ function computeDeadline(from: Date): Date {
   if (d <= from) d.setDate(d.getDate() + 1)
   return d
 }
+
+export const POST = apiRoute(_POST)

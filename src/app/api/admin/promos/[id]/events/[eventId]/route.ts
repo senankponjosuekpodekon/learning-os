@@ -1,10 +1,11 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
 const allowedRoles = ["ADMIN", "SUPER_ADMIN", "PEDAGOGUE"]
 
-export async function DELETE(
+async function _DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string; eventId: string }> }
 ) {
@@ -23,3 +24,5 @@ export async function DELETE(
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
   }
 }
+
+export const DELETE = apiRoute(_DELETE)

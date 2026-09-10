@@ -1,3 +1,4 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -5,7 +6,7 @@ import { logger } from "@/lib/logger"
 
 const allowedStatuses = ["PENDING", "REVIEWING", "ACCEPTED", "REJECTED", "WITHDRAWN"]
 
-export async function PATCH(
+async function _PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -44,3 +45,5 @@ export async function PATCH(
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
   }
 }
+
+export const PATCH = apiRoute(_PATCH)

@@ -1,10 +1,11 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
 const allowedRoles = ["ADMIN", "SUPER_ADMIN", "PEDAGOGUE", "REVIEWER"]
 
-export async function GET() {
+async function _GET() {
   try {
     const session = await safeAuth()
     if (!session || !allowedRoles.includes(session.user.role ?? "")) {
@@ -25,3 +26,5 @@ export async function GET() {
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
   }
 }
+
+export const GET = apiRoute(_GET)

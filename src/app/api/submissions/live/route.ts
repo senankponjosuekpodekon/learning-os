@@ -1,7 +1,8 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { subscribeToSubmission } from "@/lib/submission-events"
 
-export async function GET(req: Request) {
+async function _GET(req: Request) {
   const { searchParams } = new URL(req.url)
   const channel = searchParams.get("requestId")
 
@@ -40,3 +41,5 @@ export async function GET(req: Request) {
     },
   })
 }
+
+export const GET = apiRoute(_GET)

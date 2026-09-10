@@ -1,8 +1,9 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { generateCertificatePdf } from "@/lib/certificate"
 
-export async function GET(
+async function _GET(
   _request: Request,
   { params }: { params: Promise<{ code: string }> }
 ) {
@@ -62,3 +63,5 @@ export async function GET(
     return NextResponse.json({ error: "Erreur lors de la génération du certificat." }, { status: 500 })
   }
 }
+
+export const GET = apiRoute(_GET)

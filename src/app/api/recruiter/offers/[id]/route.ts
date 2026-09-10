@@ -1,3 +1,4 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -12,7 +13,7 @@ async function requireRecruiter() {
   return { session, companyId }
 }
 
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function _GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const recruiter = await requireRecruiter()
     if (!recruiter) return NextResponse.json({ error: "Non autorisé." }, { status: 403 })
@@ -53,7 +54,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
 }
 
-export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function _PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const recruiter = await requireRecruiter()
     if (!recruiter) return NextResponse.json({ error: "Non autorisé." }, { status: 403 })
@@ -92,7 +93,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function _DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const recruiter = await requireRecruiter()
     if (!recruiter) return NextResponse.json({ error: "Non autorisé." }, { status: 403 })
@@ -109,3 +110,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
   }
 }
+
+export const GET = apiRoute(_GET)
+export const PATCH = apiRoute(_PATCH)
+export const DELETE = apiRoute(_DELETE)

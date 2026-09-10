@@ -1,7 +1,8 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 
-export async function GET(request: Request) {
+async function _GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const code = searchParams.get("code")?.trim()
 
@@ -34,3 +35,5 @@ export async function GET(request: Request) {
     issuedAt: certificate.issuedAt,
   })
 }
+
+export const GET = apiRoute(_GET)

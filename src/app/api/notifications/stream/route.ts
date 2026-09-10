@@ -1,7 +1,8 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
-export async function GET() {
+async function _GET() {
   const session = await safeAuth()
   if (!session) return new Response("Unauthorized", { status: 401 })
 
@@ -49,3 +50,5 @@ export async function GET() {
     },
   })
 }
+
+export const GET = apiRoute(_GET)

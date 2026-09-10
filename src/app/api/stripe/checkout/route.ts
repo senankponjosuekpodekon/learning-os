@@ -1,3 +1,4 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { stripe, PLANS, type PlanKey } from "@/lib/stripe"
@@ -7,7 +8,7 @@ import { stripe, PLANS, type PlanKey } from "@/lib/stripe"
  * Crée une session Stripe Checkout et retourne l'URL de paiement.
  * Body : { plan: "MONTHLY" | "ANNUAL", trackId? }
  */
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   try {
     if (!stripe) {
       return NextResponse.json({ error: "Paiement désactivé (Stripe non configuré)." }, { status: 503 })
@@ -58,3 +59,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Erreur création session." }, { status: 500 })
   }
 }
+
+export const POST = apiRoute(_POST)

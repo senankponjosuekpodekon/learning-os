@@ -1,3 +1,4 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -22,7 +23,7 @@ const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-4o-mini"
  *
  * Body : { levelId, topic, level, durationDays, provider? }
  */
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   try {
     const session = await safeAuth()
     if (!session || !["ADMIN", "SUPER_ADMIN"].includes(session.user.role ?? "")) {
@@ -267,3 +268,5 @@ function generateFallback({ topic, level, durationDays, domain, code }: {
     ],
   }
 }
+
+export const POST = apiRoute(_POST)

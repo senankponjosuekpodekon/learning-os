@@ -1,9 +1,10 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import bcrypt from "bcryptjs"
 import { db } from "@/lib/db"
 import { hitRateLimit } from "@/lib/rate-limit"
 
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown"
   const limit = await hitRateLimit({ identifier: `register:${ip}`, limit: 5, windowMs: 60_000 })
   if (!limit.ok) {
@@ -54,3 +55,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
   }
 }
+
+export const POST = apiRoute(_POST)

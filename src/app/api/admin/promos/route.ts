@@ -1,8 +1,9 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   try {
     const session = await safeAuth()
     if (!session || !["ADMIN", "SUPER_ADMIN"].includes(session.user.role ?? "")) {
@@ -31,3 +32,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
   }
 }
+
+export const POST = apiRoute(_POST)

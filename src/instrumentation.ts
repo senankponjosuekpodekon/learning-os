@@ -9,3 +9,17 @@ export function register() {
     // Sentry.init({ dsn: process.env.SENTRY_DSN, environment: process.env.ENVIRONMENT })
   }
 }
+
+export function onRequestError(
+  error: unknown,
+  errorRequest: { path: string; method: string },
+  errorContext: { routePath: string; routeType: string }
+) {
+  logger.error("[INSTRUMENTATION] Unhandled server error", {
+    error,
+    path: errorRequest.path,
+    method: errorRequest.method,
+    routePath: errorContext.routePath,
+    routeType: errorContext.routeType,
+  })
+}

@@ -1,3 +1,4 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -6,7 +7,7 @@ import { logger } from "@/lib/logger"
 import { requireAdmin } from "@/lib/auth-guards"
 import { createTrackSchema } from "@/lib/validation"
 
-export async function GET() {
+async function _GET() {
   try {
     const session = await safeAuth()
     const guard = requireAdmin(session)
@@ -24,7 +25,7 @@ export async function GET() {
   }
 }
 
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   try {
     const session = await safeAuth()
     const guard = requireAdmin(session)
@@ -52,3 +53,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
   }
 }
+
+export const GET = apiRoute(_GET)
+export const POST = apiRoute(_POST)

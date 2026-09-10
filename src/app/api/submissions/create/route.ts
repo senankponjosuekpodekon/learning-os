@@ -1,3 +1,4 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { randomUUID } from "node:crypto"
 import { safeAuth } from "@/lib/auth"
@@ -28,7 +29,7 @@ type MoulinetteResult = {
 
 // ─── Route principale ─────────────────────────────────────────────────────────
 
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   let liveChannel: string | null = null
   try {
     const session = await safeAuth()
@@ -647,3 +648,5 @@ function computeDeadline(from: Date): Date {
   if (d <= from) d.setDate(d.getDate() + 1)
   return d
 }
+
+export const POST = apiRoute(_POST)

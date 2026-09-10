@@ -1,8 +1,9 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 
-export async function GET(
+async function _GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -22,3 +23,5 @@ export async function GET(
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
   }
 }
+
+export const GET = apiRoute(_GET)

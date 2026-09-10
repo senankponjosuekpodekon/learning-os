@@ -1,3 +1,4 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -11,7 +12,7 @@ const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5-coder:7b"
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY ?? ""
 const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-4o-mini"
 
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   try {
     const session = await safeAuth()
     const guard = requireAdmin(session)
@@ -375,3 +376,5 @@ function generateFallback(opts: {
     levels,
   }
 }
+
+export const POST = apiRoute(_POST)

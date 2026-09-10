@@ -1,3 +1,4 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { connection } from "next/server"
 import { db } from "@/lib/db"
@@ -23,7 +24,7 @@ async function checkRedis(): Promise<{ ok: boolean; latencyMs: number }> {
   }
 }
 
-export async function GET() {
+async function _GET() {
   await connection()
   const start = Date.now()
   const checks: Record<string, { ok: boolean; latencyMs: number; message?: string }> = {}
@@ -57,3 +58,5 @@ export async function GET() {
     { status: healthy ? 200 : 503 }
   )
 }
+
+export const GET = apiRoute(_GET)

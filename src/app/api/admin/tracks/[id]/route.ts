@@ -1,3 +1,4 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import type { Prisma } from "@prisma/client"
 import { safeAuth } from "@/lib/auth"
@@ -7,7 +8,7 @@ import { logger } from "@/lib/logger"
 import { requireAdmin } from "@/lib/auth-guards"
 import { updateTrackSchema } from "@/lib/validation"
 
-export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function _PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await safeAuth()
     const guard = requireAdmin(session)
@@ -42,7 +43,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function _DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await safeAuth()
     const guard = requireAdmin(session)
@@ -60,3 +61,6 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Erreur serveur." }, { status: 500 })
   }
 }
+
+export const PATCH = apiRoute(_PATCH)
+export const DELETE = apiRoute(_DELETE)

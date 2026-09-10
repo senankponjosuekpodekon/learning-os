@@ -1,3 +1,4 @@
+import { apiRoute } from "@/lib/api/api-route"
 import { NextResponse } from "next/server"
 import { safeAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -5,7 +6,7 @@ import { db } from "@/lib/db"
 const ALLOWED_ROLES = ["LEARNER", "REVIEWER", "ADMIN", "SUPER_ADMIN", "RECRUITER"] as const
 type Role = typeof ALLOWED_ROLES[number]
 
-export async function PATCH(
+async function _PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -70,3 +71,5 @@ export async function PATCH_activate(
 
   return NextResponse.json({ success: true, user: updated })
 }
+
+export const PATCH = apiRoute(_PATCH)
