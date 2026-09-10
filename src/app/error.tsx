@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 
 export default function Error({
@@ -10,6 +11,8 @@ export default function Error({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  const router = useRouter()
+
   useEffect(() => {
     console.error("[Error Boundary]", error)
   }, [error])
@@ -30,7 +33,7 @@ export default function Error({
           <Button onClick={reset} variant="default">
             Réessayer
           </Button>
-          <Button onClick={() => window.location.href = "/dashboard"} variant="outline">
+          <Button onClick={() => router.push("/dashboard")} variant="outline">
             Tableau de bord
           </Button>
         </div>
