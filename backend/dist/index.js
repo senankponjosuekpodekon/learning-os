@@ -8,6 +8,7 @@ const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
 const auth_1 = __importDefault(require("./routes/auth"));
 const catalog_1 = __importDefault(require("./routes/catalog"));
+const dashboard_1 = __importDefault(require("./routes/dashboard"));
 const entryTest_1 = __importDefault(require("./routes/entryTest"));
 const logger_1 = require("./lib/logger");
 const app = (0, express_1.default)();
@@ -24,6 +25,7 @@ app.get("/api/health", (_req, res) => {
 });
 app.use("/api/auth", auth_1.default);
 app.use("/api/catalog", catalog_1.default);
+app.use("/api/dashboard", dashboard_1.default);
 app.use("/api/entry-test", entryTest_1.default);
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, "0.0.0.0", () => {
