@@ -1,61 +1,21 @@
 "use client"
 
 import { useState } from "react"
+import { useActionState } from "react"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { Eye, EyeOff, ArrowRight } from "lucide-react"
+import { loginAction } from "./actions"
 
 export default function LoginPage() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const callbackUrl = searchParams?.get("callbackUrl") || "/dashboard"
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState("")
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
-    setError("")
-
-    const absoluteCallbackUrl = new URL(
-      callbackUrl,
-      typeof window !== "undefined" ? window.location.href : "http://localhost:3000"
-    ).toString()
-
-    try {
-      const result = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-        callbackUrl: absoluteCallbackUrl,
-      })
-
-      if (result?.error) {
-        setError(
-          result.error === "CredentialsSignin"
-            ? "Email ou mot de passe incorrect."
-            : `Erreur d'authentification : ${result.error}`
-        )
-        setIsLoading(false)
-        return
-      }
-
-      const target = result?.url ?? absoluteCallbackUrl
-      if (target.startsWith("http")) {
-        window.location.href = target
-      } else {
-        router.push(target)
-      }
-    } catch {
-      setError("Impossible de contacter le serveur d'authentification.")
-      setIsLoading(false)
-    }
-  }
+  const [state, formAction, isPending] = useActionState(loginAction, null)
 
   const handleGoogle = () => {
     const absoluteCallbackUrl = new URL(
@@ -147,10 +107,12 @@ export default function LoginPage() {
           </div>
 
           {/* Formulaire */}
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form action={formAction} className="space-y-4">
+            <input type="hidden" name="redirectTo" value={callbackUrl} />
             <div>
               <label className="block text-sm font-medium mb-1.5">Email</label>
               <input
+                name="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -177,6 +139,7 @@ export default function LoginPage() {
               </div>
               <div className="relative">
                 <input
+                  name="password"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -202,19 +165,19 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {error && (
+            {state?.error && (
               <div className="rounded-xl px-4 py-3 text-sm" style={{ background: "rgba(239,68,68,0.1)", color: "var(--error)", border: "1px solid rgba(239,68,68,0.2)" }}>
-                {error}
+                {state.error}
               </div>
             )}
 
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isPending}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               style={{ background: "var(--primary)" }}
             >
-              {isLoading ? "Connexion..." : (
+              {isPending ? "Connexion..." : (
                 <><span>Se connecter</span> <ArrowRight className="w-4 h-4" /></>
               )}
             </button>
