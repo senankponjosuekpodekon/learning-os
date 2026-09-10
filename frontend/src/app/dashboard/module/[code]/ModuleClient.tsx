@@ -105,6 +105,20 @@ type SubmissionResult = {
   message: string
 }
 
+type LiveFeedItem = {
+  id: string
+  label: string
+  tone: "muted" | "info" | "success" | "warning" | "error"
+}
+
+const LIVE_TONE_STYLES: Record<LiveFeedItem["tone"], { bg: string; color: string }> = {
+  muted: { bg: "var(--surface-2)", color: "var(--foreground-muted)" },
+  info: { bg: "rgba(99,102,241,0.12)", color: "var(--primary)" },
+  success: { bg: "rgba(16,185,129,0.14)", color: "var(--success)" },
+  warning: { bg: "rgba(245,158,11,0.14)", color: "var(--warning)" },
+  error: { bg: "rgba(239,68,68,0.14)", color: "var(--error)" },
+}
+
 export default function ModuleClient({ module, progress, submissions }: Props) {
   const router = useRouter()
   const [content, setContent] = useState("")
@@ -112,9 +126,14 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState("")
   const [result, setResult] = useState<SubmissionResult | null>(null)
+  const [liveFeed, setLiveFeed] = useState<LiveFeedItem[]>([])
 
   const status = progress?.status ?? "LOCKED"
   const cfg = statusConfig[status] ?? statusConfig.LOCKED
+
+  const pushFeed = (label: string, tone: LiveFeedItem["tone"] = "muted") => {
+    setLiveFeed((prev) => [...prev, { id: `${Date.now()}-${Math.random()}`, label, tone }])
+  }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -125,12 +144,67 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
     setIsSubmitting(true)
     setError("")
     setResult(null)
+    setLiveFeed([])
+
+    const clientRequestId =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+
+    const es = new EventSource(`${apiUrl}/api/submissions/live?requestId=${clientRequestId}`)
+    es.onmessage = (msg) => {
+      try {
+        const event = JSON.parse(msg.data) as {
+          type: string
+          name?: string
+          message?: string
+          passed?: boolean
+          feedback?: string
+          score?: number
+        }
+        switch (event.type) {
+          case "CONNECTED":
+            pushFeed("Connexion au correcteur…", "info")
+            break
+          case "START":
+            pushFeed(event.message ?? "Correction lancée", "info")
+            break
+          case "CHECK_START":
+            pushFeed(`Vérification : ${event.name}`, "info")
+            break
+          case "CHECK_RESULT":
+            pushFeed(`${event.name} — ${event.passed ? "✓" : "✗"} ${event.feedback ?? ""}`, event.passed ? "success" : "error")
+            break
+          case "SCRIPT_START":
+            pushFeed(`Script : ${event.name}`, "info")
+            break
+          case "SCRIPT_RESULT":
+            pushFeed(`Script ${event.name} — ${event.passed ? "✓" : "✗"}`, event.passed ? "success" : "error")
+            break
+          case "AI_REVIEW":
+            pushFeed("Analyse IA du dépôt…", "warning")
+            break
+          case "COMPLETE":
+            pushFeed(`Terminé — ${event.score}/20`, event.passed ? "success" : "error")
+            es.close()
+            break
+          case "ERROR":
+            pushFeed(event.message ?? "Erreur de correction", "error")
+            es.close()
+            break
+        }
+      } catch {
+        // ignore malformed events
+      }
+    }
+    es.onerror = () => es.close()
+
     try {
       const res = await fetch(`${apiUrl}/api/submissions/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ moduleId: module.id, content, githubUrl }),
+        body: JSON.stringify({ moduleId: module.id, content, githubUrl, clientRequestId }),
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
@@ -142,6 +216,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
       setGithubUrl("")
       router.refresh()
     } catch (err) {
+      es.close()
       setError(err instanceof Error ? err.message : "Erreur inconnue.")
     } finally {
       setIsSubmitting(false)
@@ -289,6 +364,26 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
               Soumettre
             </button>
           </form>
+
+          {/* Live feed correction */}
+          {liveFeed.length > 0 && !result && (
+            <div className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+              <div className="flex items-center gap-2 text-sm font-semibold mb-4">
+                <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--primary)" }} />
+                Correction en cours…
+              </div>
+              <div className="space-y-2">
+                {liveFeed.map((item) => {
+                  const style = LIVE_TONE_STYLES[item.tone]
+                  return (
+                    <div key={item.id} className="text-xs px-3 py-2 rounded-lg" style={{ background: style.bg, color: style.color }}>
+                      {item.label}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Résultat Moulinette */}
           {result && (

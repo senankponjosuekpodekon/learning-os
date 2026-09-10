@@ -20,7 +20,7 @@ type Member = {
   }
 }
 type Event = { id: string; title: string; description: string | null; scheduledAt: string }
-type Promo = {
+export type Promo = {
   id: string; name: string; status: string
   track: { name: string; domain: { name: string } }
   _count: { members: number }

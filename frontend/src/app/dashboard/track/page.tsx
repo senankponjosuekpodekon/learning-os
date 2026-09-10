@@ -111,7 +111,7 @@ export default async function TrackPage() {
             <div className="text-right">
               <div className="text-xs mb-0.5" style={{ color: "var(--foreground-muted)" }}>GPA actuel</div>
               <div className="text-2xl font-bold"
-                style={{ color: gpa.currentGpa >= 14 ? "var(--success)" : gpa.currentGpa >= 10 ? "var(--warning)" : "var(--error)" }}>
+                style={{ color: (gpa.currentGpa ?? 0) >= 14 ? "var(--success)" : (gpa.currentGpa ?? 0) >= 10 ? "var(--warning)" : "var(--error)" }}>
                 {gpa.currentGpa?.toFixed(1)}
               </div>
             </div>

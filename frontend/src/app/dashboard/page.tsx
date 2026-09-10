@@ -322,7 +322,7 @@ export default async function DashboardPage() {
                   {currentModule.lastScore !== null && (
                     <div className="mt-2 text-sm">
                       Score actuel :{" "}
-                      <span className="font-bold" style={{ color: currentModule.lastScore >= 10 ? "var(--success)" : "var(--error)" }}>
+                      <span className="font-bold" style={{ color: (currentModule.lastScore ?? 0) >= 10 ? "var(--success)" : "var(--error)" }}>
                         {currentModule.lastScore}/20
                       </span>
                     </div>
@@ -402,7 +402,7 @@ export default async function DashboardPage() {
                       {p.lastScore !== null && (
                         <span
                           className="text-sm font-bold"
-                          style={{ color: p.lastScore >= 10 ? "var(--success)" : "var(--error)" }}
+                          style={{ color: (p.lastScore ?? 0) >= 10 ? "var(--success)" : "var(--error)" }}
                         >
                           {p.lastScore}/20
                         </span>

@@ -8,7 +8,7 @@ const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type ModuleRef = { id: string; title: string; code: string }
 
-type Ticket = {
+export type Ticket = {
   id: string
   subject: string
   content: string

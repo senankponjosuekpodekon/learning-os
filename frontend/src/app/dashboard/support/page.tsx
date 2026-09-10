@@ -1,6 +1,6 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import SupportClient from "./SupportClient"
+import SupportClient, { type Ticket } from "./SupportClient"
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
@@ -19,7 +19,7 @@ export default async function SupportPage() {
   if (!res.ok) redirect("/auth/login")
 
   const data = (await res.json()) as {
-    tickets: unknown[]
+    tickets: Ticket[]
     modules: { id: string; title: string; code: string }[]
   }
 

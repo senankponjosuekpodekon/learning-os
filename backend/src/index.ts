@@ -3,6 +3,7 @@ import express from "express"
 import cors from "cors"
 import authRouter from "./routes/auth"
 import catalogRouter from "./routes/catalog"
+import certificateRouter from "./routes/certificate"
 import dashboardRouter from "./routes/dashboard"
 import entryTestRouter from "./routes/entryTest"
 import forumRouter from "./routes/forum"
@@ -30,6 +31,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/auth", authRouter)
 app.use("/api/catalog", catalogRouter)
+app.use("/api/certificate", certificateRouter)
 app.use("/api/dashboard", dashboardRouter)
 app.use("/api/entry-test", entryTestRouter)
 app.use("/api/forum", forumRouter)

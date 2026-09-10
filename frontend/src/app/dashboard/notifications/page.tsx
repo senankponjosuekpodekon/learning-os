@@ -18,11 +18,11 @@ type Notif = {
 function buildNotifications(
   progresses: Array<{
     status: string
-    deadline: string | null
-    completedAt: string | null
-    unlockedAt: string | null
+    deadline?: string | null
+    completedAt?: string | null
+    unlockedAt?: string | null
     module: { title: string; code: string }
-    lastScore: number | null
+    lastScore?: number | null
   }>,
   seriousness: number | null
 ): Notif[] {

@@ -1,10 +1,15 @@
 import { Router } from "express"
 import { z } from "zod"
+import { randomUUID } from "node:crypto"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
+import { emitSubmissionEvent, subscribeToSubmission } from "../lib/submission-events"
+import { sendModuleUnlockedEmail, sendSubmissionResultEmail } from "../lib/email"
+import { issueCertificate } from "../lib/certificate"
 import {
   executeSandboxScripts,
+  type SandboxEvent,
   type SandboxScript,
   type SandboxScriptResult,
 } from "../lib/moulinette"
@@ -30,9 +35,38 @@ const createSchema = z.object({
   moduleId: z.string().min(1),
   githubUrl: z.string().nullable().default(null),
   fileUrl: z.string().nullable().default(null),
+  clientRequestId: z.string().optional(),
+})
+
+router.get("/live", (req, res) => {
+  const channel = typeof req.query.requestId === "string" ? req.query.requestId : ""
+  if (!channel) {
+    res.status(400).json({ error: "requestId requis" })
+    return
+  }
+
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache, no-transform",
+    Connection: "keep-alive",
+  })
+
+  const send = (event: unknown) => {
+    try {
+      res.write(`data: ${JSON.stringify(event)}\n\n`)
+    } catch {
+      unsubscribe()
+    }
+  }
+
+  const unsubscribe = subscribeToSubmission(channel, send)
+  send({ type: "CONNECTED" })
+
+  req.on("close", () => unsubscribe())
 })
 
 router.post("/create", authMiddleware, async (req, res) => {
+  let liveChannel: string | null = null
   try {
     const parsed = createSchema.safeParse(req.body)
     if (!parsed.success) {
@@ -40,7 +74,9 @@ router.post("/create", authMiddleware, async (req, res) => {
       return
     }
 
-    const { moduleId, githubUrl, fileUrl } = parsed.data
+    const { moduleId, githubUrl, fileUrl, clientRequestId } = parsed.data
+    const channel: string = clientRequestId || randomUUID()
+    liveChannel = channel
 
     const moduleData = await db.module.findUnique({
       where: { id: moduleId },
@@ -88,12 +124,15 @@ router.post("/create", authMiddleware, async (req, res) => {
       },
     })
 
+    emitSubmissionEvent(channel, { type: "START", message: `Correction du module ${moduleData.code}` })
+
     // ── Lancer la Moulinette ──────────────────────────────────────────────────
     const results = await runMoulinette({
       githubUrl,
       fileUrl,
       module: { title: moduleData.title, description: moduleData.description, exercises: moduleData.exercises },
       exam: moduleData.exams[0] ?? null,
+      liveChannel: channel,
     })
 
     // ── Vérifier la deadline 22h42 ────────────────────────────────────────────
@@ -129,13 +168,72 @@ router.post("/create", authMiddleware, async (req, res) => {
 
       updatedGpa = await recalculateGPA(enrollment.id)
 
+      const user = await db.user.findUnique({ where: { id: req.user!.userId } })
+
       if (results.passed) {
         await updateSeriousnessScore(enrollment.id, deadlineMissed ? "LATE_PASS" : "PASS")
-        await unlockNextModule(enrollment.id, moduleData)
+        const nextModule = await unlockNextModule(enrollment.id, moduleData)
+
+        // Certificat automatique si GPA >= seuil du track
+        if (updatedGpa >= enrollment.track.minGpaForCert) {
+          const completedCount = await db.moduleProgress.count({
+            where: { enrollmentId: enrollment.id, status: "COMPLETED" },
+          })
+          void issueCertificate({
+            userId: req.user!.userId,
+            trackId: enrollment.trackId,
+            enrollmentId: enrollment.id,
+            finalGpa: updatedGpa,
+            seriousnessScore: enrollment.seriousnessScore?.total ?? 100,
+            completedModules: completedCount,
+          }).catch((err) => logger.error("[AUTO_CERTIFICATE_ERROR]", { error: err instanceof Error ? err.message : String(err) }))
+        }
+
+        // Email résultat
+        if (user?.email) {
+          void sendSubmissionResultEmail({
+            to: user.email,
+            name: user.name ?? "Apprenant",
+            moduleTitle: moduleData.title,
+            moduleCode: moduleData.code,
+            score: results.score,
+            passed: true,
+            gpa: updatedGpa,
+            userId: user.id,
+          }).catch((err) => logger.error("[EMAIL_ERROR]", { error: err instanceof Error ? err.message : String(err) }))
+
+          // Email module suivant débloqué
+          if (nextModule) {
+            void sendModuleUnlockedEmail({
+              to: user.email,
+              name: user.name ?? "Apprenant",
+              moduleTitle: nextModule.title,
+              moduleCode: nextModule.code,
+              deadlineStr: new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }),
+              userId: user.id,
+            }).catch((err) => logger.error("[EMAIL_ERROR]", { error: err instanceof Error ? err.message : String(err) }))
+          }
+        }
       } else {
         await updateSeriousnessScore(enrollment.id, deadlineMissed ? "LATE_FAIL" : "FAIL")
+
+        // Email échec
+        if (user?.email) {
+          void sendSubmissionResultEmail({
+            to: user.email,
+            name: user.name ?? "Apprenant",
+            moduleTitle: moduleData.title,
+            moduleCode: moduleData.code,
+            score: results.score,
+            passed: false,
+            gpa: updatedGpa,
+            userId: user.id,
+          }).catch((err) => logger.error("[EMAIL_ERROR]", { error: err instanceof Error ? err.message : String(err) }))
+        }
       }
     }
+
+    emitSubmissionEvent(channel, { type: "COMPLETE", passed: results.passed, score: results.score })
 
     res.json({
       success: true,
@@ -155,6 +253,9 @@ router.post("/create", authMiddleware, async (req, res) => {
     })
   } catch (err) {
     logger.error("[submissions] create failed", { error: err instanceof Error ? err.message : String(err) })
+    if (liveChannel) {
+      emitSubmissionEvent(liveChannel, { type: "ERROR", message: "La correction a échoué. Réessaie dans quelques minutes." })
+    }
     res.status(500).json({ error: "Erreur serveur." })
   }
 })
@@ -166,34 +267,47 @@ async function runMoulinette({
   fileUrl,
   module,
   exam,
+  liveChannel,
 }: {
   githubUrl: string | null
   fileUrl: string | null
   module: { title: string; description: string; exercises: Array<{ title: string; description: string }> }
   exam: { gradingCriteria?: unknown; passingScore?: number; maxScore?: number } | null
+  liveChannel?: string
 }): Promise<MoulinetteResult> {
   const checks: CheckResult[] = []
   let scriptResults: SandboxScriptResult[] = []
   const sandboxScripts = resolveSandboxScripts(exam?.gradingCriteria)
+  const push = (event: Parameters<typeof emitSubmissionEvent>[1]) => {
+    if (liveChannel) emitSubmissionEvent(liveChannel, event)
+  }
 
   // ── Check 1 : URL GitHub valide ──────────────────────────────────────────
+  push({ type: "CHECK_START", name: "URL GitHub" })
   const urlCheck = checkGithubUrl(githubUrl)
   checks.push(urlCheck)
+  push({ type: "CHECK_RESULT", name: urlCheck.name, passed: urlCheck.passed, feedback: urlCheck.feedback, points: urlCheck.points })
   if (!urlCheck.passed) {
     return { passed: false, score: 0, details: checks, scriptResults, aiReview: null }
   }
 
   // ── Check 2 : Repo accessible (HEAD request) ──────────────────────────────
+  push({ type: "CHECK_START", name: "Dépôt accessible" })
   const repoCheck = await checkRepoAccessible(githubUrl!)
   checks.push(repoCheck)
+  push({ type: "CHECK_RESULT", name: repoCheck.name, passed: repoCheck.passed, feedback: repoCheck.feedback, points: repoCheck.points })
 
   // ── Check 3 : README présent via API GitHub ───────────────────────────────
+  push({ type: "CHECK_START", name: "README" })
   const readmeCheck = await checkFileExists(githubUrl!, "README.md")
   checks.push(readmeCheck)
+  push({ type: "CHECK_RESULT", name: readmeCheck.name, passed: readmeCheck.passed, feedback: readmeCheck.feedback, points: readmeCheck.points })
 
   // ── Check 4 : Contenu non vide (au moins 1 commit visible) ───────────────
+  push({ type: "CHECK_START", name: "Activité du repo" })
   const contentCheck = await checkRepoHasContent(githubUrl!)
   checks.push(contentCheck)
+  push({ type: "CHECK_RESULT", name: contentCheck.name, passed: contentCheck.passed, feedback: contentCheck.feedback, points: contentCheck.points })
 
   if (repoCheck.passed && sandboxScripts.length > 0) {
     try {
@@ -201,9 +315,11 @@ async function runMoulinette({
         githubUrl: githubUrl ?? undefined,
         fileUrl: fileUrl ?? undefined,
         scripts: sandboxScripts,
+        onEvent: (event) => forwardSandboxEvent(event, push),
       })
     } catch (err) {
       logger.error("[moulinette] sandbox failed", { error: err instanceof Error ? err.message : String(err) })
+      push({ type: "ERROR", message: "Erreur lors de l'exécution des scripts Moulinette." })
       scriptResults = [
         {
           name: "Exécution scripts",
@@ -229,10 +345,37 @@ async function runMoulinette({
   // ── IA Review via Ollama (non-bloquant sur le score) ──────────────────────
   let aiReview: string | null = null
   if (repoCheck.passed) {
+    push({ type: "AI_REVIEW", message: "Analyse IA du dépôt" })
     aiReview = await generateAIReview({ githubUrl: githubUrl!, module }).catch(() => null)
   }
 
   return { passed, score: rawScore, details: checks, scriptResults, aiReview }
+}
+
+function forwardSandboxEvent(event: SandboxEvent, push: (event: Parameters<typeof emitSubmissionEvent>[1]) => void) {
+  switch (event.type) {
+    case "SCRIPT_START":
+      push({ type: "SCRIPT_START", name: event.script })
+      break
+    case "SCRIPT_RESULT":
+      push({
+        type: "SCRIPT_RESULT",
+        name: event.script,
+        passed: event.success,
+        feedback: summarizeOutput(event.output),
+        weight: event.weight,
+        durationMs: event.durationMs,
+      })
+      break
+    default:
+      break
+  }
+}
+
+function summarizeOutput(output: string): string {
+  if (!output) return ""
+  const cleaned = output.replace(/\u001b\[[0-9;]*m/g, "").trim()
+  return cleaned.length > 280 ? `${cleaned.slice(0, 277)}...` : cleaned
 }
 
 function resolveSandboxScripts(raw: unknown): SandboxScript[] {

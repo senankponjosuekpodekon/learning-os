@@ -1,6 +1,6 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import PromoClient from "./PromoClient"
+import PromoClient, { type Promo } from "./PromoClient"
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
@@ -14,7 +14,7 @@ export default async function PromoPage() {
   })
   if (!res.ok) redirect("/auth/login")
 
-  const data = (await res.json()) as { promo: unknown | null; currentUserId?: string }
+  const data = (await res.json()) as { promo: Promo | null; currentUserId?: string }
 
   if (!data.promo) {
     return (
