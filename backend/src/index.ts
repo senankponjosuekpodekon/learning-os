@@ -3,6 +3,7 @@ import express from "express"
 import cors from "cors"
 import authRouter from "./routes/auth"
 import catalogRouter from "./routes/catalog"
+import entryTestRouter from "./routes/entryTest"
 import { logger } from "./lib/logger"
 
 const app = express()
@@ -25,6 +26,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/auth", authRouter)
 app.use("/api/catalog", catalogRouter)
+app.use("/api/entry-test", entryTestRouter)
 
 const port = Number(process.env.PORT) || 3000
 
