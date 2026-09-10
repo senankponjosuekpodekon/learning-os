@@ -5,56 +5,77 @@ import Credentials from "next-auth/providers/credentials"
 import bcrypt from "bcryptjs"
 import { db } from "@/lib/db"
 
+const authSecret =
+  process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET
+
+if (process.env.NODE_ENV === "production" && !authSecret) {
+  throw new Error(
+    "AUTH_SECRET (ou NEXTAUTH_SECRET) doit être défini en production. " +
+      "Ajoute-le dans le dashboard Render et redéploie."
+  )
+}
+
+const googleClientId = process.env.GOOGLE_CLIENT_ID
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
+
+const providers = [
+  Credentials({
+    name: "credentials",
+    credentials: {
+      email: { label: "Email", type: "email" },
+      password: { label: "Mot de passe", type: "password" },
+    },
+    async authorize(credentials) {
+      if (!credentials?.email || !credentials?.password) return null
+
+      const user = await db.user.findUnique({
+        where: { email: credentials.email as string },
+      })
+
+      if (!user || !user.isActive) return null
+
+      const account = await db.account.findFirst({
+        where: { userId: user.id, provider: "credentials" },
+      })
+
+      if (!account?.access_token) return null
+
+      const isValid = await bcrypt.compare(
+        credentials.password as string,
+        account.access_token
+      )
+
+      if (!isValid) return null
+
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        companyId: user.companyId,
+      }
+    },
+  }),
+  ...(googleClientId && googleClientSecret
+    ? [
+        Google({
+          clientId: googleClientId,
+          clientSecret: googleClientSecret,
+        }),
+      ]
+    : []),
+]
+
 const { handlers, auth: baseAuth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db),
+  secret: authSecret,
+  trustHost: true,
   session: { strategy: "jwt" },
   pages: {
     signIn: "/auth/login",
     error: "/auth/error",
   },
-  providers: [
-    Google({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    }),
-    Credentials({
-      name: "credentials",
-      credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Mot de passe", type: "password" },
-      },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null
-
-        const user = await db.user.findUnique({
-          where: { email: credentials.email as string },
-        })
-
-        if (!user || !user.isActive) return null
-
-        const account = await db.account.findFirst({
-          where: { userId: user.id, provider: "credentials" },
-        })
-
-        if (!account?.access_token) return null
-
-        const isValid = await bcrypt.compare(
-          credentials.password as string,
-          account.access_token
-        )
-
-        if (!isValid) return null
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-          companyId: user.companyId,
-        }
-      },
-    }),
-  ],
+  providers,
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
