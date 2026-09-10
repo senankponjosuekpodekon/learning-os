@@ -61,33 +61,41 @@ const providers = [
       password: { label: "Mot de passe", type: "password" },
     },
     async authorize(credentials) {
-      if (!credentials?.email || !credentials?.password) return null
+      try {
+        if (!credentials?.email || !credentials?.password) return null
 
-      const user = await db.user.findUnique({
-        where: { email: credentials.email as string },
-      })
+        const user = await db.user.findUnique({
+          where: { email: credentials.email as string },
+        })
 
-      if (!user || !user.isActive) return null
+        if (!user || !user.isActive) return null
 
-      const account = await db.account.findFirst({
-        where: { userId: user.id, provider: "credentials" },
-      })
+        const account = await db.account.findFirst({
+          where: { userId: user.id, provider: "credentials" },
+        })
 
-      if (!account?.access_token) return null
+        if (!account?.access_token) return null
 
-      const isValid = await bcrypt.compare(
-        credentials.password as string,
-        account.access_token
-      )
+        const isValid = await bcrypt.compare(
+          credentials.password as string,
+          account.access_token
+        )
 
-      if (!isValid) return null
+        if (!isValid) return null
 
-      return {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        companyId: user.companyId,
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          companyId: user.companyId,
+        }
+      } catch (err) {
+        logger.error("[auth][authorize] credentials lookup failed", {
+          error: err,
+          email: credentials?.email,
+        })
+        return null
       }
     },
   }),
@@ -120,31 +128,51 @@ const { handlers, auth: baseAuth, signIn, signOut } = NextAuth({
   providers,
   callbacks: {
     async signIn({ user, account }) {
-      if (account?.provider === "google" && user.email) {
-        const dbUser = await db.user.findUnique({
-          where: { email: user.email },
-          select: { isActive: true },
+      try {
+        if (account?.provider === "google" && user.email) {
+          const dbUser = await db.user.findUnique({
+            where: { email: user.email },
+            select: { isActive: true },
+          })
+          if (!dbUser?.isActive) return false
+        }
+        return true
+      } catch (err) {
+        logger.error("[auth][signIn] sign in callback failed", {
+          error: err,
+          provider: account?.provider,
+          email: user?.email,
         })
-        if (!dbUser?.isActive) return false
+        return false
       }
-      return true
     },
     async jwt({ token, user }) {
       if (user) {
-        const dbUser = await db.user.findUnique({ where: { email: user.email! } })
-        if (dbUser) {
-          token.id = dbUser.id
-          token.role = dbUser.role
-          token.companyId = dbUser.companyId
+        try {
+          const dbUser = await db.user.findUnique({ where: { email: user.email! } })
+          if (dbUser) {
+            token.id = dbUser.id
+            token.role = dbUser.role
+            token.companyId = dbUser.companyId
+          }
+        } catch (err) {
+          logger.error("[auth][jwt] user lookup failed", {
+            error: err,
+            email: user?.email,
+          })
         }
       }
       return token
     },
     async session({ session, token }) {
       if (token) {
-        session.user.id = token.id as string
-        session.user.role = token.role as string
-        session.user.companyId = (token.companyId as string | null | undefined) ?? null
+        try {
+          session.user.id = (token.id as string) ?? null
+          session.user.role = (token.role as string) ?? null
+          session.user.companyId = (token.companyId as string | null | undefined) ?? null
+        } catch (err) {
+          logger.error("[auth][session] session enrichment failed", { error: err })
+        }
       }
       return session
     },
