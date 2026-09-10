@@ -14,9 +14,12 @@ COPY . .
 
 # Build-time env variables (Render injects service env vars as build args)
 ARG DATABASE_URL
+ARG DIRECT_URL
 ARG GOOGLE_CLIENT_ID
 ARG GOOGLE_CLIENT_SECRET
 ARG NEXT_PUBLIC_APP_URL
+ARG AUTH_SECRET
+ARG NEXTAUTH_SECRET
 ENV NODE_ENV=production
 RUN npm run build
 

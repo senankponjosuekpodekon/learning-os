@@ -4,14 +4,28 @@ import Google from "next-auth/providers/google"
 import Credentials from "next-auth/providers/credentials"
 import bcrypt from "bcryptjs"
 import { db } from "@/lib/db"
+import { logger } from "@/lib/logger"
 
-const authSecret =
+const rawSecret =
   process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET
 
-if (process.env.NODE_ENV === "production" && !authSecret) {
-  throw new Error(
-    "AUTH_SECRET (ou NEXTAUTH_SECRET) doit être défini en production. " +
-      "Ajoute-le dans le dashboard Render et redéploie."
+const isBuild = process.argv.some((arg) => arg.includes("build"))
+
+let authSecret = rawSecret
+
+if (!authSecret) {
+  if (process.env.NODE_ENV === "production" && !isBuild) {
+    throw new Error(
+      "AUTH_SECRET (ou NEXTAUTH_SECRET) doit être défini en production. " +
+        "Ajoute-le dans le dashboard Render et redéploie."
+    )
+  }
+
+  authSecret = "build-placeholder-secret"
+  logger.warn(
+    "[AUTH] AUTH_SECRET/NEXTAUTH_SECRET non défini. " +
+      "Utilisation d'un placeholder temporaire. " +
+      "Définis le secret dans Render pour la production."
   )
 }
 
