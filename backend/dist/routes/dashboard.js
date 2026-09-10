@@ -158,4 +158,63 @@ router.get("/profile", auth_1.authMiddleware, async (req, res) => {
         res.status(500).json({ error: "Erreur serveur" });
     }
 });
+router.get("/promo", auth_1.authMiddleware, async (req, res) => {
+    try {
+        const membership = await db_1.db.promoMember.findFirst({
+            where: { userId: req.user?.userId },
+            include: {
+                promo: {
+                    include: {
+                        track: { include: { domain: true } },
+                        _count: { select: { members: true } },
+                        members: {
+                            include: {
+                                user: {
+                                    select: {
+                                        id: true,
+                                        name: true,
+                                        firstName: true,
+                                        lastName: true,
+                                        enrollments: {
+                                            where: { isActive: true },
+                                            include: { gpa: true, seriousnessScore: true },
+                                            take: 1,
+                                        },
+                                    },
+                                },
+                            },
+                            orderBy: { joinedAt: "asc" },
+                        },
+                        forumPosts: {
+                            where: { parentId: null },
+                            include: {
+                                user: { select: { id: true, name: true, firstName: true } },
+                                replies: {
+                                    include: { user: { select: { id: true, name: true, firstName: true } } },
+                                    orderBy: { createdAt: "asc" },
+                                },
+                            },
+                            orderBy: { createdAt: "desc" },
+                            take: 30,
+                        },
+                        events: {
+                            where: { scheduledAt: { gte: new Date() } },
+                            orderBy: { scheduledAt: "asc" },
+                            take: 3,
+                        },
+                    },
+                },
+            },
+        });
+        if (!membership) {
+            res.json({ promo: null, currentUserId: req.user?.userId });
+            return;
+        }
+        res.json({ promo: membership.promo, currentUserId: req.user?.userId });
+    }
+    catch (err) {
+        logger_1.logger.error("[dashboard] promo failed", { error: err instanceof Error ? err.message : String(err) });
+        res.status(500).json({ error: "Erreur serveur" });
+    }
+});
 exports.default = router;
