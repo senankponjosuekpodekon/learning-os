@@ -5,6 +5,7 @@ import authRouter from "./routes/auth"
 import catalogRouter from "./routes/catalog"
 import dashboardRouter from "./routes/dashboard"
 import entryTestRouter from "./routes/entryTest"
+import supportRouter from "./routes/support"
 import { logger } from "./lib/logger"
 
 const app = express()
@@ -29,6 +30,7 @@ app.use("/api/auth", authRouter)
 app.use("/api/catalog", catalogRouter)
 app.use("/api/dashboard", dashboardRouter)
 app.use("/api/entry-test", entryTestRouter)
+app.use("/api/support", supportRouter)
 
 const port = Number(process.env.PORT) || 3000
 
