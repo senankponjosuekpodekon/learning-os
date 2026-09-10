@@ -6,7 +6,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 
 COPY package*.json ./
-RUN npm ci --omit=dev
+RUN npm ci
 
 COPY . .
 RUN npx prisma generate
@@ -18,6 +18,9 @@ ARG GOOGLE_CLIENT_SECRET
 ARG NEXT_PUBLIC_APP_URL
 ENV NODE_ENV=production
 RUN npm run build
+
+# Remove dev dependencies before copying node_modules to the runner image
+RUN npm prune --omit=dev
 
 FROM node:22-slim AS runner
 
