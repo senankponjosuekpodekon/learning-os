@@ -31,6 +31,25 @@ Variables **optionnelles** :
 
 ---
 
+## Continuous Deployment
+
+Un workflow GitHub Actions `deploy.yml` est fourni dans `.github/workflows/`. Il déclenche un déploiement Render **après que le workflow CI passe avec succès**.
+
+### Mise en place
+
+1. Crée le service Render via le blueprint `render.yaml`.
+2. Va dans **Settings → Deploy Hook** du service Render.
+3. Copie l’URL du **Deploy Hook**.
+4. Dans le repo GitHub : **Settings → Secrets and variables → Actions → New repository secret**.
+5. Nomme-le `RENDER_DEPLOY_HOOK` et colle l’URL.
+6. Assure-toi que `autoDeploy: false` est dans `render.yaml` pour éviter les doubles déploiements.
+
+Dès que tu pousses sur `dev` ou `main` :
+- `CI` s’exécute (lint, type-check, build, tests, e2e).
+- `CD` déclenche le deploy hook Render si et seulement si le CI réussit.
+
+---
+
 ## 1. Render (recommandé pour le free tier)
 
 Un blueprint `render.yaml` est fourni à la racine du repo. Il crée un Web Service Docker avec :

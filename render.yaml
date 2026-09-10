@@ -5,6 +5,7 @@ services:
     plan: free
     branch: dev
     dockerfilePath: ./Dockerfile
+    autoDeploy: false
     envVars:
       - key: NODE_ENV
         value: production

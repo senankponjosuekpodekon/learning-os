@@ -1,0 +1,24 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main, dev]
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "RENDER_DEPLOY_HOOK secret not set; skipping deploy trigger."
+            echo "To enable CD, create a Deploy Hook in your Render dashboard and add it as a GitHub secret."
+            exit 0
+          fi
+          echo "Triggering Render deploy..."
+          curl -X POST "$RENDER_DEPLOY_HOOK"
