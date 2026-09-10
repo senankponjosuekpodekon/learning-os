@@ -1,9 +1,21 @@
 "use server"
 
 import { signIn } from "@/lib/auth"
+import { logger } from "@/lib/logger"
 import { AuthError } from "next-auth"
 
 export type LoginState = { error?: string } | null
+
+function isRedirectError(err: unknown): boolean {
+  if (typeof err === "object" && err !== null) {
+    const e = err as { digest?: string; message?: string }
+    return (
+      (typeof e.digest === "string" && e.digest.startsWith("NEXT_REDIRECT")) ||
+      (typeof e.message === "string" && e.message.startsWith("NEXT_REDIRECT"))
+    )
+  }
+  return false
+}
 
 export async function loginAction(
   _prevState: LoginState,
@@ -12,10 +24,20 @@ export async function loginAction(
   try {
     await signIn("credentials", formData)
   } catch (err) {
+    if (isRedirectError(err)) {
+      throw err
+    }
+
     if (err instanceof AuthError) {
+      logger.warn(`[loginAction] credentials sign in failed: ${err.message}`)
       return { error: "Email ou mot de passe incorrect." }
     }
-    throw err
+
+    logger.error(
+      "[loginAction] unexpected server error during login",
+      err instanceof Error ? { message: err.message, stack: err.stack } : { error: String(err) }
+    )
+    return { error: "Une erreur serveur est survenue. Réessaie dans un instant." }
   }
   return null
 }
