@@ -4,10 +4,13 @@ import cors from "cors"
 import authRouter from "./routes/auth"
 import catalogRouter from "./routes/catalog"
 import certificateRouter from "./routes/certificate"
+import companiesRouter from "./routes/companies"
 import dashboardRouter from "./routes/dashboard"
 import entryTestRouter from "./routes/entryTest"
 import forumRouter from "./routes/forum"
+import internshipsRouter from "./routes/internships"
 import notificationsRouter from "./routes/notifications"
+import offersRouter from "./routes/offers"
 import publicRouter from "./routes/public"
 import reviewsRouter from "./routes/reviews"
 import submissionsRouter from "./routes/submissions"
@@ -35,10 +38,13 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRouter)
 app.use("/api/catalog", catalogRouter)
 app.use("/api/certificate", certificateRouter)
+app.use("/api/companies", companiesRouter)
 app.use("/api/dashboard", dashboardRouter)
 app.use("/api/entry-test", entryTestRouter)
 app.use("/api/forum", forumRouter)
+app.use("/api/internships", internshipsRouter)
 app.use("/api/notifications", notificationsRouter)
+app.use("/api/offers", offersRouter)
 app.use("/api/public", publicRouter)
 app.use("/api/reviews", reviewsRouter)
 app.use("/api/submissions", submissionsRouter)
