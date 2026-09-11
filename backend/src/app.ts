@@ -1,8 +1,10 @@
 import "dotenv/config"
 import express from "express"
+import session from "express-session"
 import cors from "cors"
 import helmet from "helmet"
 import compression from "compression"
+import { passport } from "./lib/passport"
 import adminGenerateRouter from "./routes/adminGenerate"
 import adminRouter from "./routes/admin"
 import authRouter from "./routes/auth"
@@ -43,6 +45,24 @@ app.use(
     credentials: true,
   })
 )
+
+const sessionSecret = process.env.SESSION_SECRET || process.env.JWT_SECRET || "dev-session-secret"
+app.use(
+  session({
+    secret: sessionSecret,
+    resave: false,
+    saveUninitialized: false,
+    name: "learning_os_session",
+    cookie: {
+      maxAge: 10 * 60 * 1000,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    },
+  })
+)
+app.use(passport.initialize())
+app.use(passport.session())
 
 // Stripe webhook : body brut requis pour vérifier la signature
 app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), stripeWebhook)

@@ -3,10 +3,17 @@ import bcrypt from "bcryptjs"
 import { z } from "zod"
 import { db } from "../lib/db"
 import { signToken, signResetToken, verifyResetToken } from "../lib/jwt"
+import { passport } from "../lib/passport"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { hitRateLimit } from "../lib/rate-limit"
 import { sendPasswordResetEmail } from "../lib/email"
+
+declare module "express-session" {
+  interface SessionData {
+    redirectTo?: string
+  }
+}
 
 function clientIp(req: { headers: Record<string, string | string[] | undefined> }): string {
   const fwd = req.headers["x-forwarded-for"]
@@ -299,5 +306,56 @@ router.post("/reset-password", async (req, res) => {
     res.status(500).json({ error: "Erreur serveur" })
   }
 })
+
+router.get(
+  "/google",
+  (req, res, next) => {
+    const redirectTo = typeof req.query.redirectTo === "string" ? req.query.redirectTo : "/dashboard"
+    req.session.redirectTo = redirectTo
+    next()
+  },
+  passport.authenticate("google", { scope: ["profile", "email"] })
+)
+
+router.get(
+  "/google/callback",
+  passport.authenticate("google", {
+    failureRedirect: "/auth/error?error=google",
+  }),
+  async (req, res) => {
+    try {
+      const user = req.user
+      if (!user) {
+        res.redirect("/auth/error?error=google_no_user")
+        return
+      }
+
+      const dbUser = await db.user.findUnique({ where: { id: user.userId } })
+      if (!dbUser) {
+        res.redirect("/auth/error?error=google_user_not_found")
+        return
+      }
+
+      const token = signToken({ userId: dbUser.id, email: dbUser.email, role: dbUser.role })
+      const isProd = process.env.NODE_ENV === "production"
+      res.cookie("auth-token", token, {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: isProd ? "none" : "lax",
+        path: "/",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      })
+
+      const isNew = Date.now() - new Date(dbUser.createdAt).getTime() < 10_000
+      const redirectTo = (req.session.redirectTo as string | undefined) || "/dashboard"
+      req.session.redirectTo = undefined
+
+      res.redirect(isNew ? "/onboarding/entry-test" : redirectTo)
+    } catch (err) {
+      logger.error("[auth][google] callback failed", { error: err instanceof Error ? err.message : String(err) })
+      res.redirect("/auth/error?error=google_callback")
+    }
+  }
+)
 
 export default router
