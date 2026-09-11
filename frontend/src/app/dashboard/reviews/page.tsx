@@ -1,9 +1,9 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { Calendar, CheckCircle, Clock, Play } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { Calendar, Clock, CheckCircle, Play } from "lucide-react"
+import { EmptyState } from "@/components/empty-state"
 
 type Review = {
   id: string
@@ -32,11 +32,11 @@ export default async function ReviewsPage() {
       <h1 className="text-2xl font-bold mb-6">Mes reviews</h1>
 
       {reviews.length === 0 ? (
-        <div className="text-center py-12 border rounded-2xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <Calendar className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <div className="font-medium mb-1">Aucune review</div>
-          <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>Les reviews planifiées apparaissent ici.</div>
-        </div>
+        <EmptyState
+          title="Aucune review"
+          description="Les reviews planifiées apparaissent ici."
+          icon={<Calendar className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
+        />
       ) : (
         <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <div className="divide-y" style={{ borderColor: "var(--border)" }}>

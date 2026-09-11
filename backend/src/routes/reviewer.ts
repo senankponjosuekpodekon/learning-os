@@ -3,6 +3,7 @@ import { z } from "zod"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
+import { isAdmin } from "../lib/roles"
 
 const router = Router()
 
@@ -42,6 +43,7 @@ router.get("/", async (req, res) => {
         where: { isPublished: true },
         select: { id: true, title: true, code: true },
         orderBy: { order: "asc" },
+        take: 200,
       }),
     ])
 
@@ -56,7 +58,7 @@ const scheduleSchema = z.object({
   learnerId: z.string().min(1),
   reviewerId: z.string().min(1),
   moduleId: z.string().min(1),
-  type: z.string().default("HUMAN_REVIEW"),
+  type: z.enum(["HUMAN_REVIEW", "AI_REVIEW"]).default("HUMAN_REVIEW"),
   scheduledAt: z.string().min(1),
   notes: z.string().optional().nullable(),
 })
@@ -69,12 +71,14 @@ router.post("/reviews", async (req, res) => {
       return
     }
     const body = parsed.data
+    const reviewerId = isAdmin(req.user!.role) ? body.reviewerId : req.user!.userId
+
     const review = await db.review.create({
       data: {
         learnerId: body.learnerId,
-        reviewerId: body.reviewerId,
+        reviewerId,
         moduleId: body.moduleId,
-        type: body.type as "HUMAN_REVIEW" | "AI_REVIEW",
+        type: body.type,
         scheduledAt: new Date(body.scheduledAt),
         notes: body.notes ?? undefined,
       },
@@ -108,6 +112,16 @@ router.patch("/reviews/:id", async (req, res) => {
       return
     }
     const body = parsed.data
+
+    const existing = await db.review.findUnique({ where: { id: req.params.id } })
+    if (!existing) {
+      res.status(404).json({ error: "Review introuvable." })
+      return
+    }
+    if (!isAdmin(req.user!.role) && existing.reviewerId !== req.user!.userId) {
+      res.status(403).json({ error: "Non autorisé." })
+      return
+    }
 
     const review = await db.review.update({
       where: { id: req.params.id },

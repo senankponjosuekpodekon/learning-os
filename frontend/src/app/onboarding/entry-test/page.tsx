@@ -1,10 +1,9 @@
 "use client"
+import { apiFetch } from "@/lib/api"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, ArrowLeft, Clock, CheckCircle2, Brain, Zap, Eye, Heart } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 const SECTIONS = [
   {
@@ -215,6 +214,7 @@ export default function EntryTestPage() {
   const [answers, setAnswers] = useState<Answer[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [scores, setScores] = useState<Record<string, number>>({})
 
   const section = SECTIONS[sectionIdx]
@@ -263,15 +263,18 @@ export default function EntryTestPage() {
 
   const submitTest = async (result: Record<string, number>) => {
     setIsSubmitting(true)
+    setSubmitError(null)
     try {
-      await fetch(`${apiUrl}/api/entry-test/submit`, {
+      const res = await apiFetch("/api/entry-test/submit", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify(result),
       })
-    } catch {
-      // silently fail — on affiche quand même les résultats
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setSubmitError(data.error || "Impossible d'enregistrer les résultats.")
+      }
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Erreur réseau")
     } finally {
       setIsSubmitting(false)
       setPhase("result")
@@ -361,6 +364,13 @@ export default function EntryTestPage() {
             <div className="text-2xl font-bold mb-1" style={{ color: placement.color }}>{placement.label}</div>
             <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>{placement.desc}</p>
           </div>
+
+          {submitError && (
+            <div className="rounded-xl px-4 py-3 text-sm mb-6"
+              style={{ background: "rgba(239,68,68,0.1)", color: "var(--error)", border: "1px solid rgba(239,68,68,0.2)" }}>
+              {submitError}
+            </div>
+          )}
 
           {/* Scores par section */}
           <div className="border rounded-2xl p-6 mb-6 space-y-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>

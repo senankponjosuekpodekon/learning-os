@@ -82,6 +82,7 @@ router.get("/leaderboard", authMiddleware, async (req, res) => {
           },
         },
       },
+      take: 500,
     })
 
     const rows = promoMembers
@@ -118,6 +119,7 @@ router.get("/reviews", authMiddleware, async (req, res) => {
         reviewer: { select: { id: true, name: true, firstName: true } },
       },
       orderBy: { scheduledAt: "asc" },
+      take: 100,
     })
 
     res.json({ reviews })
@@ -129,41 +131,58 @@ router.get("/reviews", authMiddleware, async (req, res) => {
 
 router.get("/profile", authMiddleware, async (req, res) => {
   try {
-    const user = await db.user.findUnique({
-      where: { id: req.user?.userId },
-      include: {
-        enrollments: {
-          where: { isActive: true },
-          include: {
-            track: { include: { domain: true } },
-            gpa: true,
-            seriousnessScore: true,
-            moduleProgresses: {
-              where: { status: "COMPLETED" },
-              include: { module: { include: { skills: true } } },
+    const [user, enrollment, certificates, submissions] = await Promise.all([
+      db.user.findUnique({
+        where: { id: req.user?.userId },
+        select: { id: true, name: true, firstName: true, lastName: true, email: true, currentJob: true, createdAt: true },
+      }),
+      db.enrollment.findFirst({
+        where: { userId: req.user?.userId, isActive: true },
+        include: {
+          track: {
+            include: {
+              domain: true,
+              levels: {
+                include: {
+                  modules: { where: { isPublished: true }, select: { id: true } },
+                },
+              },
             },
           },
-          take: 1,
+          gpa: true,
+          seriousnessScore: true,
+          moduleProgresses: {
+            where: { status: "COMPLETED" },
+            include: { module: { include: { skills: true } } },
+            take: 200,
+          },
         },
-        certificates: { orderBy: { issuedAt: "desc" } },
-        submissions: {
-          where: { status: "PASSED" },
-          include: { module: true },
-          orderBy: { submittedAt: "desc" },
-        },
-        promoMembers: {
-          include: { promo: { include: { track: true } } },
-          take: 1,
-        },
-      },
-    })
+      }),
+      db.certificate.findMany({
+        where: { userId: req.user?.userId },
+        orderBy: { issuedAt: "desc" },
+        take: 50,
+      }),
+      db.submission.findMany({
+        where: { userId: req.user?.userId, status: "PASSED" },
+        select: { id: true },
+        take: 1000,
+      }),
+    ])
 
     if (!user) {
       res.status(404).json({ error: "User not found" })
       return
     }
 
-    res.json({ user })
+    res.json({
+      user: {
+        ...user,
+        enrollments: enrollment ? [enrollment] : [],
+        certificates,
+        submissions,
+      },
+    })
   } catch (err) {
     logger.error("[dashboard] profile failed", { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: "Erreur serveur" })
@@ -196,6 +215,7 @@ router.get("/promo", authMiddleware, async (req, res) => {
                 },
               },
               orderBy: { joinedAt: "asc" },
+              take: 200,
             },
             forumPosts: {
               where: { parentId: null },
@@ -288,20 +308,28 @@ router.get("/module/:code", authMiddleware, async (req, res) => {
     }
 
     const enrollment = await db.enrollment.findFirst({
-      where: { userId: req.user?.userId, isActive: true },
+      where: { userId: req.user?.userId, isActive: true, trackId: moduleData.levelRef.trackId },
       include: { track: true },
     })
 
-    const progress = enrollment
-      ? await db.moduleProgress.findUnique({
-          where: {
-            enrollmentId_moduleId: {
-              enrollmentId: enrollment.id,
-              moduleId: moduleData.id,
-            },
-          },
-        })
-      : null
+    if (!enrollment) {
+      res.status(403).json({ error: "Tu n'es pas inscrit sur le parcours de ce module." })
+      return
+    }
+
+    const progress = await db.moduleProgress.findUnique({
+      where: {
+        enrollmentId_moduleId: {
+          enrollmentId: enrollment.id,
+          moduleId: moduleData.id,
+        },
+      },
+    })
+
+    if (!progress || progress.status === "LOCKED") {
+      res.status(403).json({ error: "Ce module n'est pas encore débloqué." })
+      return
+    }
 
     const submissions = await db.submission.findMany({
       where: { userId: req.user?.userId, moduleId: moduleData.id },

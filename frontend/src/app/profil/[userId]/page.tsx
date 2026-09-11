@@ -1,9 +1,8 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { CheckCircle2, Award, BookOpen, Star, Shield, ExternalLink } from "lucide-react"
 import { CopyButton } from "@/components/copy-button"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type PublicProfile = {
   id: string
@@ -36,9 +35,19 @@ type PublicProfile = {
 export async function generateMetadata({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = await params
   const res = await fetch(`${apiUrl}/api/public/profile/${userId}`, { cache: "no-store" })
-  if (!res.ok) return { title: "Profil introuvable" }
+  if (!res.ok) return { title: "Profil introuvable | Learning OS" }
   const data = (await res.json()) as { user: PublicProfile }
-  return { title: `${data.user.name ?? data.user.email ?? "Apprenant"} — Profil Learning OS` }
+  const name = data.user.name ?? data.user.email ?? "Apprenant"
+  const enrollment = data.user.enrollments[0]
+  const trackName = enrollment?.track.name ?? ""
+  const gpa = enrollment?.gpa?.currentGpa ?? 0
+  const description = trackName
+    ? `Profil vérifié de ${name} sur le parcours ${trackName} avec un GPA de ${gpa.toFixed(1)}/20 — Learning OS.`
+    : `Profil public vérifié de ${name} sur Learning OS.`
+  return {
+    title: `${name} — Profil Learning OS`,
+    description,
+  }
 }
 
 export default async function PublicProfilePage({ params }: { params: Promise<{ userId: string }> }) {

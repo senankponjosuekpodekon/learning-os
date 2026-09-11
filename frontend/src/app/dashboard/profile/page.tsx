@@ -1,11 +1,10 @@
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { Award, Download, TrendingUp, CheckCircle2, Star, Calendar, ExternalLink } from "lucide-react"
 import { CopyButton } from "@/components/copy-button"
 import GenerateCertificateButton from "./GenerateCertificateButton"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type ProfileUser = {
   id: string
@@ -22,6 +21,7 @@ type ProfileUser = {
       estimatedMonths: number
       minGpaForCert: number
       domain: { name: string }
+      levels: { modules: { id: string }[] }[]
     }
     gpa?: { currentGpa?: number } | null
     seriousnessScore?: { total?: number } | null
@@ -47,10 +47,7 @@ export default async function ProfilePage() {
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
-  const res = await fetch(`${apiUrl}/api/dashboard/profile`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const res = await apiFetchServer("/api/dashboard/profile", token)
   if (!res.ok) redirect("/auth/login")
 
   const data = (await res.json()) as { user: ProfileUser }
@@ -254,7 +251,10 @@ export default async function ProfilePage() {
                   <div
                     className="h-full rounded-full"
                     style={{
-                      width: `${enrollment.track.estimatedMonths > 0 ? Math.min((completedModules.length / 6) * 100, 100) : 0}%`,
+                      width: `${(() => {
+                        const totalModules = enrollment.track.levels.reduce((sum, lvl) => sum + lvl.modules.length, 0)
+                        return totalModules > 0 ? Math.min((completedModules.length / totalModules) * 100, 100) : 0
+                      })()}%`,
                       background: "var(--primary)",
                     }}
                   />

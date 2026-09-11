@@ -1,7 +1,13 @@
+import type { Metadata } from "next"
+import { API_URL as apiUrl } from "@/lib/api"
 import Link from "next/link"
 import { Building2, MapPin, Clock, GraduationCap } from "lucide-react"
+import { EmptyState } from "@/components/empty-state"
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+export const metadata: Metadata = {
+  title: "Offres d'alternance et de stage",
+  description: "Parcours les offres d'alternance et de stage proposées par les entreprises partenaires de Learning OS.",
+}
 
 type Offer = {
   id: string
@@ -24,11 +30,11 @@ export default async function OffersPage() {
     return (
       <main className="min-h-screen p-4 md:p-8" style={{ background: "var(--background)" }}>
         <div className="max-w-5xl mx-auto">
-          <h1 className="text-2xl font-bold mb-6">Offres d&apos;alternance / stage</h1>
-          <div className="border rounded-2xl p-12 text-center" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-            <Building2 className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>Aucune offre disponible pour le moment.</p>
-          </div>
+          <EmptyState
+            title="Aucune offre disponible"
+            description="Les entreprises partenaires n&apos;ont pas encore publié d&apos;offres."
+            icon={<Building2 className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
+          />
         </div>
       </main>
     )

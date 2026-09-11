@@ -1,3 +1,4 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
@@ -11,8 +12,7 @@ import {
   CheckCircle2,
   Lock,
 } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { EmptyState } from "@/components/empty-state"
 
 function GpaGauge({ value }: { value: number }) {
   const pct = Math.min((value / 20) * 100, 100)
@@ -357,8 +357,12 @@ export default async function DashboardPage() {
             </div>
             <div className="divide-y" style={{ borderColor: "var(--border)" }}>
               {progresses.length === 0 ? (
-                <div className="px-4 md:px-6 py-8 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
-                  Aucun module disponible pour le moment.
+                <div className="px-4 md:px-6 py-8">
+                  <EmptyState
+                    title="Aucun module disponible"
+                    description="Ton parcours n'a pas encore de modules visibles."
+                    icon={<BookOpen className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
+                  />
                 </div>
               ) : (
                 progresses.map((p: Progress, i: number) => (

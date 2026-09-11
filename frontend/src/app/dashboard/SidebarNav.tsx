@@ -1,4 +1,5 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -13,8 +14,6 @@ import {
   Trophy,
   Map,
 } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard", exact: true },

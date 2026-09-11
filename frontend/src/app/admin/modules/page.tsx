@@ -1,9 +1,8 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { Plus, CheckCircle2, Clock, Edit3 } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type Module = {
   id: string

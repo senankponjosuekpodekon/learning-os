@@ -1,10 +1,11 @@
+import type { Metadata } from "next"
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { notFound } from "next/navigation"
 import Link from "next/link"
+import Image from "next/image"
 import { ApplyButton } from "./ApplyButton"
 import { Building2, MapPin, Clock, GraduationCap, ArrowLeft } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type Offer = {
   id: string
@@ -17,6 +18,19 @@ type Offer = {
   minGpa: number | null
   minSeriousness: number | null
   company: { name: string; logoUrl: string | null }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params
+  const res = await fetch(`${apiUrl}/api/offers/${id}`, { cache: "no-store" })
+  if (!res.ok) {
+    return { title: "Offre introuvable | Learning OS" }
+  }
+  const data = (await res.json()) as { offer: Offer }
+  return {
+    title: `${data.offer.title} — ${data.offer.company.name} | Learning OS`,
+    description: data.offer.description.slice(0, 160),
+  }
 }
 
 export default async function OfferPage({ params }: { params: Promise<{ id: string }> }) {
@@ -48,8 +62,14 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
               </div>
             </div>
             {offer.company.logoUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={offer.company.logoUrl} alt="" className="w-12 h-12 rounded-lg object-cover" />
+              <Image
+                src={offer.company.logoUrl}
+                alt={offer.company.name}
+                width={48}
+                height={48}
+                className="rounded-lg object-cover"
+                unoptimized={offer.company.logoUrl.startsWith("http")}
+              />
             )}
           </div>
 

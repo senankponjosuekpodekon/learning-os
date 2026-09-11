@@ -1,9 +1,13 @@
-import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
+import type { Metadata } from "next"
+import { API_URL as apiUrl } from "@/lib/api"
 import Link from "next/link"
 import { Building2, ExternalLink } from "lucide-react"
+import { EmptyState } from "@/components/empty-state"
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+export const metadata: Metadata = {
+  title: "Entreprises partenaires",
+  description: "Découvre les entreprises qui recrutent via Learning OS et proposent des offres à nos apprenants.",
+}
 
 type Company = {
   id: string
@@ -21,14 +25,8 @@ type Company = {
 }
 
 export default async function CompaniesPage() {
-  const token = (await cookies()).get("auth-token")?.value
-  if (!token) redirect("/auth/login")
-
-  const res = await fetch(`${apiUrl}/api/companies`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
-  if (!res.ok) redirect("/auth/login")
+  const res = await fetch(`${apiUrl}/api/companies`, { cache: "no-store" })
+  if (!res.ok) throw new Error("Impossible de charger les entreprises.")
 
   const data = (await res.json()) as { companies: Company[] }
   const companies = data.companies
@@ -38,10 +36,11 @@ export default async function CompaniesPage() {
       <h1 className="text-2xl font-bold mb-6">Entreprises partenaires</h1>
 
       {companies.length === 0 ? (
-        <div className="text-center py-12 border rounded-2xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <Building2 className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <div className="font-medium">Aucune entreprise partenaire</div>
-        </div>
+        <EmptyState
+          title="Aucune entreprise partenaire"
+          description="Les entreprises partenaires apparaîtront ici."
+          icon={<Building2 className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
+        />
       ) : (
         <div className="space-y-6">
           {companies.map((company) => (

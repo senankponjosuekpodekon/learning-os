@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.sendPasswordResetEmail = sendPasswordResetEmail;
 exports.sendWelcomeEmail = sendWelcomeEmail;
 exports.sendModuleUnlockedEmail = sendModuleUnlockedEmail;
 exports.sendDeadlineReminderEmail = sendDeadlineReminderEmail;
@@ -92,6 +93,24 @@ function badge(text, color = "#6366f1") {
     return `<span style="display:inline-block;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;background:${color}22;color:${color};border:1px solid ${color}44;">${text}</span>`;
 }
 // ─── Emails métier ────────────────────────────────────────────────────────────
+async function sendPasswordResetEmail(opts) {
+    const html = layout(`
+    ${badge("Réinitialisation mot de passe", "#6366f1")}
+    <br/><br/>
+    ${h1(`Réinitialise ton mot de passe`)}
+    ${p(`Bonjour ${opts.name ?? ""}, tu as demandé à réinitialiser ton mot de passe Learning OS. Clique sur le bouton ci-dessous pour choisir un nouveau mot de passe.`)}
+    ${p(`<strong style="color:#f1f5f9;">Ce lien est valable 1 heure.</strong>`)}
+    ${btn("Réinitialiser mon mot de passe →", opts.resetUrl)}
+    ${p(`Si tu n'es pas à l'origine de cette demande, tu peux ignorer cet email.`)}
+  `);
+    return send({
+        to: opts.to,
+        subject: "Réinitialisation de ton mot de passe Learning OS",
+        html,
+        template: "password_reset",
+        userId: opts.userId,
+    });
+}
 async function sendWelcomeEmail(opts) {
     const html = layout(`
     ${h1(`Bienvenue sur Learning OS, ${opts.name} ! 🎉`)}

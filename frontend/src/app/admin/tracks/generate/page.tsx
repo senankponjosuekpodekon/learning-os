@@ -1,8 +1,7 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import GenerateTrackClient from "./_components/GenerateTrackClient"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type Domain = { id: string; name: string }
 

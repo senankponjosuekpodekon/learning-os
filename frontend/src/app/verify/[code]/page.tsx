@@ -1,9 +1,9 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { notFound } from "next/navigation"
 import { CheckCircle2, AlertTriangle, ArrowLeft, ExternalLink } from "lucide-react"
 import Link from "next/link"
 import { CopyButton } from "@/components/copy-button"
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3002"
 
 type VerifyData = {

@@ -1,19 +1,15 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { ShieldCheck } from "lucide-react"
+import { apiFetchServer } from "@/lib/api"
 import AdminSidebarNav from "./AdminSidebarNav"
 import AdminMobileNav from "./AdminMobileNav"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
-  const res = await fetch(`${apiUrl}/api/auth/me`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const res = await apiFetchServer("/api/auth/me", token)
   if (!res.ok) redirect("/auth/login")
   const data = (await res.json()) as { user?: { role?: string } }
   if (data.user?.role !== "ADMIN" && data.user?.role !== "SUPER_ADMIN") {

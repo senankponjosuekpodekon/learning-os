@@ -1,8 +1,7 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import AdminCatalogClient, { type FieldSpec, type ColumnSpec } from "../AdminCatalogClient"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 export default async function AdminDomainsPage() {
   const token = (await cookies()).get("auth-token")?.value

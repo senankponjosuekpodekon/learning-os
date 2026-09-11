@@ -1,9 +1,9 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { Trophy, Medal, Star, TrendingUp, ExternalLink } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { Trophy, TrendingUp, Medal, Award, Star, ExternalLink } from "lucide-react"
+import { EmptyState } from "@/components/empty-state"
 
 export const metadata = { title: "Classement" }
 
@@ -59,14 +59,11 @@ export default async function LeaderboardPage() {
       </div>
 
       {!promoMember ? (
-        <div className="border rounded-2xl p-12 text-center"
-          style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <Trophy className="w-10 h-10 mx-auto mb-3" style={{ color: "var(--foreground-muted)" }} />
-          <div className="font-semibold mb-1">Aucune promo trouvée</div>
-          <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-            Rejoins une promo pour voir le classement.
-          </p>
-        </div>
+        <EmptyState
+          title="Aucune promo trouvée"
+          description="Rejoins une promo pour voir le classement."
+          icon={<Trophy className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
+        />
       ) : (
         <>
           {/* Ta position */}

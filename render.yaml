@@ -47,9 +47,7 @@ services:
         sync: false
       - key: OLLAMA_MODEL
         sync: false
-      - key: UPSTASH_REDIS_REST_URL
-        sync: false
-      - key: UPSTASH_REDIS_REST_TOKEN
+      - key: REDIS_URL
         sync: false
       - key: MOULINETTE_USE_DOCKER
         value: "false"
@@ -71,5 +69,7 @@ services:
         value: "3000"
       - key: NEXT_PUBLIC_API_URL
         sync: false
+        build: true
       - key: NEXT_PUBLIC_APP_URL
         sync: false
+        build: true

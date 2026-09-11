@@ -1,9 +1,9 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { CheckCircle2, Lock, PlayCircle, Clock, ChevronRight, Star } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { Trophy, BookOpen, Lock, CheckCircle, PlayCircle, AlertCircle, CheckCircle2, Clock, Star, ChevronRight } from "lucide-react"
+import { EmptyState } from "@/components/empty-state"
 
 const statusConfig = {
   VALIDATED: { label: "Validé", color: "var(--success)", bg: "rgba(16,185,129,0.1)", icon: CheckCircle2 },
@@ -72,16 +72,18 @@ export default async function TrackPage() {
 
   if (!enrollment) {
     return (
-      <div className="p-4 md:p-8 text-center">
-        <div className="text-4xl mb-4">📚</div>
-        <h2 className="text-xl font-bold mb-2">Tu n&apos;es inscrit à aucun parcours</h2>
-        <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
-          Explore le catalogue et inscris-toi à un parcours pour commencer.
-        </p>
-        <Link href="/domains" className="inline-flex items-center gap-2 text-white px-5 py-3 rounded-xl text-sm font-medium"
-          style={{ background: "var(--primary)" }}>
-          Voir les parcours
-        </Link>
+      <div className="p-4 md:p-8">
+        <EmptyState
+          title="Tu n&apos;es inscrit à aucun parcours"
+          description="Explore le catalogue et inscris-toi à un parcours pour commencer."
+          icon={<BookOpen className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
+          action={
+            <Link href="/domains" className="inline-flex items-center gap-2 text-white px-5 py-3 rounded-xl text-sm font-medium"
+              style={{ background: "var(--primary)" }}>
+              Voir les parcours
+            </Link>
+          }
+        />
       </div>
     )
   }

@@ -1,9 +1,8 @@
 "use client"
+import { apiFetch } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
 import { Briefcase, Users, Plus, Trash2, ChevronDown, ChevronUp, Loader2 } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type Application = {
   id: string
@@ -61,7 +60,7 @@ export default function RecruiterDashboardPage() {
   const [updating, setUpdating] = useState<string | null>(null)
 
   const loadOffers = useCallback(async () => {
-    const res = await fetch(`${apiUrl}/api/recruiter/offers`, { credentials: "include" })
+    const res = await apiFetch("/api/recruiter/offers")
     if (res.ok) {
       const data = await res.json()
       setOffers(data.offers ?? [])
@@ -69,7 +68,7 @@ export default function RecruiterDashboardPage() {
   }, [])
 
   const loadApplications = useCallback(async () => {
-    const res = await fetch(`${apiUrl}/api/recruiter/applications`, { credentials: "include" })
+    const res = await apiFetch("/api/recruiter/applications")
     if (res.ok) {
       const data = await res.json()
       setApplications(data.applications ?? [])
@@ -79,8 +78,8 @@ export default function RecruiterDashboardPage() {
   useEffect(() => {
     let mounted = true
     Promise.all([
-      fetch(`${apiUrl}/api/recruiter/offers`, { credentials: "include" }).then((res) => res.json()),
-      fetch(`${apiUrl}/api/recruiter/applications`, { credentials: "include" }).then((res) => res.json()),
+      apiFetch("/api/recruiter/offers").then((res) => res.json()),
+      apiFetch("/api/recruiter/applications").then((res) => res.json()),
     ]).then(([offersData, appsData]) => {
       if (!mounted) return
       setOffers(offersData.offers ?? [])
@@ -94,10 +93,8 @@ export default function RecruiterDashboardPage() {
     e.preventDefault()
     if (!form.title || !form.description) return
     setSaving(true)
-    const res = await fetch(`${apiUrl}/api/recruiter/offers`, {
+    const res = await apiFetch("/api/recruiter/offers", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify({
         ...form,
         durationMonths: form.durationMonths ? Number(form.durationMonths) : null,
@@ -120,7 +117,7 @@ export default function RecruiterDashboardPage() {
     setExpanded(id)
     const offer = offers.find((o) => o.id === id)
     if (!offer?.applications) {
-      const res = await fetch(`${apiUrl}/api/recruiter/offers/${id}`, { credentials: "include" })
+      const res = await apiFetch(`/api/recruiter/offers/${id}`)
       if (res.ok) {
         const data = await res.json()
         setOffers((prev) => prev.map((o) => (o.id === id ? { ...o, applications: data.offer.applications } : o)))
@@ -130,16 +127,14 @@ export default function RecruiterDashboardPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Supprimer cette offre ?")) return
-    const res = await fetch(`${apiUrl}/api/recruiter/offers/${id}`, { method: "DELETE", credentials: "include" })
+    const res = await apiFetch(`/api/recruiter/offers/${id}`, { method: "DELETE" })
     if (res.ok) await loadOffers()
   }
 
   const updateApplication = async (applicationId: string, status: string, recruiterNotes: string) => {
     setUpdating(applicationId)
-    const res = await fetch(`${apiUrl}/api/recruiter/applications/${applicationId}`, {
+    const res = await apiFetch(`/api/recruiter/applications/${applicationId}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify({ status, recruiterNotes }),
     })
     if (res.ok) {

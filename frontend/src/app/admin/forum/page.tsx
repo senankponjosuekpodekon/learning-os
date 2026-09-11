@@ -1,9 +1,8 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
 import { Flag, Pin, Trash2, MessageSquare } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type Post = {
   id: string

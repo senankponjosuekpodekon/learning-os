@@ -1,8 +1,7 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect, notFound } from "next/navigation"
 import PromoAdminClient from "./PromoAdminClient"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type User = { id: string; name: string | null; firstName: string | null; lastName: string | null; email: string }
 type Track = { id: string; name: string; domain: { name: string } }

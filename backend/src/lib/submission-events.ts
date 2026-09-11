@@ -8,7 +8,17 @@ export type SubmissionLiveEvent =
   | { type: "SCRIPT_START"; name: string }
   | { type: "SCRIPT_RESULT"; name: string; passed: boolean; feedback: string; weight?: number; durationMs?: number }
   | { type: "AI_REVIEW"; message: string }
-  | { type: "COMPLETE"; passed: boolean; score: number }
+  | {
+      type: "COMPLETE"
+      passed: boolean
+      score: number
+      gpa: number
+      deadlineMissed: boolean
+      message: string
+      details?: unknown
+      scriptResults?: unknown
+      aiReview?: string | null
+    }
   | { type: "ERROR"; message: string }
 
 const emitter = new EventEmitter()

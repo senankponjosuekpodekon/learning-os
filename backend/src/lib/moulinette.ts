@@ -4,10 +4,32 @@ import { join } from "node:path"
 import { spawn } from "node:child_process"
 import { performance } from "node:perf_hooks"
 import AdmZip from "adm-zip"
+import { fetchWithRetry } from "./fetch-retry"
 
 const DEFAULT_TIMEOUT_MS = 30_000
 const DEFAULT_WEIGHT = 6
 const MAX_OUTPUT_LENGTH = 2_500
+const MAX_COMMAND_LENGTH = 500
+
+const DANGEROUS_PATTERNS = [
+  /\n/,
+  /;|&|\||`|\$\(|\$\{|\$\[|<|>|~|\\/,
+  /\bsudo\b|\bsu\s+-|\brm\s+-[a-zA-Z]*\s+\/(?:\s|$)|\bmkfs\b|\bdd\b/i,
+  /\bcurl\b|\bwget\b|\bnc\b|\bnetcat\b|\bnmap\b|\bssh\b/i,
+  /\bbash\s+-i\b|\bsh\s+-i\b/,
+]
+
+function validateMoulinetteCommand(command: string): { ok: true } | { ok: false; reason: string } {
+  const trimmed = command.trim()
+  if (!trimmed) return { ok: false, reason: "Commande vide." }
+  if (trimmed.length > MAX_COMMAND_LENGTH) return { ok: false, reason: "Commande trop longue." }
+  for (const pattern of DANGEROUS_PATTERNS) {
+    if (pattern.test(trimmed)) {
+      return { ok: false, reason: `Caractères / mots interdits détectés dans la commande.` }
+    }
+  }
+  return { ok: true }
+}
 
 export type SandboxEvent =
   | { type: "SCRIPT_START"; script: string }
@@ -104,10 +126,14 @@ async function downloadGithubProject(githubUrl: string, workspaceRoot: string): 
 }
 
 async function downloadArchive(archiveUrl: string, workspaceRoot: string): Promise<string> {
-  const res = await fetch(archiveUrl, {
-    headers: { "User-Agent": "learning-os-moulinette" },
-    signal: AbortSignal.timeout(20_000),
-  })
+  const res = await fetchWithRetry(
+    archiveUrl,
+    {
+      headers: { "User-Agent": "learning-os-moulinette" },
+      signal: AbortSignal.timeout(20_000),
+    },
+    { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
+  )
   if (!res.ok) {
     throw new Error(`Téléchargement impossible (${res.status})`)
   }
@@ -134,15 +160,29 @@ async function downloadArchive(archiveUrl: string, workspaceRoot: string): Promi
 
 async function fetchDefaultBranch(owner: string, repo: string): Promise<string | null> {
   try {
-    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
-      headers: { "User-Agent": "learning-os-moulinette" },
-      signal: AbortSignal.timeout(5_000),
-    })
+    const res = await fetchWithRetry(
+      `https://api.github.com/repos/${owner}/${repo}`,
+      {
+        headers: { "User-Agent": "learning-os-moulinette" },
+        signal: AbortSignal.timeout(5_000),
+      },
+      { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
+    )
     if (!res.ok) return null
     const data = (await res.json()) as { default_branch?: string }
     return typeof data.default_branch === "string" ? data.default_branch : null
   } catch {
     return null
+  }
+}
+
+function buildSandboxEnv(): NodeJS.ProcessEnv {
+  return {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    USER: process.env.USER,
+    NODE_ENV: process.env.NODE_ENV,
+    LANG: process.env.LANG,
   }
 }
 
@@ -152,12 +192,25 @@ async function runScriptInSandbox(projectDir: string, script: SandboxScript): Pr
   const timeoutMs = script.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const start = performance.now()
 
+  const validation = validateMoulinetteCommand(script.command)
+  if (!validation.ok) {
+    return {
+      name: script.name,
+      command: script.command,
+      passed: false,
+      output: validation.reason,
+      exitCode: null,
+      weight,
+      durationMs: 0,
+    }
+  }
+
   const useDocker = shouldUseDocker()
   const dockerImage = script.image ?? process.env.MOULINETTE_SANDBOX_IMAGE ?? "node:20-alpine"
 
   const args = useDocker ? buildDockerArgs({ cwd, image: dockerImage, command: script.command }) : ["-lc", script.command]
   const command = useDocker ? "docker" : "bash"
-  const env = useDocker ? process.env : { ...process.env, ...script.env }
+  const env = useDocker ? buildSandboxEnv() : { ...buildSandboxEnv(), ...script.env }
 
   let stdout = ""
   let stderr = ""
@@ -193,7 +246,7 @@ async function runScriptInSandboxWithoutDocker(projectDir: string, script: Sandb
   const start = performance.now()
   const result = await runProcess("bash", ["-lc", script.command], {
     cwd: projectDir,
-    env: { ...process.env, ...script.env },
+    env: { ...buildSandboxEnv(), ...script.env },
     timeoutMs,
   })
 

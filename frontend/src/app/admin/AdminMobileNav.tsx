@@ -3,7 +3,7 @@
 import { useState, useEffect, useLayoutEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu, X, LayoutDashboard, BookOpen, Users, FolderOpen, BarChart2, Settings, ShieldCheck, Sparkles, ArrowLeft, Globe, Route, TrendingUp, Building, MessageSquare } from "lucide-react"
+import { Menu, X, LayoutDashboard, BookOpen, Users, FolderOpen, ShieldCheck, Sparkles, ArrowLeft, Globe, Route, TrendingUp, Building, MessageSquare, FileCheck } from "lucide-react"
 
 const navItems = [
   { href: "/admin", icon: LayoutDashboard, label: "Vue d'ensemble" },
@@ -17,8 +17,7 @@ const navItems = [
   { href: "/admin/promos", icon: FolderOpen, label: "Promos" },
   { href: "/admin/companies", icon: Building, label: "Entreprises" },
   { href: "/admin/forum", icon: MessageSquare, label: "Forum" },
-  { href: "/admin/stats", icon: BarChart2, label: "Statistiques" },
-  { href: "/admin/settings", icon: Settings, label: "Paramètres" },
+  { href: "/admin/reviews", icon: FileCheck, label: "Reviews admin" },
 ]
 
 export default function AdminMobileNav() {

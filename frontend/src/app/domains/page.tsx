@@ -1,7 +1,12 @@
+import type { Metadata } from "next"
+import { API_URL as apiUrl } from "@/lib/api"
 import Link from "next/link"
 import { ArrowRight, Clock, TrendingUp, Users, ChevronRight } from "lucide-react"
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+export const metadata: Metadata = {
+  title: "Domaines et parcours",
+  description: "Découvre les domaines professionnels couverts par Learning OS : développement, data, cybersécurité, cloud et bien plus.",
+}
 
 const sectorIcon: Record<string, string> = {
   DIGITAL: "💻",

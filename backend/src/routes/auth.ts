@@ -2,10 +2,11 @@ import { Router } from "express"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
 import { db } from "../lib/db"
-import { signToken } from "../lib/jwt"
+import { signToken, signResetToken, verifyResetToken } from "../lib/jwt"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { hitRateLimit } from "../lib/rate-limit"
+import { sendPasswordResetEmail } from "../lib/email"
 
 function clientIp(req: { headers: Record<string, string | string[] | undefined> }): string {
   const fwd = req.headers["x-forwarded-for"]
@@ -184,6 +185,117 @@ router.get("/me", authMiddleware, async (req, res) => {
     res.json({ user })
   } catch (err) {
     logger.error("[auth] /me failed", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur" })
+  }
+})
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email(),
+})
+
+router.post("/forgot-password", async (req, res) => {
+  try {
+    const limiter = await hitRateLimit({ identifier: `forgot-password:${clientIp(req)}`, limit: 5, windowMs: 60 * 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop de tentatives. Réessaie dans ${limiter.retryAfter}s.` })
+      return
+    }
+
+    const parsed = forgotPasswordSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: "Email invalide." })
+      return
+    }
+
+    const { email } = parsed.data
+    const user = await db.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, name: true },
+    })
+
+    if (!user) {
+      // On renvoie quand même un succès pour ne pas divulguer l'existence du compte.
+      res.json({ success: true })
+      return
+    }
+
+    const resetToken = signResetToken({ userId: user.id, email: user.email })
+    const appUrl = process.env.APP_URL ?? "http://localhost:3000"
+    const resetUrl = `${appUrl}/auth/reset-password?token=${encodeURIComponent(resetToken)}`
+
+    const result = await sendPasswordResetEmail({
+      to: user.email,
+      name: user.name,
+      resetUrl,
+      userId: user.id,
+    })
+
+    if (!result.success) {
+      res.status(503).json({ error: "Impossible d'envoyer l'email. Réessaie plus tard." })
+      return
+    }
+
+    res.json({ success: true })
+  } catch (err) {
+    logger.error("[auth] forgot-password failed", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur" })
+  }
+})
+
+const resetPasswordSchema = z.object({
+  token: z.string().min(1),
+  password: z.string().min(8),
+})
+
+router.post("/reset-password", async (req, res) => {
+  try {
+    const limiter = await hitRateLimit({ identifier: `reset-password:${clientIp(req)}`, limit: 5, windowMs: 60 * 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop de tentatives. Réessaie dans ${limiter.retryAfter}s.` })
+      return
+    }
+
+    const parsed = resetPasswordSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: "Données invalides. Le mot de passe doit faire au moins 8 caractères." })
+      return
+    }
+
+    let payload: { userId: string; email: string; type: string }
+    try {
+      payload = verifyResetToken(parsed.data.token) as { userId: string; email: string; type: string }
+      if (payload.type !== "password-reset") throw new Error("Invalid token type")
+    } catch {
+      res.status(400).json({ error: "Lien de réinitialisation invalide ou expiré." })
+      return
+    }
+
+    const user = await db.user.findUnique({
+      where: { id: payload.userId },
+      include: { accounts: { where: { provider: "credentials" } } },
+    })
+
+    if (!user || user.email !== payload.email) {
+      res.status(400).json({ error: "Lien de réinitialisation invalide." })
+      return
+    }
+
+    const account = user.accounts[0]
+    if (!account) {
+      res.status(400).json({ error: "Ce compte ne peut pas réinitialiser son mot de passe." })
+      return
+    }
+
+    const hashedPassword = await bcrypt.hash(parsed.data.password, 12)
+    await db.account.update({
+      where: { id: account.id },
+      data: { access_token: hashedPassword },
+    })
+
+    logger.info("[auth] password reset success", { userId: user.id })
+    res.json({ success: true })
+  } catch (err) {
+    logger.error("[auth] reset-password failed", { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: "Erreur serveur" })
   }
 })

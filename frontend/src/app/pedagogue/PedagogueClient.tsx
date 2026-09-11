@@ -1,4 +1,5 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
@@ -15,8 +16,8 @@ import {
   Send,
   User,
 } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { EmptyState } from "@/components/empty-state"
+import { ErrorAlert } from "@/components/error-alert"
 
 export type Person = {
   id: string
@@ -207,18 +208,14 @@ export default function PedagogueClient({ tickets, pendingReviews, strugglingLea
           </div>
         </div>
 
-        {error && (
-          <div className="text-sm px-4 py-3 rounded-xl mb-4" style={{ background: "rgba(239,68,68,0.08)", color: "var(--error)" }}>
-            {error}
-          </div>
-        )}
+        {error && <ErrorAlert message={error} className="mb-4" />}
 
         {filtered.length === 0 ? (
-          <div className="text-center py-12 border rounded-2xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-            <CheckCircle2 className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <div className="font-medium mb-1">Aucun ticket</div>
-            <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>Rien à traiter pour ce filtre.</div>
-          </div>
+          <EmptyState
+            title="Aucun ticket"
+            description="Rien à traiter pour ce filtre."
+            icon={<CheckCircle2 className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
+          />
         ) : (
           <div className="space-y-4">
             {filtered.map((t) => {

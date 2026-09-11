@@ -1,10 +1,9 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
 import Link from "next/link"
 import { Building2, Plus, Trash2, Briefcase } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 export default function AdminCompaniesPage() {
   const [companies, setCompanies] = useState<Array<{ id: string; name: string; isPartner: boolean; website: string | null }>>([])

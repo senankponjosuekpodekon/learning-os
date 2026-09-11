@@ -1,5 +1,12 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { CheckCircle2, Zap, Shield, Award, ChevronRight } from "lucide-react"
+import { CheckoutButton } from "@/components/checkout-button"
+
+export const metadata: Metadata = {
+  title: "Tarifs",
+  description: "Abonnement simple et transparent à Learning OS : accès illimité aux parcours, correction automatique, communauté et certificat.",
+}
 
 const features = [
   "Accès à tous les modules publiés",
@@ -14,12 +21,14 @@ const features = [
 const plans = [
   {
     label: "Mensuel",
+    plan: "MONTHLY" as const,
     price: "49",
     period: "/ mois",
     description: "Idéal pour tester la plateforme",
   },
   {
     label: "Annuel",
+    plan: "ANNUAL" as const,
     price: "399",
     period: "/ an",
     description: "Économisez 189 € vs mensuel",
@@ -65,13 +74,13 @@ export default function PricingPage() {
                 <span className="text-4xl font-bold">{plan.price}</span>
                 <span className="text-sm mb-1" style={{ color: "var(--foreground-muted)" }}>{plan.period}</span>
               </div>
-              <Link
-                href="/auth/register"
-                className="block text-center text-white px-6 py-3 rounded-xl font-semibold text-sm transition-opacity hover:opacity-90"
+              <CheckoutButton
+                plan={plan.plan}
+                className="block w-full text-center text-white px-6 py-3 rounded-xl font-semibold text-sm transition-opacity hover:opacity-90 disabled:opacity-50"
                 style={{ background: "var(--primary)" }}
               >
                 Commencer
-              </Link>
+              </CheckoutButton>
             </div>
           ))}
         </div>

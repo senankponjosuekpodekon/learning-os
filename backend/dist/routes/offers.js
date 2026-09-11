@@ -20,7 +20,7 @@ router.get("/", async (req, res) => {
         res.status(500).json({ error: "Erreur serveur." });
     }
 });
-router.get("/:id", async (req, res) => {
+router.get("/:id", auth_1.optionalAuthMiddleware, async (req, res) => {
     try {
         const offer = await db_1.db.jobOffer.findUnique({
             where: { id: req.params.id, status: "OPEN" },

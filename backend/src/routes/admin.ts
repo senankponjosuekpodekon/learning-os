@@ -53,6 +53,7 @@ router.get("/companies", async (req, res) => {
     const companies = await db.company.findMany({
       include: { _count: { select: { jobOffers: true } } },
       orderBy: { name: "asc" },
+      take: 200,
     })
     res.json({ companies })
   } catch (err) {
@@ -135,6 +136,7 @@ router.get("/companies/:id/offers", async (req, res) => {
       db.jobOffer.findMany({
         where: { companyId: req.params.id },
         orderBy: { createdAt: "desc" },
+        take: 200,
       }),
     ])
     res.json({ company, offers })
@@ -190,6 +192,7 @@ router.get("/domains", async (req, res) => {
     const domains = await db.domain.findMany({
       include: { _count: { select: { tracks: true, marketSkills: true } } },
       orderBy: { name: "asc" },
+      take: 200,
     })
     res.json({ domains })
   } catch (err) {
@@ -321,6 +324,7 @@ router.get("/market-skills", async (req, res) => {
     const marketSkills = await db.marketSkill.findMany({
       include: { domain: { select: { id: true, name: true } } },
       orderBy: { updatedAt: "desc" },
+      take: 500,
     })
     res.json({ marketSkills })
   } catch (err) {
@@ -403,6 +407,7 @@ router.get("/modules", async (req, res) => {
         _count: { select: { exercises: true, submissions: true } },
       },
       orderBy: [{ levelRef: { track: { domain: { name: "asc" } } } }, { order: "asc" }],
+      take: 200,
     })
     res.json({ modules })
   } catch (err) {
@@ -447,6 +452,7 @@ router.get("/levels", async (req, res) => {
     const levels = await db.level.findMany({
       include: { track: { include: { domain: true } } },
       orderBy: [{ track: { domain: { name: "asc" } } }, { order: "asc" }],
+      take: 200,
     })
     res.json({ levels })
   } catch (err) {
@@ -595,6 +601,7 @@ router.get("/promos", async (req, res) => {
         _count: { select: { members: true, forumPosts: true } },
       },
       orderBy: { startDate: "desc" },
+      take: 200,
     })
     res.json({ promos })
   } catch (err) {

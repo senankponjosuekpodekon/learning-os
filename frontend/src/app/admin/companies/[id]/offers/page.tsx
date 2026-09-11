@@ -1,10 +1,9 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
 import { useParams } from "next/navigation"
 import { Plus, Trash2, Users } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 const inputClass = "w-full px-3 py-2.5 rounded-xl text-sm outline-none border"
 const inputStyle = { background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }

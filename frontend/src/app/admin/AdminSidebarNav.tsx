@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, BookOpen, Users, FolderOpen, BarChart2, Settings, Sparkles, ArrowLeft, ClipboardList, LifeBuoy, Globe, Route, TrendingUp, Building, MessageSquare } from "lucide-react"
+import { LayoutDashboard, BookOpen, Users, FolderOpen, Sparkles, ArrowLeft, ClipboardList, LifeBuoy, Globe, Route, TrendingUp, Building, MessageSquare, FileCheck } from "lucide-react"
 
 const navItems = [
   { href: "/admin", icon: LayoutDashboard, label: "Vue d'ensemble", exact: true },
@@ -16,10 +16,9 @@ const navItems = [
   { href: "/admin/promos", icon: FolderOpen, label: "Promos", exact: false },
   { href: "/admin/companies", icon: Building, label: "Entreprises", exact: false },
   { href: "/admin/forum", icon: MessageSquare, label: "Forum", exact: false },
+  { href: "/admin/reviews", icon: FileCheck, label: "Reviews admin", exact: false },
   { href: "/reviewer", icon: ClipboardList, label: "Reviews", exact: false },
   { href: "/pedagogue", icon: LifeBuoy, label: "Support & Pédagogie", exact: false },
-  { href: "/admin/stats", icon: BarChart2, label: "Statistiques", exact: false },
-  { href: "/admin/settings", icon: Settings, label: "Paramètres", exact: false },
 ]
 
 export default function AdminSidebarNav() {

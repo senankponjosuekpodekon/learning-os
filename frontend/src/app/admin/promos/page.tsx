@@ -1,9 +1,8 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { Plus, Users, Calendar, CheckCircle2, Clock, PlayCircle } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 const statusConfig = {
   UPCOMING: { label: "À venir", color: "var(--foreground-muted)", bg: "var(--surface-2)", icon: Clock },

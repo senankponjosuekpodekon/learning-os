@@ -20,6 +20,10 @@ export const metadata: Metadata = {
   description:
     "Reconvertis-toi vers un métier d'avenir grâce à des parcours rigoureux, validés par l'industrie, avec correction automatique et certification vérifiable.",
   keywords: ["formation", "reconversion", "e-learning", "certification", "compétences"],
+  icons: {
+    icon: "/favicon.svg",
+    shortcut: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({

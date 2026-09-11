@@ -2,14 +2,35 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { apiFetch } from "@/lib/api"
+import { Loader2 } from "lucide-react"
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("")
   const [status, setStatus] = useState("")
+  const [error, setError] = useState("")
+  const [loading, setLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setStatus("Cette fonctionnalité arrive bientôt. Contacte le support si besoin.")
+    setStatus("")
+    setError("")
+    setLoading(true)
+
+    const res = await apiFetch("/api/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    })
+
+    setLoading(false)
+
+    if (res.ok) {
+      setStatus("Si ce compte existe, un email de réinitialisation vient d'être envoyé.")
+      setEmail("")
+    } else {
+      const data = await res.json().catch(() => ({}))
+      setError(data.error || "Une erreur est survenue. Réessaie plus tard.")
+    }
   }
 
   return (
@@ -39,17 +60,24 @@ export default function ForgotPasswordPage() {
           </div>
 
           {status && (
-            <div className="rounded-xl px-4 py-3 text-sm" style={{ background: "rgba(99,102,241,0.1)", color: "var(--primary)" }}>
+            <div className="rounded-xl px-4 py-3 text-sm" style={{ background: "rgba(16,185,129,0.1)", color: "var(--success)", border: "1px solid rgba(16,185,129,0.2)" }}>
               {status}
+            </div>
+          )}
+
+          {error && (
+            <div className="rounded-xl px-4 py-3 text-sm" style={{ background: "rgba(239,68,68,0.1)", color: "var(--error)", border: "1px solid rgba(239,68,68,0.2)" }}>
+              {error}
             </div>
           )}
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl font-semibold text-sm text-white transition-opacity hover:opacity-90"
+            disabled={loading}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{ background: "var(--primary)" }}
           >
-            Envoyer le lien
+            {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Envoi...</> : "Envoyer le lien"}
           </button>
         </form>
 

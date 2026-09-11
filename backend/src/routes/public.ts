@@ -7,9 +7,16 @@ const router = Router()
 router.get("/profile/:userId", async (req, res) => {
   try {
     const user = await db.user.findUnique({
-      where: { id: req.params.userId },
-      include: {
-        certificates: true,
+      where: { id: req.params.userId, isActive: true },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        name: true,
+        currentJob: true,
+        city: true,
+        role: true,
+        certificates: { orderBy: { issuedAt: "desc" }, take: 100 },
         enrollments: {
           where: { isActive: true },
           include: {
@@ -19,6 +26,7 @@ router.get("/profile/:userId", async (req, res) => {
             moduleProgresses: {
               where: { status: "COMPLETED" },
               include: { module: { include: { skills: true } } },
+              take: 200,
             },
           },
         },

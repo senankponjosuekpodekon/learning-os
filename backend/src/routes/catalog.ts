@@ -8,6 +8,7 @@ router.get("/domains", async (_req, res) => {
   try {
     const domains = await db.domain.findMany({
       where: { isActive: true },
+      take: 100,
       include: {
         tracks: {
           where: { isPublished: true },
@@ -35,6 +36,7 @@ router.get("/tracks", async (_req, res) => {
     const tracks = await db.track.findMany({
       where: { isPublished: true },
       select: { slug: true, updatedAt: true },
+      take: 200,
     })
     res.json({ tracks })
   } catch (err) {

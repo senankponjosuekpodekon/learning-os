@@ -1,8 +1,7 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect, notFound } from "next/navigation"
 import ModuleForm from "./ModuleForm"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type Level = { id: string; name: string; order: number; track: { name: string; domain: { name: string } } }
 type Module = {

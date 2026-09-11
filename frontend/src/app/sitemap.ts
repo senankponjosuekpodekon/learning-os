@@ -1,14 +1,17 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import type { MetadataRoute } from "next"
 import { unstable_noStore } from "next/cache"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 const staticRoutes = [
   "",
   "/about",
   "/domains",
+  "/pricing",
   "/onboarding",
   "/onboarding/entry-test",
+  "/legal",
+  "/privacy",
+  "/contact",
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

@@ -1,9 +1,9 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { ArrowRight, Clock, Flame, Target, Users, BookOpen, Calendar, Shield } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { CheckoutButton } from "@/components/checkout-button"
 
 const valueProps = [
   {
@@ -104,13 +104,14 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
               évaluations automatiques.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link
-                href="/auth/register"
+              <CheckoutButton
+                plan="MONTHLY"
+                trackId={track.id}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white"
                 style={{ background: "var(--primary)" }}
               >
                 Rejoindre la promo <ArrowRight className="w-4 h-4" />
-              </Link>
+              </CheckoutButton>
               <Link
                 href="/onboarding/entry-test"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold"
@@ -252,10 +253,10 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
             </li>
           </ul>
           <div className="mt-6 flex gap-3">
-            <Link href="/pricing" className="text-sm font-medium px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--primary)" }}>
+            <Link href="/pricing" prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--primary)" }}>
               Voir les offres
             </Link>
-            <Link href="/auth/register" className="text-sm font-medium px-4 py-2.5 rounded-xl" style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}>
+            <Link href="/auth/register" prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl" style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}>
               Créer un compte
             </Link>
           </div>

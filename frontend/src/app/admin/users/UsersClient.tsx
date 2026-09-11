@@ -1,10 +1,9 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { Shield, UserCheck, UserX, ChevronDown, Building2 } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 const ROLES = ["LEARNER", "REVIEWER", "ADMIN", "SUPER_ADMIN", "RECRUITER"] as const
 type Role = typeof ROLES[number]

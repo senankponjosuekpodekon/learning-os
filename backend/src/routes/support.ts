@@ -14,11 +14,13 @@ router.get("/", authMiddleware, async (req, res) => {
         where: { userId: req.user?.userId },
         include: { responder: { select: { id: true, name: true, firstName: true } } },
         orderBy: { createdAt: "desc" },
+        take: 100,
       }),
       db.module.findMany({
         where: { isPublished: true },
         select: { id: true, title: true, code: true },
         orderBy: { order: "asc" },
+        take: 200,
       }),
     ])
 

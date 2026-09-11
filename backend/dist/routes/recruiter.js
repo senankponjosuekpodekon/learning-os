@@ -5,25 +5,30 @@ const zod_1 = require("zod");
 const db_1 = require("../lib/db");
 const auth_1 = require("../middleware/auth");
 const logger_1 = require("../lib/logger");
+const roles_1 = require("../lib/roles");
 const router = (0, express_1.Router)();
 const allowedOfferStatuses = ["OPEN", "CLOSED", "PAUSED"];
 const allowedApplicationStatuses = ["PENDING", "REVIEWING", "ACCEPTED", "REJECTED", "WITHDRAWN"];
-async function getCompanyId(userId) {
+async function getRecruiterContext(userId) {
     const user = await db_1.db.user.findUnique({ where: { id: userId }, select: { role: true, companyId: true } });
-    if (!user || user.role !== "RECRUITER" || !user.companyId)
+    if (!user)
         return null;
-    return user.companyId;
+    if ((0, roles_1.isAdmin)(user.role))
+        return { companyId: user.companyId ?? null, isAdmin: true };
+    if (user.role !== "RECRUITER" || !user.companyId)
+        return null;
+    return { companyId: user.companyId, isAdmin: false };
 }
 router.use(auth_1.authMiddleware);
 router.get("/offers", async (req, res) => {
     try {
-        const companyId = await getCompanyId(req.user.userId);
-        if (!companyId) {
+        const ctx = await getRecruiterContext(req.user.userId);
+        if (!ctx) {
             res.status(403).json({ error: "Non autorisé." });
             return;
         }
         const offers = await db_1.db.jobOffer.findMany({
-            where: { companyId },
+            where: ctx.isAdmin ? {} : { companyId: ctx.companyId },
             include: { _count: { select: { applications: true } } },
             orderBy: { createdAt: "desc" },
         });
@@ -43,20 +48,27 @@ const offerCreateSchema = zod_1.z.object({
     durationMonths: zod_1.z.number().optional().nullable(),
     minGpa: zod_1.z.number().optional().nullable(),
     minSeriousness: zod_1.z.number().optional().nullable(),
+    companyId: zod_1.z.string().optional().nullable(),
 });
 router.post("/offers", async (req, res) => {
     try {
-        const companyId = await getCompanyId(req.user.userId);
-        if (!companyId) {
+        const ctx = await getRecruiterContext(req.user.userId);
+        if (!ctx) {
             res.status(403).json({ error: "Non autorisé." });
             return;
         }
+        const { companyId: userCompanyId, isAdmin } = ctx;
         const parsed = offerCreateSchema.safeParse(req.body);
         if (!parsed.success) {
             res.status(400).json({ error: "Titre et description requis." });
             return;
         }
         const body = parsed.data;
+        const companyId = isAdmin ? (body.companyId ?? userCompanyId) : userCompanyId;
+        if (!companyId) {
+            res.status(400).json({ error: "companyId requis." });
+            return;
+        }
         const offer = await db_1.db.jobOffer.create({
             data: {
                 companyId,
@@ -80,13 +92,13 @@ router.post("/offers", async (req, res) => {
 });
 router.get("/offers/:id", async (req, res) => {
     try {
-        const companyId = await getCompanyId(req.user.userId);
-        if (!companyId) {
+        const ctx = await getRecruiterContext(req.user.userId);
+        if (!ctx) {
             res.status(403).json({ error: "Non autorisé." });
             return;
         }
         const offer = await db_1.db.jobOffer.findFirst({
-            where: { id: req.params.id, companyId },
+            where: { id: req.params.id, ...(ctx.isAdmin ? {} : { companyId: ctx.companyId }) },
             include: {
                 applications: {
                     orderBy: { appliedAt: "desc" },
@@ -133,8 +145,8 @@ const offerUpdateSchema = zod_1.z.object({
 });
 router.patch("/offers/:id", async (req, res) => {
     try {
-        const companyId = await getCompanyId(req.user.userId);
-        if (!companyId) {
+        const ctx = await getRecruiterContext(req.user.userId);
+        if (!ctx) {
             res.status(403).json({ error: "Non autorisé." });
             return;
         }
@@ -148,7 +160,7 @@ router.patch("/offers/:id", async (req, res) => {
             res.status(400).json({ error: "Statut invalide." });
             return;
         }
-        const existing = await db_1.db.jobOffer.findFirst({ where: { id: req.params.id, companyId } });
+        const existing = await db_1.db.jobOffer.findFirst({ where: { id: req.params.id, ...(ctx.isAdmin ? {} : { companyId: ctx.companyId }) } });
         if (!existing) {
             res.status(404).json({ error: "Offre introuvable." });
             return;
@@ -176,12 +188,12 @@ router.patch("/offers/:id", async (req, res) => {
 });
 router.delete("/offers/:id", async (req, res) => {
     try {
-        const companyId = await getCompanyId(req.user.userId);
-        if (!companyId) {
+        const ctx = await getRecruiterContext(req.user.userId);
+        if (!ctx) {
             res.status(403).json({ error: "Non autorisé." });
             return;
         }
-        const existing = await db_1.db.jobOffer.findFirst({ where: { id: req.params.id, companyId } });
+        const existing = await db_1.db.jobOffer.findFirst({ where: { id: req.params.id, ...(ctx.isAdmin ? {} : { companyId: ctx.companyId }) } });
         if (!existing) {
             res.status(404).json({ error: "Offre introuvable." });
             return;
@@ -196,13 +208,13 @@ router.delete("/offers/:id", async (req, res) => {
 });
 router.get("/applications", async (req, res) => {
     try {
-        const companyId = await getCompanyId(req.user.userId);
-        if (!companyId) {
+        const ctx = await getRecruiterContext(req.user.userId);
+        if (!ctx) {
             res.status(403).json({ error: "Non autorisé." });
             return;
         }
         const applications = await db_1.db.jobApplication.findMany({
-            where: { jobOffer: { companyId } },
+            where: ctx.isAdmin ? {} : { jobOffer: { companyId: ctx.companyId } },
             include: {
                 user: {
                     select: {
@@ -236,8 +248,8 @@ const applicationPatchSchema = zod_1.z.object({
 });
 router.patch("/applications/:id", async (req, res) => {
     try {
-        const companyId = await getCompanyId(req.user.userId);
-        if (!companyId) {
+        const ctx = await getRecruiterContext(req.user.userId);
+        if (!ctx) {
             res.status(403).json({ error: "Non autorisé." });
             return;
         }
@@ -247,7 +259,7 @@ router.patch("/applications/:id", async (req, res) => {
             return;
         }
         const existing = await db_1.db.jobApplication.findFirst({
-            where: { id: req.params.id, jobOffer: { companyId } },
+            where: { id: req.params.id, ...(ctx.isAdmin ? {} : { jobOffer: { companyId: ctx.companyId } }) },
         });
         if (!existing) {
             res.status(404).json({ error: "Candidature introuvable." });

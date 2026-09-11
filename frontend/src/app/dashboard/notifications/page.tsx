@@ -1,9 +1,10 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
-import { Bell, Clock, CheckCircle2, Unlock, Trophy, AlertTriangle, Loader2 } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { Bell, Clock, CheckCircle2, Unlock, Trophy, AlertTriangle } from "lucide-react"
+import { EmptyState } from "@/components/empty-state"
+import { LoadingSpinner } from "@/components/loading-spinner"
 
 type NotifType = "deadline" | "unlocked" | "passed" | "failed" | "alert" | "trophy"
 
@@ -105,20 +106,13 @@ export default function NotificationsPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin" style={{ color: "var(--primary)" }} />
-        </div>
+        <LoadingSpinner />
       ) : notifs.length === 0 ? (
-        <div
-          className="border rounded-2xl p-12 text-center"
-          style={{ background: "var(--surface)", borderColor: "var(--border)" }}
-        >
-          <Bell className="w-10 h-10 mx-auto mb-3 opacity-20" />
-          <div className="font-medium mb-1">Aucune notification</div>
-          <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-            Les alertes deadline, modules débloqués et résultats apparaissent ici.
-          </div>
-        </div>
+        <EmptyState
+          title="Aucune notification"
+          description="Les alertes deadline, modules débloqués et résultats apparaissent ici."
+          icon={<Bell className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
+        />
       ) : (
         <div className="space-y-3">
           {notifs.map((notif) => {

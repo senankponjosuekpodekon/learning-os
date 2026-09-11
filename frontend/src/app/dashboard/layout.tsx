@@ -1,10 +1,9 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
+import { apiFetchServer } from "@/lib/api"
 import SidebarNav from "./SidebarNav"
 import MobileSidebarToggle from "./MobileSidebarToggle"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 export default async function DashboardLayout({
   children,
@@ -14,10 +13,7 @@ export default async function DashboardLayout({
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
-  const res = await fetch(`${apiUrl}/api/auth/me`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const res = await apiFetchServer("/api/auth/me", token)
   if (!res.ok) redirect("/auth/login")
 
   const data = (await res.json()) as { user: { name?: string | null; email?: string | null } }

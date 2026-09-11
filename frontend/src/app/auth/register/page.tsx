@@ -1,11 +1,10 @@
 "use client"
+import { apiFetch } from "@/lib/api"
 
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Eye, EyeOff, ArrowRight, Check } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 const trackTypes = [
   { id: "FULL_RECONVERSION", icon: "🔄", title: "Reconversion complète", desc: "Je change de domaine", duration: "9–12 mois" },
@@ -61,10 +60,8 @@ export default function RegisterPage() {
     setIsLoading(true)
     setError("")
     try {
-      const res = await fetch(`${apiUrl}/api/auth/register`, {
+      const res = await apiFetch("/api/auth/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify(form),
       })
       const data = await res.json()
@@ -74,10 +71,8 @@ export default function RegisterPage() {
         return
       }
 
-      const loginRes = await fetch(`${apiUrl}/api/auth/login`, {
+      const loginRes = await apiFetch("/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ email: form.email, password: form.password }),
       })
 

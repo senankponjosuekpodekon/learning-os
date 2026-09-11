@@ -1,11 +1,12 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
 import { useParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, CheckCircle, Clock, Send } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { EmptyState } from "@/components/empty-state"
+import { LoadingSpinner } from "@/components/loading-spinner"
 
 type Review = {
   id: string
@@ -63,8 +64,8 @@ export default function ReviewDetailPage() {
     setSubmitting(false)
   }
 
-  if (loading) return <div className="p-8 text-center">Chargement...</div>
-  if (!review) return <div className="p-8 text-center">Review introuvable.</div>
+  if (loading) return <LoadingSpinner />
+  if (!review) return <EmptyState title="Review introuvable" description="La review demandée n'existe pas ou a été supprimée." />
 
   const isCompleted = review.status === "COMPLETED"
 

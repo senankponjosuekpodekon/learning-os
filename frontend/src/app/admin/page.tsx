@@ -1,9 +1,9 @@
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { Users, BookOpen, FolderOpen, TrendingUp, AlertTriangle, Clock } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { Users, BookOpen, FolderOpen, TrendingUp, AlertTriangle, Clock, Inbox } from "lucide-react"
+import { EmptyState } from "@/components/empty-state"
 
 type AdminStats = {
   totalUsers: number
@@ -27,10 +27,7 @@ export default async function AdminPage() {
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
-  const res = await fetch(`${apiUrl}/api/admin`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const res = await apiFetchServer("/api/admin", token)
   if (res.status === 403) redirect("/dashboard")
   if (!res.ok) redirect("/auth/login")
 
@@ -112,8 +109,12 @@ export default async function AdminPage() {
         </div>
         <div className="divide-y" style={{ borderColor: "var(--border)" }}>
           {recentSubmissions.length === 0 ? (
-            <div className="px-4 md:px-6 py-8 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
-              Aucune soumission pour le moment.
+            <div className="px-4 md:px-6 py-6">
+              <EmptyState
+                title="Aucune soumission"
+                description="Les dernières soumissions des apprenants apparaîtront ici."
+                icon={<Inbox className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
+              />
             </div>
           ) : (
             recentSubmissions.map((sub) => (

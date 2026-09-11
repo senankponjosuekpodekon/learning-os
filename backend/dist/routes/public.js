@@ -7,9 +7,16 @@ const router = (0, express_1.Router)();
 router.get("/profile/:userId", async (req, res) => {
     try {
         const user = await db_1.db.user.findUnique({
-            where: { id: req.params.userId },
-            include: {
-                certificates: true,
+            where: { id: req.params.userId, isActive: true },
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                name: true,
+                currentJob: true,
+                city: true,
+                role: true,
+                certificates: { orderBy: { issuedAt: "desc" } },
                 enrollments: {
                     where: { isActive: true },
                     include: {

@@ -1,10 +1,10 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { CheckCircle2, Clock, LifeBuoy, Loader2, MessageSquare, Plus, Send } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { LifeBuoy, Plus, X, Send, Loader2, CheckCircle2, Clock, ChevronDown, MessageSquare } from "lucide-react"
+import { EmptyState } from "@/components/empty-state"
 
 type ModuleRef = { id: string; title: string; code: string }
 

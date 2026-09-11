@@ -1,9 +1,9 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useState } from "react"
 import { Send, Trophy, Users, Calendar, MessageSquare, ChevronDown, ChevronUp } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { EmptyState } from "@/components/empty-state"
 
 type ForumUser = { id: string; name: string | null; firstName: string | null }
 type Reply = { id: string; content: string; createdAt: string; user: ForumUser }
@@ -239,11 +239,11 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
           </div>
 
           {posts.length === 0 ? (
-            <div className="text-center py-12" style={{ color: "var(--foreground-muted)" }}>
-              <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-30" />
-              <div className="font-medium mb-1">Aucun post pour le moment</div>
-              <div className="text-sm">Sois le premier à briser la glace 👋</div>
-            </div>
+            <EmptyState
+              title="Aucun post pour le moment"
+              description="Sois le premier à briser la glace."
+              icon={<MessageSquare className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
+            />
           ) : (
             posts.map((post) => (
               <PostCard key={post.id} post={post} promoId={promo.id} />

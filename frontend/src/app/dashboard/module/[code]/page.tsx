@@ -1,8 +1,7 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import ModuleClient from "./ModuleClient"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 export default async function ModulePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params

@@ -1,10 +1,9 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Plus, Trash2, Save, Eye, EyeOff, Link as LinkIcon, CheckCircle2 } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type Exercise = { id?: string; title: string; description: string; order: number; difficulty: number; isDefi?: boolean }
 type Skill = { id?: string; name: string }

@@ -1,10 +1,9 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 export function ApplyButton({ offerId, hasApplied, isLoggedIn }: { offerId: string; hasApplied: boolean; isLoggedIn: boolean }) {
   const router = useRouter()

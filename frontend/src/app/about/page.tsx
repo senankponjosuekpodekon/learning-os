@@ -116,6 +116,7 @@ export default function AboutPage() {
               <div className="flex flex-wrap gap-3">
                 <Link
                   href="/auth/register"
+                  prefetch
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white"
                   style={{ background: "var(--primary)" }}
                 >
@@ -123,6 +124,7 @@ export default function AboutPage() {
                 </Link>
                 <Link
                   href="/pricing"
+                  prefetch
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold"
                   style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}
                 >
@@ -225,10 +227,10 @@ export default function AboutPage() {
               Nous ouvrons régulièrement des sessions. Passe le test d&apos;entrée, choisis ton mode (classique ou IA génératif) et commence à builder ton portfolio.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/onboarding/entry-test" className="text-sm font-medium px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--primary)" }}>
+              <Link href="/onboarding/entry-test" prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--primary)" }}>
                 Passer le test d&apos;entrée
               </Link>
-              <Link href="/domains" className="text-sm font-medium px-4 py-2.5 rounded-xl" style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}>
+              <Link href="/domains" prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl" style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}>
                 Voir les domaines
               </Link>
             </div>

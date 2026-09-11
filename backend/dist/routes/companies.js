@@ -2,10 +2,9 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const db_1 = require("../lib/db");
-const auth_1 = require("../middleware/auth");
 const logger_1 = require("../lib/logger");
 const router = (0, express_1.Router)();
-router.get("/", auth_1.authMiddleware, async (req, res) => {
+router.get("/", async (req, res) => {
     try {
         const companies = await db_1.db.company.findMany({
             where: { isPartner: true },
@@ -24,7 +23,7 @@ router.get("/", auth_1.authMiddleware, async (req, res) => {
         res.status(500).json({ error: "Erreur serveur." });
     }
 });
-router.get("/:id/offers", auth_1.authMiddleware, async (req, res) => {
+router.get("/:id/offers", async (req, res) => {
     try {
         const offers = await db_1.db.jobOffer.findMany({
             where: { companyId: req.params.id, status: "OPEN" },

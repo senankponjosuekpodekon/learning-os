@@ -1,4 +1,5 @@
 import puppeteer from "puppeteer-core"
+import type { Browser, Page } from "puppeteer-core"
 import QRCode from "qrcode"
 import { db } from "./db"
 import { sendCertificateEmail } from "./email"
@@ -190,6 +191,36 @@ export function buildCertificateHtml(data: CertificateData) {
 </html>`
 }
 
+let browserPromise: Promise<Browser> | null = null
+
+async function getBrowser(): Promise<Browser> {
+  if (browserPromise) return browserPromise
+  browserPromise = puppeteer.launch({
+    executablePath: CHROME_PATH,
+    args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+    headless: true,
+  })
+  return browserPromise
+}
+
+async function withPage<T>(fn: (page: Page) => Promise<T>): Promise<T> {
+  const browser = await getBrowser()
+  const page = await browser.newPage()
+  try {
+    return await fn(page)
+  } finally {
+    await page.close()
+  }
+}
+
+export async function closeCertificateBrowser() {
+  if (browserPromise) {
+    const browser = await browserPromise.catch(() => null)
+    browserPromise = null
+    if (browser) await browser.close()
+  }
+}
+
 export async function generateCertificatePdf(data: CertificateData): Promise<Buffer> {
   const qrDataUrl = await QRCode.toDataURL(data.verificationUrl, {
     margin: 1,
@@ -198,24 +229,16 @@ export async function generateCertificatePdf(data: CertificateData): Promise<Buf
 
   const html = buildCertificateHtml({ ...data, qrDataUrl })
 
-  const browser = await puppeteer.launch({
-    executablePath: CHROME_PATH,
-    args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
-    headless: true,
-  })
-
-  try {
-    const page = await browser.newPage()
+  const pdfBuffer = await withPage(async (page) => {
     await page.setContent(html, { waitUntil: "load" })
-    const pdfBuffer = await page.pdf({
+    return await page.pdf({
       width: "1123px",
       height: "794px",
       printBackground: true,
     })
-    return Buffer.from(pdfBuffer)
-  } finally {
-    await browser.close()
-  }
+  })
+
+  return Buffer.from(pdfBuffer)
 }
 
 export async function issueCertificate({

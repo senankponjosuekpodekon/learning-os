@@ -1,9 +1,8 @@
+import { API_URL as apiUrl } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { Search } from "lucide-react"
 import UsersClient, { type Company, type User } from "./UsersClient"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 export const metadata = { title: "Utilisateurs — Admin" }
 

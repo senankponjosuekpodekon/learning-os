@@ -1,10 +1,9 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Save, UserPlus, Trash2, Search } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 type User = { id: string; name: string | null; firstName: string | null; lastName: string | null; email: string }
 type Member = { id: string; joinedAt: string; user: User & { enrollments: Array<{ gpa: { currentGpa: number } | null }> } }

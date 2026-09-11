@@ -1,4 +1,5 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
@@ -15,8 +16,6 @@ import {
   User,
   XCircle,
 } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
 export type Person = {
   id: string

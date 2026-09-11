@@ -35,3 +35,18 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction):
     res.status(401).json({ error: "Invalid token" })
   }
 }
+
+export function optionalAuthMiddleware(req: Request, res: Response, next: NextFunction): void {
+  const header = req.headers.authorization
+  const token = header?.startsWith("Bearer ") ? header.slice(7) : readCookieToken(req)
+
+  if (token) {
+    try {
+      req.user = verifyToken(token)
+    } catch {
+      // Token invalide : on continue sans user
+    }
+  }
+
+  next()
+}

@@ -80,16 +80,18 @@ router.post("/create", auth_1.authMiddleware, async (req, res) => {
             return;
         }
         const enrollment = await db_1.db.enrollment.findFirst({
-            where: { userId: req.user?.userId, isActive: true },
+            where: { userId: req.user?.userId, isActive: true, trackId: moduleData.levelRef.trackId },
             include: { track: true, gpa: true, seriousnessScore: true },
         });
-        const progress = enrollment
-            ? await db_1.db.moduleProgress.findUnique({
-                where: { enrollmentId_moduleId: { enrollmentId: enrollment.id, moduleId } },
-            })
-            : null;
-        if (progress?.status === "LOCKED") {
-            res.status(403).json({ error: "Module verrouillé." });
+        if (!enrollment) {
+            res.status(403).json({ error: "Tu n'es pas inscrit sur le parcours de ce module." });
+            return;
+        }
+        const progress = await db_1.db.moduleProgress.findUnique({
+            where: { enrollmentId_moduleId: { enrollmentId: enrollment.id, moduleId } },
+        });
+        if (!progress || progress.status === "LOCKED") {
+            res.status(403).json({ error: "Module verrouillé ou non débloqué." });
             return;
         }
         // ── Créer la soumission ────────────────────────────────────────────────────

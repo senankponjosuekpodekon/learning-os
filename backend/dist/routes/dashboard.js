@@ -125,7 +125,7 @@ router.get("/profile", auth_1.authMiddleware, async (req, res) => {
                 enrollments: {
                     where: { isActive: true },
                     include: {
-                        track: { include: { domain: true } },
+                        track: { include: { domain: true, levels: { include: { modules: { select: { id: true } } } } } },
                         gpa: true,
                         seriousnessScore: true,
                         moduleProgresses: {
@@ -270,19 +270,25 @@ router.get("/module/:code", auth_1.authMiddleware, async (req, res) => {
             return;
         }
         const enrollment = await db_1.db.enrollment.findFirst({
-            where: { userId: req.user?.userId, isActive: true },
+            where: { userId: req.user?.userId, isActive: true, trackId: moduleData.levelRef.trackId },
             include: { track: true },
         });
-        const progress = enrollment
-            ? await db_1.db.moduleProgress.findUnique({
-                where: {
-                    enrollmentId_moduleId: {
-                        enrollmentId: enrollment.id,
-                        moduleId: moduleData.id,
-                    },
+        if (!enrollment) {
+            res.status(403).json({ error: "Tu n'es pas inscrit sur le parcours de ce module." });
+            return;
+        }
+        const progress = await db_1.db.moduleProgress.findUnique({
+            where: {
+                enrollmentId_moduleId: {
+                    enrollmentId: enrollment.id,
+                    moduleId: moduleData.id,
                 },
-            })
-            : null;
+            },
+        });
+        if (!progress || progress.status === "LOCKED") {
+            res.status(403).json({ error: "Ce module n'est pas encore débloqué." });
+            return;
+        }
         const submissions = await db_1.db.submission.findMany({
             where: { userId: req.user?.userId, moduleId: moduleData.id },
             orderBy: { submittedAt: "desc" },

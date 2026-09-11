@@ -1,7 +1,7 @@
 import { Router } from "express"
 import { z } from "zod"
 import { db } from "../lib/db"
-import { authMiddleware } from "../middleware/auth"
+import { authMiddleware, optionalAuthMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
 
 const router = Router()
@@ -12,6 +12,7 @@ router.get("/", async (req, res) => {
       where: { status: "OPEN" },
       include: { company: true },
       orderBy: { createdAt: "desc" },
+      take: 200,
     })
     res.json({ offers })
   } catch (err) {
@@ -20,7 +21,7 @@ router.get("/", async (req, res) => {
   }
 })
 
-router.get("/:id", async (req, res) => {
+router.get("/:id", optionalAuthMiddleware, async (req, res) => {
   try {
     const offer = await db.jobOffer.findUnique({
       where: { id: req.params.id, status: "OPEN" },

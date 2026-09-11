@@ -1,6 +1,7 @@
 "use client"
+import { API_URL as apiUrl } from "@/lib/api"
 
-import { useState } from "react"
+import { useState, useRef } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -15,8 +16,8 @@ import {
   Send,
   Star,
 } from "lucide-react"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { EmptyState } from "@/components/empty-state"
+import { ErrorAlert } from "@/components/error-alert"
 
 type Exercise = {
   id: string
@@ -75,6 +76,21 @@ const levelLabel: Record<string, string> = {
   ADVANCED: "Avancé",
 }
 
+function isSubmissionResult(value: unknown): value is SubmissionResult {
+  if (!value || typeof value !== "object") return false
+  const v = value as Record<string, unknown>
+  return (
+    typeof v.score === "number" &&
+    typeof v.passed === "boolean" &&
+    typeof v.deadlineMissed === "boolean" &&
+    typeof v.gpa === "number" &&
+    typeof v.message === "string" &&
+    Array.isArray(v.details) &&
+    Array.isArray(v.scriptResults) &&
+    (v.aiReview === null || typeof v.aiReview === "string")
+  )
+}
+
 const statusConfig: Record<string, { label: string; color: string; bg: string }> = {
   LOCKED: { label: "Bloqué", color: "var(--foreground-muted)", bg: "var(--surface-2)" },
   AVAILABLE: { label: "Disponible", color: "var(--info)", bg: "rgba(59,130,246,0.1)" },
@@ -94,7 +110,6 @@ type ScriptResult = {
   durationMs: number
 }
 type SubmissionResult = {
-  success: boolean
   score: number
   passed: boolean
   details: CheckResult[]
@@ -121,12 +136,13 @@ const LIVE_TONE_STYLES: Record<LiveFeedItem["tone"], { bg: string; color: string
 
 export default function ModuleClient({ module, progress, submissions }: Props) {
   const router = useRouter()
-  const [content, setContent] = useState("")
   const [githubUrl, setGithubUrl] = useState("")
+  const [content, setContent] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState("")
   const [result, setResult] = useState<SubmissionResult | null>(null)
   const [liveFeed, setLiveFeed] = useState<LiveFeedItem[]>([])
+  const esRef = useRef<EventSource | null>(null)
 
   const status = progress?.status ?? "LOCKED"
   const cfg = statusConfig[status] ?? statusConfig.LOCKED
@@ -137,8 +153,8 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!content.trim() && !githubUrl.trim()) {
-      setError("Ajoute un texte ou un lien GitHub.")
+    if (!githubUrl.trim()) {
+      setError("Ajoute un lien GitHub.")
       return
     }
     setIsSubmitting(true)
@@ -151,8 +167,11 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
-    const es = new EventSource(`${apiUrl}/api/submissions/live?requestId=${clientRequestId}`)
-    es.onmessage = (msg) => {
+    let completed = false
+    let reconnectAttempts = 0
+    const maxReconnects = 3
+
+    const handleMessage = (msg: MessageEvent) => {
       try {
         const event = JSON.parse(msg.data) as {
           type: string
@@ -161,6 +180,11 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
           passed?: boolean
           feedback?: string
           score?: number
+          gpa?: number
+          deadlineMissed?: boolean
+          details?: unknown
+          scriptResults?: unknown
+          aiReview?: string | null
         }
         switch (event.type) {
           case "CONNECTED":
@@ -185,40 +209,71 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
             pushFeed("Analyse IA du dépôt…", "warning")
             break
           case "COMPLETE":
+            completed = true
             pushFeed(`Terminé — ${event.score}/20`, event.passed ? "success" : "error")
-            es.close()
+            if (isSubmissionResult(event)) {
+              setResult(event)
+            } else {
+              setError("Résultat de correction incomplet.")
+            }
+            setIsSubmitting(false)
+            router.refresh()
+            esRef.current?.close()
             break
           case "ERROR":
+            completed = true
             pushFeed(event.message ?? "Erreur de correction", "error")
-            es.close()
+            setError(event.message ?? "Erreur de correction.")
+            setIsSubmitting(false)
+            esRef.current?.close()
             break
         }
       } catch {
         // ignore malformed events
       }
     }
-    es.onerror = () => es.close()
+
+    const connect = () => {
+      const es = new EventSource(`${apiUrl}/api/submissions/live?requestId=${clientRequestId}`, { withCredentials: true })
+      esRef.current = es
+      es.onmessage = handleMessage
+      es.onerror = () => {
+        es.close()
+        if (completed) return
+        if (reconnectAttempts >= maxReconnects) {
+          setError("Connexion au correcteur perdue. Rafraîchis la page.")
+          setIsSubmitting(false)
+          return
+        }
+        reconnectAttempts += 1
+        pushFeed(`Reconnexion… (tentative ${reconnectAttempts}/${maxReconnects})`, "warning")
+        setTimeout(connect, 1000 * reconnectAttempts)
+      }
+    }
+
+    connect()
 
     try {
       const res = await fetch(`${apiUrl}/api/submissions/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ moduleId: module.id, content, githubUrl, clientRequestId }),
+        body: JSON.stringify({ moduleId: module.id, githubUrl, content: content || null, clientRequestId }),
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
         throw new Error(data?.error ?? "Erreur lors de la soumission.")
       }
-      const data = (await res.json()) as SubmissionResult
-      setResult(data)
-      setContent("")
+      const data = (await res.json()) as { success: boolean; requestId: string; status: string; message?: string }
+      if (!data.success) {
+        throw new Error(data.message ?? "Erreur lors de la soumission.")
+      }
+      pushFeed(data.message ?? "Soumission acceptée. Correction en cours…", "info")
       setGithubUrl("")
-      router.refresh()
+    setContent("")
     } catch (err) {
-      es.close()
+      if (esRef.current) esRef.current.close()
       setError(err instanceof Error ? err.message : "Erreur inconnue.")
-    } finally {
       setIsSubmitting(false)
     }
   }
@@ -328,11 +383,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
               Soumettre mon travail
             </div>
 
-            {error && (
-              <div className="text-xs px-3 py-2 rounded-lg mb-3" style={{ background: "rgba(239,68,68,0.08)", color: "var(--error)" }}>
-                {error}
-              </div>
-            )}
+            {error && <ErrorAlert message={error} className="text-xs mb-3" />}
 
             <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Lien GitHub / dépôt</label>
             <input
@@ -461,9 +512,11 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
               Mes soumissions
             </div>
             {submissions.length === 0 ? (
-              <div className="px-5 py-8 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
-                Aucune soumission pour ce module.
-              </div>
+              <EmptyState
+                title="Aucune soumission"
+                description="Tu n'as pas encore soumis de travail pour ce module."
+                icon={<BookOpen className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
+              />
             ) : (
               <div className="divide-y" style={{ borderColor: "var(--border)" }}>
                 {submissions.map((s) => (

@@ -11,6 +11,7 @@ const jwt_1 = require("../lib/jwt");
 const auth_1 = require("../middleware/auth");
 const logger_1 = require("../lib/logger");
 const rate_limit_1 = require("../lib/rate-limit");
+const email_1 = require("../lib/email");
 function clientIp(req) {
     const fwd = req.headers["x-forwarded-for"];
     if (typeof fwd === "string")
@@ -166,6 +167,103 @@ router.get("/me", auth_1.authMiddleware, async (req, res) => {
     }
     catch (err) {
         logger_1.logger.error("[auth] /me failed", { error: err instanceof Error ? err.message : String(err) });
+        res.status(500).json({ error: "Erreur serveur" });
+    }
+});
+const forgotPasswordSchema = zod_1.z.object({
+    email: zod_1.z.string().email(),
+});
+router.post("/forgot-password", async (req, res) => {
+    try {
+        const limiter = await (0, rate_limit_1.hitRateLimit)({ identifier: `forgot-password:${clientIp(req)}`, limit: 5, windowMs: 60 * 60_000 });
+        if (!limiter.ok) {
+            res.status(429).json({ error: `Trop de tentatives. Réessaie dans ${limiter.retryAfter}s.` });
+            return;
+        }
+        const parsed = forgotPasswordSchema.safeParse(req.body);
+        if (!parsed.success) {
+            res.status(400).json({ error: "Email invalide." });
+            return;
+        }
+        const { email } = parsed.data;
+        const user = await db_1.db.user.findUnique({
+            where: { email },
+            select: { id: true, email: true, name: true },
+        });
+        if (!user) {
+            // On renvoie quand même un succès pour ne pas divulguer l'existence du compte.
+            res.json({ success: true });
+            return;
+        }
+        const resetToken = (0, jwt_1.signResetToken)({ userId: user.id, email: user.email });
+        const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+        const resetUrl = `${appUrl}/auth/reset-password?token=${encodeURIComponent(resetToken)}`;
+        const result = await (0, email_1.sendPasswordResetEmail)({
+            to: user.email,
+            name: user.name,
+            resetUrl,
+            userId: user.id,
+        });
+        if (!result.success) {
+            res.status(503).json({ error: "Impossible d'envoyer l'email. Réessaie plus tard." });
+            return;
+        }
+        res.json({ success: true });
+    }
+    catch (err) {
+        logger_1.logger.error("[auth] forgot-password failed", { error: err instanceof Error ? err.message : String(err) });
+        res.status(500).json({ error: "Erreur serveur" });
+    }
+});
+const resetPasswordSchema = zod_1.z.object({
+    token: zod_1.z.string().min(1),
+    password: zod_1.z.string().min(8),
+});
+router.post("/reset-password", async (req, res) => {
+    try {
+        const limiter = await (0, rate_limit_1.hitRateLimit)({ identifier: `reset-password:${clientIp(req)}`, limit: 5, windowMs: 60 * 60_000 });
+        if (!limiter.ok) {
+            res.status(429).json({ error: `Trop de tentatives. Réessaie dans ${limiter.retryAfter}s.` });
+            return;
+        }
+        const parsed = resetPasswordSchema.safeParse(req.body);
+        if (!parsed.success) {
+            res.status(400).json({ error: "Données invalides. Le mot de passe doit faire au moins 8 caractères." });
+            return;
+        }
+        let payload;
+        try {
+            payload = (0, jwt_1.verifyResetToken)(parsed.data.token);
+            if (payload.type !== "password-reset")
+                throw new Error("Invalid token type");
+        }
+        catch {
+            res.status(400).json({ error: "Lien de réinitialisation invalide ou expiré." });
+            return;
+        }
+        const user = await db_1.db.user.findUnique({
+            where: { id: payload.userId },
+            include: { accounts: { where: { provider: "credentials" } } },
+        });
+        if (!user || user.email !== payload.email) {
+            res.status(400).json({ error: "Lien de réinitialisation invalide." });
+            return;
+        }
+        const account = user.accounts[0];
+        if (!account) {
+            res.status(400).json({ error: "Ce compte ne peut pas réinitialiser son mot de passe." });
+            return;
+        }
+        const hashedPassword = await bcryptjs_1.default.hash(parsed.data.password, 12);
+        await db_1.db.account.update({
+            where: { id: account.id },
+            data: { access_token: hashedPassword },
+        });
+        logger_1.logger.info("[auth] password reset success", { userId: user.id });
+        res.json({ success: true });
+    }
+    catch (err) {
+        logger_1.logger.error("[auth] reset-password failed", { error: err instanceof Error ? err.message : String(err) });
         res.status(500).json({ error: "Erreur serveur" });
     }
 });
