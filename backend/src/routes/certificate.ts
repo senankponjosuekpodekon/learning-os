@@ -1,9 +1,59 @@
 import { Router } from "express"
 import { db } from "../lib/db"
-import { generateCertificatePdf } from "../lib/certificate"
+import { authMiddleware } from "../middleware/auth"
+import { generateCertificatePdf, issueCertificate } from "../lib/certificate"
 import { logger } from "../lib/logger"
+import { hitRateLimit } from "../lib/rate-limit"
 
 const router = Router()
+
+router.get("/generate", authMiddleware, async (req, res) => {
+  try {
+    const limiter = await hitRateLimit({ identifier: `certificate:${req.user!.userId}`, limit: 3, windowMs: 10 * 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop de demandes. Réessaie dans ${limiter.retryAfter}s.` })
+      return
+    }
+
+    const enrollment = await db.enrollment.findFirst({
+      where: { userId: req.user!.userId, isActive: true },
+      include: {
+        track: { include: { domain: true } },
+        gpa: true,
+        seriousnessScore: true,
+        moduleProgresses: { where: { status: "COMPLETED" } },
+      },
+    })
+
+    if (!enrollment) {
+      res.status(404).json({ error: "Aucun parcours actif." })
+      return
+    }
+
+    const gpa = enrollment.gpa?.currentGpa ?? 0
+    if (gpa < enrollment.track.minGpaForCert) {
+      res.status(403).json({ error: `GPA insuffisant. Minimum requis : ${enrollment.track.minGpaForCert}` })
+      return
+    }
+
+    const completedModules = enrollment.moduleProgresses.length
+    const seriousness = enrollment.seriousnessScore?.total ?? 100
+
+    const certificate = await issueCertificate({
+      userId: req.user!.userId,
+      trackId: enrollment.trackId,
+      enrollmentId: enrollment.id,
+      finalGpa: gpa,
+      seriousnessScore: seriousness,
+      completedModules,
+    })
+
+    res.redirect(303, certificate.certificateUrl)
+  } catch (err) {
+    logger.error("[CERTIFICATE_ERROR]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur lors de la génération." })
+  }
+})
 
 router.get("/verify/:code", async (req, res) => {
   try {

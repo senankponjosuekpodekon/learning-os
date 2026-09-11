@@ -2,9 +2,53 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const db_1 = require("../lib/db");
+const auth_1 = require("../middleware/auth");
 const certificate_1 = require("../lib/certificate");
 const logger_1 = require("../lib/logger");
+const rate_limit_1 = require("../lib/rate-limit");
 const router = (0, express_1.Router)();
+router.get("/generate", auth_1.authMiddleware, async (req, res) => {
+    try {
+        const limiter = await (0, rate_limit_1.hitRateLimit)({ identifier: `certificate:${req.user.userId}`, limit: 3, windowMs: 10 * 60_000 });
+        if (!limiter.ok) {
+            res.status(429).json({ error: `Trop de demandes. Réessaie dans ${limiter.retryAfter}s.` });
+            return;
+        }
+        const enrollment = await db_1.db.enrollment.findFirst({
+            where: { userId: req.user.userId, isActive: true },
+            include: {
+                track: { include: { domain: true } },
+                gpa: true,
+                seriousnessScore: true,
+                moduleProgresses: { where: { status: "COMPLETED" } },
+            },
+        });
+        if (!enrollment) {
+            res.status(404).json({ error: "Aucun parcours actif." });
+            return;
+        }
+        const gpa = enrollment.gpa?.currentGpa ?? 0;
+        if (gpa < enrollment.track.minGpaForCert) {
+            res.status(403).json({ error: `GPA insuffisant. Minimum requis : ${enrollment.track.minGpaForCert}` });
+            return;
+        }
+        const completedModules = enrollment.moduleProgresses.length;
+        const seriousness = enrollment.seriousnessScore?.total ?? 100;
+        const certificate = await (0, certificate_1.issueCertificate)({
+            userId: req.user.userId,
+            trackId: enrollment.trackId,
+            enrollmentId: enrollment.id,
+            finalGpa: gpa,
+            seriousnessScore: seriousness,
+            completedModules,
+        });
+        res.redirect(303, certificate.certificateUrl);
+    }
+    catch (err) {
+        logger_1.logger.error("[CERTIFICATE_ERROR]", { error: err instanceof Error ? err.message : String(err) });
+        res.status(500).json({ error: "Erreur lors de la génération." });
+    }
+});
 router.get("/verify/:code", async (req, res) => {
     try {
         const certificate = await db_1.db.certificate.findUnique({

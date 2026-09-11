@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import Link from "next/link"
 import { Award, Download, TrendingUp, CheckCircle2, Star, Calendar, ExternalLink } from "lucide-react"
 import { CopyButton } from "@/components/copy-button"
+import GenerateCertificateButton from "./GenerateCertificateButton"
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
@@ -338,13 +339,7 @@ export default async function ProfilePage() {
                 Ton GPA de {gpa.toFixed(1)} dépasse le seuil requis de {enrollment.track.minGpaForCert}.
               </p>
               <div className="flex flex-col md:flex-row gap-3 justify-center">
-                <Link
-                  href="/dashboard/support"
-                  className="inline-flex items-center gap-2 text-white text-sm font-medium px-5 py-2.5 rounded-xl"
-                  style={{ background: "var(--success)" }}
-                >
-                  <Download className="w-4 h-4" /> Générer mon certificat
-                </Link>
+                <GenerateCertificateButton />
                 <Link
                   href="/verify/"
                   className="inline-flex items-center gap-2 text-sm font-medium px-5 py-2.5 rounded-xl border"

@@ -9,6 +9,7 @@ const logger_1 = require("../lib/logger");
 const submission_events_1 = require("../lib/submission-events");
 const email_1 = require("../lib/email");
 const certificate_1 = require("../lib/certificate");
+const rate_limit_1 = require("../lib/rate-limit");
 const moulinette_1 = require("../lib/moulinette");
 const router = (0, express_1.Router)();
 const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434";
@@ -48,6 +49,11 @@ router.get("/live", (req, res) => {
 router.post("/create", auth_1.authMiddleware, async (req, res) => {
     let liveChannel = null;
     try {
+        const limiter = await (0, rate_limit_1.hitRateLimit)({ identifier: `submission:${req.user.userId}`, limit: 3, windowMs: 10 * 60_000 });
+        if (!limiter.ok) {
+            res.status(429).json({ error: `Trop de soumissions. Réessaie dans ${limiter.retryAfter}s.` });
+            return;
+        }
         const parsed = createSchema.safeParse(req.body);
         if (!parsed.success) {
             res.status(400).json({ error: "Données invalides." });

@@ -5,6 +5,13 @@ import { db } from "../lib/db"
 import { signToken } from "../lib/jwt"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
+import { hitRateLimit } from "../lib/rate-limit"
+
+function clientIp(req: { headers: Record<string, string | string[] | undefined> }): string {
+  const fwd = req.headers["x-forwarded-for"]
+  if (typeof fwd === "string") return fwd.split(",")[0]?.trim() ?? "unknown"
+  return "unknown"
+}
 
 const router = Router()
 
@@ -27,6 +34,12 @@ const registerSchema = z.object({
 
 router.post("/login", async (req, res) => {
   try {
+    const limiter = await hitRateLimit({ identifier: `login:${clientIp(req)}`, limit: 10, windowMs: 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop de tentatives. Réessaie dans ${limiter.retryAfter}s.` })
+      return
+    }
+
     const parsed = loginSchema.safeParse(req.body)
     if (!parsed.success) {
       res.status(400).json({ error: "Email ou mot de passe invalide" })
@@ -88,6 +101,12 @@ router.post("/login", async (req, res) => {
 
 router.post("/register", async (req, res) => {
   try {
+    const limiter = await hitRateLimit({ identifier: `register:${clientIp(req)}`, limit: 5, windowMs: 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop de tentatives. Réessaie dans ${limiter.retryAfter}s.` })
+      return
+    }
+
     const parsed = registerSchema.safeParse(req.body)
     if (!parsed.success) {
       res.status(400).json({ error: "Champs requis manquants ou invalides." })

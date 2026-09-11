@@ -5,6 +5,7 @@ const zod_1 = require("zod");
 const db_1 = require("../lib/db");
 const auth_1 = require("../middleware/auth");
 const logger_1 = require("../lib/logger");
+const rate_limit_1 = require("../lib/rate-limit");
 const router = (0, express_1.Router)();
 router.get("/", auth_1.authMiddleware, async (req, res) => {
     try {
@@ -37,6 +38,11 @@ const createSchema = zod_1.z.object({
 });
 router.post("/", auth_1.authMiddleware, async (req, res) => {
     try {
+        const limiter = await (0, rate_limit_1.hitRateLimit)({ identifier: `support:${req.user.userId}`, limit: 5, windowMs: 60 * 60_000 });
+        if (!limiter.ok) {
+            res.status(429).json({ error: `Trop de tickets. Réessaie dans ${limiter.retryAfter}s.` });
+            return;
+        }
         const parsed = createSchema.safeParse(req.body);
         if (!parsed.success) {
             res.status(400).json({ error: "Champs requis manquants." });

@@ -3,6 +3,7 @@ import { z } from "zod"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
+import { hitRateLimit } from "../lib/rate-limit"
 
 const router = Router()
 
@@ -39,6 +40,12 @@ const createSchema = z.object({
 
 router.post("/", authMiddleware, async (req, res) => {
   try {
+    const limiter = await hitRateLimit({ identifier: `support:${req.user!.userId}`, limit: 5, windowMs: 60 * 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop de tickets. Réessaie dans ${limiter.retryAfter}s.` })
+      return
+    }
+
     const parsed = createSchema.safeParse(req.body)
     if (!parsed.success) {
       res.status(400).json({ error: "Champs requis manquants." })

@@ -7,6 +7,7 @@ import { logger } from "../lib/logger"
 import { emitSubmissionEvent, subscribeToSubmission } from "../lib/submission-events"
 import { sendModuleUnlockedEmail, sendSubmissionResultEmail } from "../lib/email"
 import { issueCertificate } from "../lib/certificate"
+import { hitRateLimit } from "../lib/rate-limit"
 import {
   executeSandboxScripts,
   type SandboxEvent,
@@ -68,6 +69,12 @@ router.get("/live", (req, res) => {
 router.post("/create", authMiddleware, async (req, res) => {
   let liveChannel: string | null = null
   try {
+    const limiter = await hitRateLimit({ identifier: `submission:${req.user!.userId}`, limit: 3, windowMs: 10 * 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop de soumissions. Réessaie dans ${limiter.retryAfter}s.` })
+      return
+    }
+
     const parsed = createSchema.safeParse(req.body)
     if (!parsed.success) {
       res.status(400).json({ error: "Données invalides." })
