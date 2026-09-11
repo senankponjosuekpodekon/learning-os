@@ -21,24 +21,28 @@ Plateforme de reconversion pilotée par IA (Next.js 16, Prisma, PostgreSQL) insp
 
 | Couche | Choix |
 | --- | --- |
-| Framework | Next.js 16 (App Router) + React 19 |
-| UI | Tailwind CSS 4 + Radix + composants maison |
-| Auth | NextAuth (JWT) avec Prisma Adapter |
+| Frontend | Next.js 16 (App Router) + React 19 déployé sur Vercel |
+| Backend | Express.js 5 + TypeScript déployé sur Render |
+| UI | Tailwind CSS 4 + composants maison |
+| Auth | JWT custom + Google OAuth (Passport.js, express-session) |
 | DB | PostgreSQL (Prisma ORM) |
-| AI | Ollama local (qwen2.5-coder) + fallback OpenAI |
+| AI | OpenAI (fallback) — Ollama n’est disponible qu’en local |
 | Notifications temps réel | SSE custom |
+| State | Pas de store global (Pinia/Vuex inutiles ici) — React `useState` / `useContext` |
 
 Arborescence clé :
 
 ```
-src/
-  app/                # Routes Next.js (public + dashboard + admin)
-  app/api/*           # Routes API (auth, modules, submissions, notifications…)
-  lib/                # Services (auth, db, IA review, rate-limit…)
-  components/         # Composants UI réutilisables
-prisma/
-  schema.prisma       # Modèle de données
-  seed.ts             # Données d'exemple
+learning-os/
+  frontend/           # Application Next.js (public + dashboard + admin)
+    src/app/          # Routes
+    src/lib/          # API client, helpers
+  backend/            # API Express
+    src/routes/       # Endpoints (auth, modules, submissions, notifications…)
+    src/lib/          # Services (auth, db, IA, rate-limit…)
+  prisma/
+    schema.prisma     # Modèle de données
+    seed.ts           # Données d'exemple
 ```
 
 ## Fonctionnalités principales
@@ -73,57 +77,81 @@ prisma/
 
 ## Prérequis & Installation
 
-1. **Prérequis** : Node.js 22+, npm, PostgreSQL 15+, (optionnel) Ollama pour l'IA locale.
-2. **Cloner** le repo puis installer :
+1. **Prérequis** : Node.js 22+, npm, PostgreSQL 15+.
+2. **Cloner** le repo.
+3. **Backend** :
    ```bash
+   cd backend
    npm install
-   ```
-3. **Configurer l'environnement** :
-   ```bash
-   cp env.example .env.local
-   # remplir les variables (DB, NextAuth, Stripe, IA, etc.)
-   ```
-4. **Initialiser Prisma** :
-   ```bash
+   cp .env.example .env
+   # remplir DB, JWT_SECRET, FRONTEND_URL, etc.
    npx prisma generate
    npx prisma db push
-   npm run seed   # facultatif pour données demo
-   ```
-5. **Lancer le projet** :
-   ```bash
    npm run dev
    ```
+4. **Frontend** (dans un autre terminal) :
+   ```bash
+   cd frontend
+   npm install
+   cp .env.example .env.local
+   # remplir NEXT_PUBLIC_API_URL
+   npm run dev
+   ```
+5. **Données démo** (optionnel) :
+   ```bash
+   cd backend
+   npm run seed
+   ```
 
-## Variables d'environnement
+## Variables d’environnement
 
-Toutes les variables attendues sont documentées dans `env.example`. Principales catégories :
+### Backend (`backend/.env`)
 
-- **Base de données** : `DATABASE_URL`
-- **Auth** : `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, credentials Google
+- **Base de données** : `DATABASE_URL`, `DIRECT_URL`
+- **Auth** : `JWT_SECRET`, `SESSION_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+- **CORS / App** : `APP_URL`, `FRONTEND_URL` (peut contenir plusieurs origines séparées par des virgules)
 - **Uploads & Emails** : `UPLOADTHING_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM`
-- **Paiements** : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_*`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
-- **IA** : `AI_PROVIDER`, `OLLAMA_URL` / `OLLAMA_MODEL`, `OPENAI_MODEL`, `OPENAI_API_KEY`
-- **Divers** : `CHROME_PATH`, `NEXT_PUBLIC_APP_URL`
+- **Paiements** : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_ANNUAL`
+- **IA** : `AI_PROVIDER` (`openai`), `OPENAI_API_KEY`, `OPENAI_MODEL`
+- **Divers** : `REDIS_URL`, `CHROME_PATH`
 
-> Tip : générer `NEXTAUTH_SECRET` avec `openssl rand -base64 32`.
+### Frontend (`frontend/.env.local`)
+
+- `NEXT_PUBLIC_API_URL` : URL du backend (ex. `https://learning-os-backend-an2b.onrender.com`)
+
+> Tip : générer `JWT_SECRET` et `SESSION_SECRET` avec `openssl rand -base64 32`.
 
 ## Commandes utiles
+
+### Frontend
 
 | Commande | Description |
 | --- | --- |
 | `npm run dev` | Dev server Next.js |
 | `npm run build` | Build production |
 | `npm run start` | Lancer le build |
-| `npm run lint` | ESLint (flat config Next 16) |
+| `npm run lint` | ESLint |
 | `npm run type-check` | `tsc --noEmit` |
 | `npm run test` | Tests unitaires Vitest |
-| `npm run seed` | Peupler la base (dotenv + tsx) |
+
+### Backend
+
+| Commande | Description |
+| --- | --- |
+| `npm run dev` | Dev server Express |
+| `npm run build` | Build TypeScript |
+| `npm run start` | Lancer le build |
+| `npm run type-check` | `tsc --noEmit` |
+| `npm run test` | Tests unitaires Vitest |
+| `npm run seed` | Peupler la base |
+| `npm run migrate` | Appliquer les migrations Prisma |
 
 ## Sécurité & Fiabilité
 
 - Middleware global (`src/middleware.ts`) : protège `/dashboard` et `/admin` + redirections role-based
 - Headers renforcés dans `next.config.ts` : `CSP`, `HSTS`, `Permissions-Policy`, `Referrer-Policy`
-- Rate limiting en mémoire (`src/lib/rate-limit.ts`) appliqué sur `register`, `certificate`, `submissions`
+- Rate limiting via Redis (`backend/src/lib/rate-limit.ts`) appliqué sur `login`, `register`, `submissions`, etc.
+- Authentification cross-domain : le frontend pose le cookie `auth-token` après réception du JWT
 - SEO / Accessibilité : JSON-LD injecté sur les pages publiques, sitemap Next 16 (`src/app/sitemap.ts`), robots.txt (`src/app/robots.txt`)
 - Pages d'erreur globales (`error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`)
 - Validation des inputs via Prisma & schémas (ex. `registerSchema`)
@@ -139,6 +167,16 @@ Toutes les variables attendues sont documentées dans `env.example`. Principales
 - Qualité : `npm run lint`, `npm run type-check`, `npm run build`
 - CI GitHub Actions : `.github/workflows/ci.yml` → installe deps, lance `type-check`, `build`, `lint`, `test`, synchronise Prisma avec Postgres ephemeral
 
+## Déploiement
+
+- **Frontend** : Vercel (`npm run build` dans `frontend/`)
+  - Variable requise : `NEXT_PUBLIC_API_URL`
+- **Backend** : Render (`render.yaml` + Docker)
+  - Variables requises : `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `APP_URL`
+  - Migrations appliquées au démarrage (`prisma migrate deploy`)
+
+Voir `DEPLOY.md` pour le guide détaillé.
+
 ## Roadmap / Sprints
 
 Le fichier `todo.md` liste l'audit complet. Sprint 1 (sécurité & production) inclut :
@@ -150,7 +188,7 @@ Le fichier `todo.md` liste l'audit complet. Sprint 1 (sécurité & production)
 5. Rate limiting API critiques ✅
 6. Prochaines étapes : `.env.example` à maintenir, README à enrichir selon les features ajoutées, et appliquer le rate limit aux autres routes sensibles (auth login, reviews…).
 
-Pour les sprints suivants (pages publiques, certificats, admin complet, notifications, reviewer/pédagogue…), se référer à `todo.md` (sections 13+). Chaque sprint cible ~1 semaine d'implémentation.
+Pour les sprints suivants (pages publiques, certificats, admin complet, notifications, reviewer/pédagogue…), se référer à `todo.md` (sections 13+). Chaque sprint cible ~1 semaine d’implémentation.
 
 ---
 
