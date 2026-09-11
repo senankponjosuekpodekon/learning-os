@@ -56,4 +56,5 @@ COPY --from=builder /app/prisma ./prisma
 EXPOSE 3000
 
 # Apply migrations on container start, then start the API
-CMD ["sh", "-c", "DATABASE_URL=$DATABASE_URL DIRECT_URL=$DIRECT_URL npx prisma migrate deploy --schema=./prisma/schema.prisma && node dist/index.js"]
+# DIRECT_URL tombe sur DATABASE_URL si non défini (Postgres direct)
+CMD ["sh", "-c", "DATABASE_URL=$DATABASE_URL DIRECT_URL=${DIRECT_URL:-$DATABASE_URL} npx prisma migrate deploy --schema=./prisma/schema.prisma && node dist/index.js"]

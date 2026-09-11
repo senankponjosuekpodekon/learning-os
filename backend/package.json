@@ -9,7 +9,7 @@
     "start": "node dist/index.js",
     "prisma:schema": "mkdir -p prisma && cp ../prisma/schema.prisma ./prisma/schema.prisma && sed -i 's/^datasource db {/datasource db {\\n  url      = env(\"DATABASE_URL\")\\n  directUrl = env(\"DIRECT_URL\")/' ./prisma/schema.prisma || true",
     "prisma:generate": "npm run prisma:schema && DATABASE_URL=postgresql://placeholder:placeholder@localhost:5432/placeholder DIRECT_URL=postgresql://placeholder:placeholder@localhost:5432/placeholder prisma generate --schema=./prisma/schema.prisma",
-    "prisma:migrate": "DATABASE_URL=$DATABASE_URL DIRECT_URL=$DIRECT_URL prisma migrate deploy --schema=./prisma/schema.prisma",
+    "prisma:migrate": "DATABASE_URL=$DATABASE_URL DIRECT_URL=${DIRECT_URL:-$DATABASE_URL} prisma migrate deploy --schema=./prisma/schema.prisma",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {

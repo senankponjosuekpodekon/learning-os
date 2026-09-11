@@ -69,8 +69,8 @@ Le frontend est un projet Next.js autonome dans `frontend/` (`vercel.json` inclu
 ### Backend (Render)
 | Variable | Requis | Description |
 |---|---|---|
-| `DATABASE_URL` | ✅ | PostgreSQL pooled |
-| `DIRECT_URL` | ✅ | PostgreSQL non-pooled (migrations) |
+| `DATABASE_URL` | ✅ | PostgreSQL (pooled ou direct) |
+| `DIRECT_URL` | ⬜ | PostgreSQL non-pooled (migrations) — si vide, tombe sur `DATABASE_URL` |
 | `JWT_SECRET` | ✅ | `openssl rand -base64 32` |
 | `APP_URL` | ✅ | URL publique du backend |
 | `FRONTEND_URL` | ✅ | URL publique du frontend (CORS + cookies) |
