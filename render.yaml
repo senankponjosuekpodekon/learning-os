@@ -54,22 +54,22 @@ services:
       - key: LOG_LEVEL
         value: info
 
-  # ─── Frontend (Next.js) ───────────────────────────────────────────────────
-  - type: web
-    name: learning-os-frontend
-    runtime: docker
-    plan: free
-    branch: dev
-    dockerfilePath: ./frontend/Dockerfile
-    autoDeploy: false
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: PORT
-        value: "3000"
-      - key: NEXT_PUBLIC_API_URL
-        sync: false
-        build: true
-      - key: NEXT_PUBLIC_APP_URL
-        sync: false
-        build: true
+  # # ─── Frontend (Next.js) ───────────────────────────────────────────────────
+  # - type: web
+  #   name: learning-os-frontend
+  #   runtime: docker
+  #   plan: free
+  #   branch: dev
+  #   dockerfilePath: ./frontend/Dockerfile
+  #   autoDeploy: false
+  #   envVars:
+  #     - key: NODE_ENV
+  #       value: production
+  #     - key: PORT
+  #       value: "3000"
+  #     - key: NEXT_PUBLIC_API_URL
+  #       sync: false
+  #       build: true
+  #     - key: NEXT_PUBLIC_APP_URL
+  #       sync: false
+  #       build: true
