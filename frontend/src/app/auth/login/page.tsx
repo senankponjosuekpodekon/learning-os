@@ -22,21 +22,26 @@ export default function LoginPage() {
     setError("")
     setIsLoading(true)
 
-    const res = await apiFetch("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    })
+    try {
+      const res = await apiFetch("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      })
 
-    setIsLoading(false)
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setError(data.error || "Email ou mot de passe incorrect.")
+        return
+      }
 
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}))
-      setError(data.error || "Email ou mot de passe incorrect.")
-      return
+      const target = callbackUrl.startsWith("/") ? callbackUrl : "/dashboard"
+      router.push(target)
+    } catch (err) {
+      console.error("[login] network error", err)
+      setError("Impossible de contacter le serveur. Vérifie ta connexion.")
+    } finally {
+      setIsLoading(false)
     }
-
-    const target = callbackUrl.startsWith("/") ? callbackUrl : "/dashboard"
-    router.push(target)
   }
 
   function handleGoogle() {
