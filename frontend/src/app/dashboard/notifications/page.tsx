@@ -1,22 +1,14 @@
 "use client"
 import { API_URL as apiUrl } from "@/lib/api"
+import { useAppStore } from "@/lib/store"
+import type { Notif } from "@/lib/store"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useCallback } from "react"
 import { Bell, Clock, CheckCircle2, Unlock, Trophy, AlertTriangle } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { LoadingSpinner } from "@/components/loading-spinner"
 
-type NotifType = "deadline" | "unlocked" | "passed" | "failed" | "alert" | "trophy"
-
-type Notif = {
-  id: string
-  type: NotifType
-  title: string
-  message: string | null
-  link: string | null
-  readAt: string | null
-  createdAt: string
-}
+type NotifType = Notif["type"]
 
 const notifConfig: Record<NotifType, { icon: typeof Bell; color: string; bg: string }> = {
   deadline: { icon: Clock, color: "var(--warning)", bg: "rgba(245,158,11,0.1)" },
@@ -38,20 +30,22 @@ function timeAgo(date: Date) {
 }
 
 export default function NotificationsPage() {
-  const [notifs, setNotifs] = useState<Notif[]>([])
-  const [loading, setLoading] = useState(true)
+  const notifs = useAppStore((s) => s.notifications)
+  const loaded = useAppStore((s) => s.notificationsLoaded)
+  const setNotifications = useAppStore((s) => s.setNotifications)
+  const storeMarkAllRead = useAppStore((s) => s.markAllRead)
 
   const load = useCallback(async () => {
     try {
       const res = await fetch(`${apiUrl}/api/notifications`, { credentials: "include", cache: "no-store" })
       if (res.ok) {
         const data = (await res.json()) as { notifications: Notif[] }
-        setNotifs(data.notifications)
+        setNotifications(data.notifications)
       }
-    } finally {
-      setLoading(false)
+    } catch {
+      // ignore
     }
-  }, [])
+  }, [setNotifications])
 
   useEffect(() => {
     load()
@@ -61,11 +55,9 @@ export default function NotificationsPage() {
       try {
         const event = JSON.parse(msg.data) as { type: string; notifications?: Notif[] }
         if (event.type === "notifications" && event.notifications?.length) {
-          setNotifs((prev) => {
-            const existing = new Set(prev.map((n) => n.id))
-            const fresh = event.notifications!.filter((n) => !existing.has(n.id))
-            return [...fresh, ...prev]
-          })
+          const existing = new Set(notifs.map((n) => n.id))
+          const fresh = event.notifications.filter((n) => !existing.has(n.id))
+          setNotifications([...fresh, ...notifs])
         }
       } catch {
         // ignore malformed events
@@ -73,14 +65,26 @@ export default function NotificationsPage() {
     }
     es.onerror = () => es.close()
     return () => es.close()
-  }, [load])
+  }, [load, notifs, setNotifications])
 
   const markAllRead = async () => {
     await fetch(`${apiUrl}/api/notifications`, { method: "PATCH", credentials: "include" })
-    setNotifs((prev) => prev.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })))
+    storeMarkAllRead()
   }
 
   const unread = notifs.filter((n) => !n.readAt).length
+
+  if (!loaded) {
+    return (
+      <div className="p-4 md:p-8 max-w-2xl mx-auto">
+        <h1 className="text-2xl font-bold mb-1 flex items-center gap-2">
+          <Bell className="w-6 h-6" />
+          Notifications
+        </h1>
+        <LoadingSpinner />
+      </div>
+    )
+  }
 
   return (
     <div className="p-4 md:p-8 max-w-2xl mx-auto">
@@ -91,7 +95,7 @@ export default function NotificationsPage() {
             Notifications
           </h1>
           <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-            {loading ? "Chargement…" : unread > 0 ? `${unread} non lue${unread > 1 ? "s" : ""}` : "Tout est à jour"}
+            {unread > 0 ? `${unread} non lue${unread > 1 ? "s" : ""}` : "Tout est à jour"}
           </p>
         </div>
         {unread > 0 && (
@@ -105,9 +109,7 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      {loading ? (
-        <LoadingSpinner />
-      ) : notifs.length === 0 ? (
+      {notifs.length === 0 ? (
         <EmptyState
           title="Aucune notification"
           description="Les alertes deadline, modules débloqués et résultats apparaissent ici."

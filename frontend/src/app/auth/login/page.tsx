@@ -1,5 +1,6 @@
 "use client"
 import { apiFetch, apiUrl } from "@/lib/api"
+import { useAppStore } from "@/lib/store"
 
 import { useState } from "react"
 import Link from "next/link"
@@ -10,6 +11,7 @@ export default function LoginPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const callbackUrl = searchParams?.get("callbackUrl") || "/dashboard"
+  const setUser = useAppStore((s) => s.setUser)
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -37,6 +39,15 @@ export default function LoginPage() {
       const data = await res.json().catch(() => null)
       if (data?.token) {
         document.cookie = `auth-token=${data.token}; path=/; Secure; SameSite=Lax`
+      }
+
+      if (data?.user) {
+        setUser({
+          id: data.user.id,
+          email: data.user.email,
+          name: data.user.name,
+          role: data.user.role,
+        })
       }
 
       const target = callbackUrl.startsWith("/") ? callbackUrl : "/dashboard"
