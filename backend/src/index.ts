@@ -11,7 +11,10 @@ import forumRouter from "./routes/forum"
 import internshipsRouter from "./routes/internships"
 import notificationsRouter from "./routes/notifications"
 import offersRouter from "./routes/offers"
+import pedagogueRouter from "./routes/pedagogue"
 import publicRouter from "./routes/public"
+import recruiterRouter from "./routes/recruiter"
+import reviewerRouter from "./routes/reviewer"
 import reviewsRouter from "./routes/reviews"
 import submissionsRouter from "./routes/submissions"
 import supportRouter from "./routes/support"
@@ -45,7 +48,10 @@ app.use("/api/forum", forumRouter)
 app.use("/api/internships", internshipsRouter)
 app.use("/api/notifications", notificationsRouter)
 app.use("/api/offers", offersRouter)
+app.use("/api/pedagogue", pedagogueRouter)
 app.use("/api/public", publicRouter)
+app.use("/api/recruiter", recruiterRouter)
+app.use("/api/reviewer", reviewerRouter)
 app.use("/api/reviews", reviewsRouter)
 app.use("/api/submissions", submissionsRouter)
 app.use("/api/support", supportRouter)
