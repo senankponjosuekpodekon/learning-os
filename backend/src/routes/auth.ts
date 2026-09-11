@@ -82,15 +82,6 @@ router.post("/login", async (req, res) => {
 
     logger.info("[auth] login success", { userId: user.id, email: user.email })
 
-    const isProd = process.env.NODE_ENV === "production"
-    res.cookie("auth-token", token, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? "none" : "lax",
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    })
-
     res.json({
       token,
       user: {

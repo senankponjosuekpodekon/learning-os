@@ -28,7 +28,10 @@ import supportRouter from "./routes/support"
 
 export const app = express()
 
-const allowedOrigin = process.env.FRONTEND_URL
+const allowedOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean)
 
 app.use(helmet())
 app.disable("x-powered-by")
@@ -37,9 +40,9 @@ app.set("trust proxy", 1)
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!allowedOrigin) return callback(null, true)
+      if (allowedOrigins.length === 0) return callback(null, true)
       if (!origin) return callback(null, true)
-      if (allowedOrigin === origin) return callback(null, true)
+      if (allowedOrigins.includes(origin)) return callback(null, true)
       return callback(null, false)
     },
     credentials: true,
