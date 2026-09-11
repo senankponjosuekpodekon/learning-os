@@ -1,6 +1,8 @@
 import "dotenv/config"
 import express from "express"
 import cors from "cors"
+import adminGenerateRouter from "./routes/adminGenerate"
+import adminRouter from "./routes/admin"
 import authRouter from "./routes/auth"
 import catalogRouter from "./routes/catalog"
 import certificateRouter from "./routes/certificate"
@@ -41,6 +43,8 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, timestamp: new Date().toISOString() })
 })
 
+app.use("/api/admin", adminRouter)
+app.use("/api/admin", adminGenerateRouter)
 app.use("/api/auth", authRouter)
 app.use("/api/catalog", catalogRouter)
 app.use("/api/certificate", certificateRouter)

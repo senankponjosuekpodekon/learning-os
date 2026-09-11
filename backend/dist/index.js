@@ -39,6 +39,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 require("dotenv/config");
 const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
+const adminGenerate_1 = __importDefault(require("./routes/adminGenerate"));
+const admin_1 = __importDefault(require("./routes/admin"));
 const auth_1 = __importDefault(require("./routes/auth"));
 const catalog_1 = __importDefault(require("./routes/catalog"));
 const certificate_1 = __importDefault(require("./routes/certificate"));
@@ -72,6 +74,8 @@ app.get("/health", (_req, res) => {
 app.get("/api/health", (_req, res) => {
     res.json({ ok: true, timestamp: new Date().toISOString() });
 });
+app.use("/api/admin", admin_1.default);
+app.use("/api/admin", adminGenerate_1.default);
 app.use("/api/auth", auth_1.default);
 app.use("/api/catalog", catalog_1.default);
 app.use("/api/certificate", certificate_1.default);
