@@ -11,14 +11,21 @@ jobs:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Render deploy
+      - name: Trigger Render deploy — backend
         env:
-          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          RENDER_DEPLOY_HOOK_BACKEND: ${{ secrets.RENDER_DEPLOY_HOOK_BACKEND }}
         run: |
-          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
-            echo "RENDER_DEPLOY_HOOK secret not set; skipping deploy trigger."
-            echo "To enable CD, create a Deploy Hook in your Render dashboard and add it as a GitHub secret."
+          if [ -z "$RENDER_DEPLOY_HOOK_BACKEND" ]; then
+            echo "RENDER_DEPLOY_HOOK_BACKEND secret not set; skipping."
             exit 0
           fi
-          echo "Triggering Render deploy..."
-          curl -X POST "$RENDER_DEPLOY_HOOK"
+          curl -X POST "$RENDER_DEPLOY_HOOK_BACKEND"
+      - name: Trigger Render deploy — frontend
+        env:
+          RENDER_DEPLOY_HOOK_FRONTEND: ${{ secrets.RENDER_DEPLOY_HOOK_FRONTEND }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_FRONTEND" ]; then
+            echo "RENDER_DEPLOY_HOOK_FRONTEND secret not set; skipping."
+            exit 0
+          fi
+          curl -X POST "$RENDER_DEPLOY_HOOK_FRONTEND"

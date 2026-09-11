@@ -1,11 +1,13 @@
 services:
+  # ─── Backend API (Express) ────────────────────────────────────────────────
   - type: web
-    name: learning-os
+    name: learning-os-backend
     runtime: docker
     plan: free
     branch: dev
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./backend/Dockerfile
     autoDeploy: false
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
@@ -15,20 +17,14 @@ services:
         sync: false
       - key: DIRECT_URL
         sync: false
-      - key: NEXTAUTH_SECRET
+      - key: JWT_SECRET
         generateValue: true
-      - key: NEXTAUTH_URL
+      - key: FRONTEND_URL
         sync: false
-      - key: NEXT_PUBLIC_APP_URL
+      - key: APP_URL
         sync: false
       - key: CHROME_PATH
         value: /usr/bin/chromium
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: UPLOADTHING_TOKEN
-        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
@@ -41,19 +37,39 @@ services:
         sync: false
       - key: STRIPE_PRICE_ANNUAL
         sync: false
-      - key: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-        sync: false
-      - key: UPSTASH_REDIS_REST_URL
-        sync: false
-      - key: UPSTASH_REDIS_REST_TOKEN
-        sync: false
       - key: AI_PROVIDER
         value: openai
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL
         value: gpt-4o-mini
-      - key: SENTRY_DSN
+      - key: OLLAMA_URL
         sync: false
+      - key: OLLAMA_MODEL
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: MOULINETTE_USE_DOCKER
+        value: "false"
       - key: LOG_LEVEL
         value: info
+
+  # ─── Frontend (Next.js) ───────────────────────────────────────────────────
+  - type: web
+    name: learning-os-frontend
+    runtime: docker
+    plan: free
+    branch: dev
+    dockerfilePath: ./frontend/Dockerfile
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false

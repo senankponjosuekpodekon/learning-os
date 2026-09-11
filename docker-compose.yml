@@ -13,29 +13,53 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
-  app:
+  backend:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: backend/Dockerfile
     restart: unless-stopped
     ports:
       - "3000:3000"
     environment:
+      NODE_ENV: production
+      PORT: 3000
       DATABASE_URL: postgresql://learningos:learningos@db:5432/learningos
-      NEXTAUTH_URL: http://localhost:3000
-      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-change-me-in-production}
-      NEXT_PUBLIC_APP_URL: http://localhost:3000
-      UPLOADTHING_TOKEN: ${UPLOADTHING_TOKEN:-}
+      DIRECT_URL: postgresql://learningos:learningos@db:5432/learningos
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      APP_URL: http://localhost:3002
+      FRONTEND_URL: http://localhost:3002
+      CHROME_PATH: /usr/bin/chromium
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-Learning OS <noreply@learning-os.io>}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STRIPE_PRICE_MONTHLY: ${STRIPE_PRICE_MONTHLY:-}
       STRIPE_PRICE_ANNUAL: ${STRIPE_PRICE_ANNUAL:-}
-      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
-      OLLAMA_URL: ${OLLAMA_URL:-}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
-      CHROME_PATH: /usr/bin/chromium
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5-coder:7b}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      MOULINETTE_USE_DOCKER: "false"
     depends_on:
       - db
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3000
+        NEXT_PUBLIC_APP_URL: http://localhost:3002
+    restart: unless-stopped
+    ports:
+      - "3002:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_URL: http://localhost:3002
+    depends_on:
+      - backend
 
 volumes:
   postgres_data:

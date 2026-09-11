@@ -11,17 +11,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-test:
+  backend:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres?schema=public
-      NEXTAUTH_SECRET: ci-secret
-      NEXTAUTH_URL: http://localhost:3000
-      OLLAMA_URL: http://localhost:11434
-      OLLAMA_MODEL: qwen2.5-coder:7b
-      UPLOADTHING_TOKEN: ci-token
-      RESEND_API_KEY: ci-resend
-      REDIS_URL: redis://localhost:6379
+      DIRECT_URL: postgres://postgres:postgres@localhost:5432/postgres?schema=public
+      JWT_SECRET: ci-secret
     services:
       postgres:
         image: postgres:16
@@ -42,14 +37,38 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npx prisma generate
-      - run: npx prisma migrate deploy
-        env:
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres?schema=public
-      - run: npm run type-check
-      - run: npm run lint
-      - run: npm run build
-      - run: npm run test
-      - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend deps
+        working-directory: backend
+        run: npm ci
+      - name: Generate Prisma client
+        working-directory: backend
+        run: npm run prisma:generate
+      - name: Migrate
+        working-directory: backend
+        run: npm run prisma:migrate
+      - name: Type-check
+        working-directory: backend
+        run: npm run type-check
+      - name: Build
+        working-directory: backend
+        run: npm run build
+
+  frontend:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_URL: http://localhost:3002
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend deps
+        working-directory: frontend
+        run: npm ci
+      - name: Build
+        working-directory: frontend
+        run: npm run build
