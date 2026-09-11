@@ -29,6 +29,19 @@ router.get("/domains", async (_req, res) => {
         res.status(500).json({ error: "Erreur serveur" });
     }
 });
+router.get("/tracks", async (_req, res) => {
+    try {
+        const tracks = await db_1.db.track.findMany({
+            where: { isPublished: true },
+            select: { slug: true, updatedAt: true },
+        });
+        res.json({ tracks });
+    }
+    catch (err) {
+        logger_1.logger.error("[catalog] tracks failed", { error: err instanceof Error ? err.message : String(err) });
+        res.status(500).json({ error: "Erreur serveur" });
+    }
+});
 router.get("/tracks/:slug", async (req, res) => {
     try {
         const { slug } = req.params;
