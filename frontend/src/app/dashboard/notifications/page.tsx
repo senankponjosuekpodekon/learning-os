@@ -1,105 +1,20 @@
-import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
-import { Bell, Clock, CheckCircle2, Unlock, Trophy, AlertTriangle } from "lucide-react"
+"use client"
+
+import { useEffect, useState, useCallback } from "react"
+import { Bell, Clock, CheckCircle2, Unlock, Trophy, AlertTriangle, Loader2 } from "lucide-react"
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
-type NotifType = "deadline" | "unlocked" | "passed" | "failed" | "alert"
+type NotifType = "deadline" | "unlocked" | "passed" | "failed" | "alert" | "trophy"
 
 type Notif = {
   id: string
   type: NotifType
   title: string
-  body: string
-  date: Date
-  read: boolean
-}
-
-function buildNotifications(
-  progresses: Array<{
-    status: string
-    deadline?: string | null
-    completedAt?: string | null
-    unlockedAt?: string | null
-    module: { title: string; code: string }
-    lastScore?: number | null
-  }>,
-  seriousness: number | null
-): Notif[] {
-  const notifs: Notif[] = []
-  const now = new Date()
-
-  for (const p of progresses) {
-    if (p.status === "IN_PROGRESS" && p.deadline) {
-      const diff = new Date(p.deadline).getTime() - now.getTime()
-      const hours = diff / 1000 / 3600
-      if (hours > 0 && hours <= 48) {
-        notifs.push({
-          id: `deadline-${p.module.code}`,
-          type: "deadline",
-          title: `Deadline dans ${Math.round(hours)}h`,
-          body: `Le module "${p.module.title}" doit être soumis avant ${new Date(p.deadline).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.`,
-          date: new Date(p.deadline),
-          read: false,
-        })
-      }
-    }
-
-    if ((p.status === "AVAILABLE" || p.status === "UNLOCKED") && p.unlockedAt) {
-      const days = (now.getTime() - new Date(p.unlockedAt).getTime()) / 1000 / 3600 / 24
-      if (days < 3) {
-        notifs.push({
-          id: `unlocked-${p.module.code}`,
-          type: "unlocked",
-          title: "Nouveau module débloqué !",
-          body: `"${p.module.title}" est maintenant disponible. Lance-toi !`,
-          date: new Date(p.unlockedAt),
-          read: false,
-        })
-      }
-    }
-
-    if (p.status === "COMPLETED" && p.completedAt) {
-      const days = (now.getTime() - new Date(p.completedAt).getTime()) / 1000 / 3600 / 24
-      if (days < 7) {
-        notifs.push({
-          id: `passed-${p.module.code}`,
-          type: "passed",
-          title: "Module validé ✓",
-          body: `Tu as validé "${p.module.title}" avec ${p.lastScore}/20. Ton GPA a été mis à jour.`,
-          date: new Date(p.completedAt),
-          read: true,
-        })
-      }
-    }
-
-    if (p.status === "FAILED" && p.completedAt) {
-      const days = (now.getTime() - new Date(p.completedAt).getTime()) / 1000 / 3600 / 24
-      if (days < 7) {
-        notifs.push({
-          id: `failed-${p.module.code}`,
-          type: "failed",
-          title: "Module non validé",
-          body: `"${p.module.title}" n'a pas été validé (score: ${p.lastScore}/20). Tu peux re-soumettre.`,
-          date: new Date(p.completedAt),
-          read: false,
-        })
-      }
-    }
-  }
-
-  if (seriousness !== null && seriousness < 60) {
-    notifs.push({
-      id: "alert-seriousness",
-      type: "alert",
-      title: "Score de sérieux en baisse",
-      body: `Ton score de sérieux est à ${seriousness}/100. Les deadlines manquées impactent ton accès aux révisions.`,
-      date: new Date(),
-      read: false,
-    })
-  }
-
-  return notifs.sort((a, b) => b.date.getTime() - a.date.getTime())
+  message: string | null
+  link: string | null
+  readAt: string | null
+  createdAt: string
 }
 
 const notifConfig: Record<NotifType, { icon: typeof Bell; color: string; bg: string }> = {
@@ -109,7 +24,7 @@ const notifConfig: Record<NotifType, { icon: typeof Bell; color: string; bg: str
   failed: { icon: AlertTriangle, color: "var(--error)", bg: "rgba(239,68,68,0.1)" },
   alert: { icon: AlertTriangle, color: "var(--error)", bg: "rgba(239,68,68,0.1)" },
   trophy: { icon: Trophy, color: "var(--warning)", bg: "rgba(245,158,11,0.1)" },
-} as Record<NotifType, { icon: typeof Bell; color: string; bg: string }>
+}
 
 function timeAgo(date: Date) {
   const diff = Date.now() - date.getTime()
@@ -121,39 +36,50 @@ function timeAgo(date: Date) {
   return `il y a ${Math.floor(hrs / 24)}j`
 }
 
-export default async function NotificationsPage() {
-  const token = (await cookies()).get("auth-token")?.value
-  if (!token) redirect("/auth/login")
+export default function NotificationsPage() {
+  const [notifs, setNotifs] = useState<Notif[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const res = await fetch(`${apiUrl}/api/dashboard`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
-  if (!res.ok) redirect("/auth/login")
-
-  const data = (await res.json()) as {
-    user: {
-      enrollments: {
-        seriousnessScore?: { total?: number } | null
-        moduleProgresses: {
-          status: string
-          deadline?: string | null
-          completedAt?: string | null
-          unlockedAt?: string | null
-          lastScore?: number | null
-          module: { title: string; code: string }
-        }[]
-      }[]
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`${apiUrl}/api/notifications`, { credentials: "include", cache: "no-store" })
+      if (res.ok) {
+        const data = (await res.json()) as { notifications: Notif[] }
+        setNotifs(data.notifications)
+      }
+    } finally {
+      setLoading(false)
     }
+  }, [])
+
+  useEffect(() => {
+    load()
+
+    const es = new EventSource(`${apiUrl}/api/notifications/stream`, { withCredentials: true })
+    es.onmessage = (msg) => {
+      try {
+        const event = JSON.parse(msg.data) as { type: string; notifications?: Notif[] }
+        if (event.type === "notifications" && event.notifications?.length) {
+          setNotifs((prev) => {
+            const existing = new Set(prev.map((n) => n.id))
+            const fresh = event.notifications!.filter((n) => !existing.has(n.id))
+            return [...fresh, ...prev]
+          })
+        }
+      } catch {
+        // ignore malformed events
+      }
+    }
+    es.onerror = () => es.close()
+    return () => es.close()
+  }, [load])
+
+  const markAllRead = async () => {
+    await fetch(`${apiUrl}/api/notifications`, { method: "PATCH", credentials: "include" })
+    setNotifs((prev) => prev.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })))
   }
 
-  const enrollment = data.user?.enrollments[0]
-  const notifs = buildNotifications(
-    enrollment?.moduleProgresses ?? [],
-    enrollment?.seriousnessScore?.total ?? null
-  )
-
-  const unread = notifs.filter((n) => !n.read).length
+  const unread = notifs.filter((n) => !n.readAt).length
 
   return (
     <div className="p-4 md:p-8 max-w-2xl mx-auto">
@@ -164,12 +90,25 @@ export default async function NotificationsPage() {
             Notifications
           </h1>
           <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-            {unread > 0 ? `${unread} non lue${unread > 1 ? "s" : ""}` : "Tout est à jour"}
+            {loading ? "Chargement…" : unread > 0 ? `${unread} non lue${unread > 1 ? "s" : ""}` : "Tout est à jour"}
           </p>
         </div>
+        {unread > 0 && (
+          <button
+            onClick={markAllRead}
+            className="text-xs px-3 py-2 rounded-lg border transition-colors hover:opacity-80"
+            style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}
+          >
+            Tout marquer comme lu
+          </button>
+        )}
       </div>
 
-      {notifs.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="w-6 h-6 animate-spin" style={{ color: "var(--primary)" }} />
+        </div>
+      ) : notifs.length === 0 ? (
         <div
           className="border rounded-2xl p-12 text-center"
           style={{ background: "var(--surface)", borderColor: "var(--border)" }}
@@ -183,14 +122,15 @@ export default async function NotificationsPage() {
       ) : (
         <div className="space-y-3">
           {notifs.map((notif) => {
-            const cfg = notifConfig[notif.type]
+            const cfg = notifConfig[notif.type] ?? notifConfig.alert
+            const read = Boolean(notif.readAt)
             return (
               <div
                 key={notif.id}
                 className="flex items-start gap-4 border rounded-2xl p-5 transition-all"
                 style={{
-                  background: notif.read ? "var(--surface)" : `${cfg.bg}`,
-                  borderColor: notif.read ? "var(--border)" : cfg.color + "40",
+                  background: read ? "var(--surface)" : cfg.bg,
+                  borderColor: read ? "var(--border)" : cfg.color + "40",
                 }}
               >
                 <div
@@ -202,19 +142,21 @@ export default async function NotificationsPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-sm font-semibold">{notif.title}</span>
-                    {!notif.read && (
+                    {!read && (
                       <span
                         className="w-2 h-2 rounded-full flex-shrink-0"
                         style={{ background: cfg.color }}
                       />
                     )}
                   </div>
-                  <p className="text-sm leading-relaxed" style={{ color: "var(--foreground-muted)" }}>
-                    {notif.body}
-                  </p>
+                  {notif.message && (
+                    <p className="text-sm leading-relaxed" style={{ color: "var(--foreground-muted)" }}>
+                      {notif.message}
+                    </p>
+                  )}
                 </div>
                 <div className="text-xs flex-shrink-0 mt-0.5" style={{ color: "var(--foreground-muted)" }}>
-                  {timeAgo(notif.date)}
+                  {timeAgo(new Date(notif.createdAt))}
                 </div>
               </div>
             )

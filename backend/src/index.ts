@@ -7,6 +7,7 @@ import certificateRouter from "./routes/certificate"
 import dashboardRouter from "./routes/dashboard"
 import entryTestRouter from "./routes/entryTest"
 import forumRouter from "./routes/forum"
+import notificationsRouter from "./routes/notifications"
 import publicRouter from "./routes/public"
 import reviewsRouter from "./routes/reviews"
 import submissionsRouter from "./routes/submissions"
@@ -37,6 +38,7 @@ app.use("/api/certificate", certificateRouter)
 app.use("/api/dashboard", dashboardRouter)
 app.use("/api/entry-test", entryTestRouter)
 app.use("/api/forum", forumRouter)
+app.use("/api/notifications", notificationsRouter)
 app.use("/api/public", publicRouter)
 app.use("/api/reviews", reviewsRouter)
 app.use("/api/submissions", submissionsRouter)
