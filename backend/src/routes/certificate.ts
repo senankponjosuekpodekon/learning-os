@@ -5,6 +5,29 @@ import { logger } from "../lib/logger"
 
 const router = Router()
 
+router.get("/verify/:code", async (req, res) => {
+  try {
+    const certificate = await db.certificate.findUnique({
+      where: { verificationCode: req.params.code.toUpperCase() },
+    })
+
+    if (!certificate) {
+      res.status(404).json({ error: "Certificat introuvable." })
+      return
+    }
+
+    const [holder, track] = await Promise.all([
+      db.user.findUnique({ where: { id: certificate.userId }, select: { name: true } }),
+      db.track.findUnique({ where: { id: certificate.trackId }, select: { name: true, targetJob: true } }),
+    ])
+
+    res.json({ certificate, holder, track })
+  } catch (err) {
+    logger.error("[certificate] verify failed", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
 router.get("/:code", async (req, res) => {
   try {
     const certificate = await db.certificate.findUnique({

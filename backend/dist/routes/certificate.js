@@ -5,6 +5,26 @@ const db_1 = require("../lib/db");
 const certificate_1 = require("../lib/certificate");
 const logger_1 = require("../lib/logger");
 const router = (0, express_1.Router)();
+router.get("/verify/:code", async (req, res) => {
+    try {
+        const certificate = await db_1.db.certificate.findUnique({
+            where: { verificationCode: req.params.code.toUpperCase() },
+        });
+        if (!certificate) {
+            res.status(404).json({ error: "Certificat introuvable." });
+            return;
+        }
+        const [holder, track] = await Promise.all([
+            db_1.db.user.findUnique({ where: { id: certificate.userId }, select: { name: true } }),
+            db_1.db.track.findUnique({ where: { id: certificate.trackId }, select: { name: true, targetJob: true } }),
+        ]);
+        res.json({ certificate, holder, track });
+    }
+    catch (err) {
+        logger_1.logger.error("[certificate] verify failed", { error: err instanceof Error ? err.message : String(err) });
+        res.status(500).json({ error: "Erreur serveur." });
+    }
+});
 router.get("/:code", async (req, res) => {
     try {
         const certificate = await db_1.db.certificate.findUnique({
