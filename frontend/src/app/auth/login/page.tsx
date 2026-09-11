@@ -34,6 +34,11 @@ export default function LoginPage() {
         return
       }
 
+      const data = await res.json().catch(() => null)
+      if (data?.token) {
+        document.cookie = `auth-token=${data.token}; path=/; Secure; SameSite=Lax`
+      }
+
       const target = callbackUrl.startsWith("/") ? callbackUrl : "/dashboard"
       router.push(target)
     } catch (err) {
