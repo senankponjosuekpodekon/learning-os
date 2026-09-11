@@ -16,6 +16,7 @@ import publicRouter from "./routes/public"
 import recruiterRouter from "./routes/recruiter"
 import reviewerRouter from "./routes/reviewer"
 import reviewsRouter from "./routes/reviews"
+import stripeRouter, { stripeWebhook } from "./routes/stripe"
 import submissionsRouter from "./routes/submissions"
 import supportRouter from "./routes/support"
 import { logger } from "./lib/logger"
@@ -28,6 +29,8 @@ app.use(
     credentials: true,
   })
 )
+// Stripe webhook : body brut requis pour vérifier la signature
+app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), stripeWebhook)
 app.use(express.json())
 
 app.get("/health", (_req, res) => {
@@ -53,6 +56,7 @@ app.use("/api/public", publicRouter)
 app.use("/api/recruiter", recruiterRouter)
 app.use("/api/reviewer", reviewerRouter)
 app.use("/api/reviews", reviewsRouter)
+app.use("/api/stripe", stripeRouter)
 app.use("/api/submissions", submissionsRouter)
 app.use("/api/support", supportRouter)
 
