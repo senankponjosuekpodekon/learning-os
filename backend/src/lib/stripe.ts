@@ -2,11 +2,7 @@ import Stripe from "stripe"
 
 const stripeKey = process.env.STRIPE_SECRET_KEY
 
-if (!stripeKey) {
-  throw new Error("[stripe] STRIPE_SECRET_KEY est requise")
-}
-
-export const stripe = new Stripe(stripeKey, { apiVersion: "2025-02-24.acacia" })
+export const stripe: Stripe | null = stripeKey ? new Stripe(stripeKey, { apiVersion: "2025-02-24.acacia" }) : null
 
 export const PLANS = {
   MONTHLY: {
