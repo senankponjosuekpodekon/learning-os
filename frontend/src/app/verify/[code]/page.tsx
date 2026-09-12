@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server"
 import { apiFetch } from "@/lib/api"
 import { notFound } from "next/navigation"
-import { CheckCircle2, AlertTriangle, ArrowLeft, ExternalLink } from "lucide-react"
+import { CheckCircle2, AlertTriangle, ArrowLeft, ExternalLink, FileDown } from "lucide-react"
 import Link from "next/link"
 import { CopyButton } from "@/components/copy-button"
 
@@ -84,6 +84,14 @@ export default async function VerifyCertificatePage({ params }: { params: Promis
                   style={{ borderColor: "var(--border)", color: "var(--primary)" }}
                 >
                   <ExternalLink className="w-3 h-3" /> {t("open")}
+                </Link>
+                <Link
+                  href={`/api/certificate/${code}`}
+                  target="_blank"
+                  className="inline-flex items-center gap-1 text-xs px-3 py-2 rounded-lg border"
+                  style={{ borderColor: "var(--border)", color: "var(--primary)" }}
+                >
+                  <FileDown className="w-3 h-3" /> {t("download_pdf")}
                 </Link>
                 <CopyButton value={verifyUrl} size="md" />
               </div>
