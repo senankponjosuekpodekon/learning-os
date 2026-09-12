@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { getTranslations } from "next-intl/server"
 import { CheckCircle2, Zap, Shield, Award, ChevronRight } from "lucide-react"
 import { CheckoutButton } from "@/components/checkout-button"
 
@@ -8,35 +9,37 @@ export const metadata: Metadata = {
   description: "Abonnement simple et transparent à Learning OS : accès illimité aux parcours, correction automatique, communauté et certificat.",
 }
 
-const features = [
-  "Accès à tous les modules publiés",
-  "Correction automatique (Moulinette)",
-  "Review IA après chaque soumission",
-  "Promo virtuelle + forum",
-  "GPA + Score de sérieux en temps réel",
-  "Certificat PDF vérifiable à la fin",
-  "Support pédagogique inclus",
+const featureKeys = [
+  "all_modules",
+  "moulinette",
+  "ai_review",
+  "community",
+  "gpa",
+  "certificate",
+  "support",
 ]
 
 const plans = [
   {
-    label: "Mensuel",
     plan: "MONTHLY" as const,
     price: "49",
-    period: "/ mois",
-    description: "Idéal pour tester la plateforme",
+    period: "monthly_period",
+    label: "monthly_label",
+    description: "monthly_description",
+    badge: null,
   },
   {
-    label: "Annuel",
     plan: "ANNUAL" as const,
     price: "399",
-    period: "/ an",
-    description: "Économisez 189 € vs mensuel",
-    badge: "− 32 %",
+    period: "annual_period",
+    label: "annual_label",
+    description: "annual_description",
+    badge: "annual_badge",
   },
 ]
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const t = await getTranslations("pricing")
   return (
     <div className="min-h-screen py-12 md:py-20 px-4 md:px-6" style={{ background: "var(--background)" }}>
       <div className="max-w-4xl mx-auto">
@@ -44,11 +47,11 @@ export default function PricingPage() {
         <div className="text-center mb-16">
           <div className="inline-flex items-center gap-2 text-xs font-medium px-4 py-2 rounded-full mb-6"
             style={{ background: "rgba(99,102,241,0.1)", color: "var(--primary)" }}>
-            <Zap className="w-3.5 h-3.5" /> Accès complet à la plateforme
+            <Zap className="w-3.5 h-3.5" /> {t("badge")}
           </div>
-          <h1 className="text-4xl font-bold mb-4">Simple, transparent</h1>
+          <h1 className="text-4xl font-bold mb-4">{t("title")}</h1>
           <p className="text-lg" style={{ color: "var(--foreground-muted)" }}>
-            Un seul abonnement, tous les parcours, toute l&apos;IA.
+            {t("subtitle")}
           </p>
         </div>
 
@@ -65,21 +68,21 @@ export default function PricingPage() {
                   className="absolute -top-3 right-6 text-xs font-semibold px-3 py-1 rounded-full text-white"
                   style={{ background: "var(--primary)" }}
                 >
-                  {plan.badge}
+                  {t(plan.badge)}
                 </span>
               )}
-              <div className="text-sm font-medium mb-1" style={{ color: "var(--foreground-muted)" }}>{plan.label}</div>
-              <div className="text-sm mb-4" style={{ color: "var(--foreground-muted)" }}>{plan.description}</div>
+              <div className="text-sm font-medium mb-1" style={{ color: "var(--foreground-muted)" }}>{t(plan.label)}</div>
+              <div className="text-sm mb-4" style={{ color: "var(--foreground-muted)" }}>{t(plan.description)}</div>
               <div className="flex items-end gap-1 mb-6">
                 <span className="text-4xl font-bold">{plan.price}</span>
-                <span className="text-sm mb-1" style={{ color: "var(--foreground-muted)" }}>{plan.period}</span>
+                <span className="text-sm mb-1" style={{ color: "var(--foreground-muted)" }}>{t(plan.period)}</span>
               </div>
               <CheckoutButton
                 plan={plan.plan}
                 className="block w-full text-center text-white px-6 py-3 rounded-xl font-semibold text-sm transition-opacity hover:opacity-90 disabled:opacity-50"
                 style={{ background: "var(--primary)" }}
               >
-                Commencer
+                {t("start")}
               </CheckoutButton>
             </div>
           ))}
@@ -89,13 +92,13 @@ export default function PricingPage() {
         <div className="border rounded-2xl p-5 md:p-8" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <div className="flex items-center gap-2 mb-6">
             <Shield className="w-5 h-5" style={{ color: "var(--primary)" }} />
-            <h2 className="font-semibold">Inclus dans les deux formules</h2>
+            <h2 className="font-semibold">{t("features_title")}</h2>
           </div>
           <div className="grid md:grid-cols-2 gap-3">
-            {features.map((f) => (
+            {featureKeys.map((f) => (
               <div key={f} className="flex items-center gap-2 text-sm">
                 <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: "var(--success)" }} />
-                {f}
+                {t(f)}
               </div>
             ))}
           </div>
@@ -106,10 +109,9 @@ export default function PricingPage() {
           style={{ background: "rgba(99,102,241,0.04)", borderColor: "rgba(99,102,241,0.2)" }}>
           <Award className="w-8 h-8 flex-shrink-0 mt-1" style={{ color: "var(--primary)" }} />
           <div>
-            <div className="font-semibold mb-1">Certificat automatique à la fin du parcours</div>
+            <div className="font-semibold mb-1">{t("certificate_title")}</div>
             <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-              Généré automatiquement dès que ton GPA dépasse 14/20.
-              Vérifiable publiquement avec un code unique.
+              {t("certificate_description")}
             </p>
           </div>
         </div>
@@ -117,7 +119,7 @@ export default function PricingPage() {
         <div className="text-center mt-10">
           <Link href="/domains" className="inline-flex items-center gap-2 text-sm"
             style={{ color: "var(--foreground-muted)" }}>
-            Explorer les parcours gratuits <ChevronRight className="w-4 h-4" />
+            {t("explore_free")} <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
       </div>
