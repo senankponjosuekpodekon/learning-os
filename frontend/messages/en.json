@@ -35,13 +35,49 @@
     "footer_copyright": "© 2026 Learning OS. All rights reserved."
   },
   "about": {
+    "metadata_title": "About | Learning OS",
+    "metadata_description": "Learning OS is an autonomous career conversion platform combining generative AI, GPA and Seriousness Score to push cohorts into employment.",
+    "og_title": "About Learning OS",
+    "og_description": "Discover the Learning OS vision: learning engine, generative AI and company ecosystem for data-driven retraining.",
+    "jsonLd_description": "Learning OS is an autonomous career conversion platform combining generative AI, GPA and Seriousness Score.",
+    "jsonLd_slogan": "Autonomous retraining inspired by the Coding Academy",
     "hero_tag": "Learning OS",
     "hero_title": "An autonomous career conversion platform, inspired by the Coding Academy spirit.",
     "hero_subtitle": "We combine generative AI, academic metrics (GPA, Seriousness score) and human support to push entire cohorts into employment.",
     "hero_cta_primary": "Start now",
     "hero_cta_secondary": "Browse tracks",
+    "stats": [
+      { "value": "+120", "label": "modules generated" },
+      { "value": "92%", "label": "active learners every week" },
+      { "value": "4 roles", "label": "Admin · Reviewer · Pedagogue · Company" }
+    ],
+    "pillars": [
+      { "title": "Rigor", "description": "22h42 daily deadlines, strict grader, transparent scoring." },
+      { "title": "AI for learning", "description": "Review questions, voice feedback, modular brief generation." },
+      { "title": "Community", "description": "Virtual cohort, forum, leaderboard, promo lead, events." }
+    ],
     "roadmap_title": "Our roadmap",
     "roadmap_subtitle": "Since 2026, we defined three phases to deliver a full experience: robust learning engine, generative AI, then a company and alumni ecosystem.",
+    "milestones": [
+      { "title": "Phase 1 – Learning engine", "description": "Modules, grader, GPA, seriousness score, certificates.", "status": "done", "date": "Q3 2026" },
+      { "title": "Phase 2 – Generative AI", "description": "Personalized tracks, auto briefs, advanced AI review.", "status": "in-progress", "date": "Q4 2026" },
+      { "title": "Phase 3 – Company ecosystem", "description": "Offer matching, partners, company dashboard.", "status": "upcoming", "date": "2027" }
+    ],
+    "roles_title": "Roles & governance",
+    "roles_description": "Each cohort has an identified leader and multi-role follow-up: admins orchestrate, pedagogues support, reviewers evaluate, companies recruit.",
+    "leadership": [
+      { "role": "Pedagogy", "content": "Module design, correction standards, human support at 4 intervention levels." },
+      { "role": "Company", "content": "GPA matching, internship/job offers, real-time partner tracking." },
+      { "role": "Learner", "content": "Autonomous track, AI coach, personal analytics, verifiable certificates." }
+    ],
+    "commitment_title": "Learner commitment",
+    "commitment_list": [
+      "Daily 22h42 deadline with regularity tracking.",
+      "Forum, leaderboard and real-time notifications.",
+      "Automatic signed certificate + /verify/[code] page (coming soon) for public proof."
+    ],
+    "join_title": "Ready to join the cohort?",
+    "join_description": "We open sessions regularly. Take the entry test, choose your mode (classic or generative AI) and start building your portfolio.",
     "test_cta": "Take the entry test",
     "domains_cta": "Browse domains"
   },

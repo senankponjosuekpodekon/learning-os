@@ -1,85 +1,50 @@
-import type { Metadata } from "next"
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 import { CheckCircle2, Sparkles, Shield, Users, Flame, Globe, ArrowRight, Play } from "lucide-react"
 
-export const metadata: Metadata = {
-  title: "À propos | Learning OS",
-  description:
-    "Learning OS est une plateforme de reconversion autonome mêlant IA générative, GPA et Seriousness Score pour propulser des promos vers l'emploi.",
-  alternates: {
-    canonical: "https://learning-os.com/about",
-  },
-  authors: [{ name: "Learning OS" }],
-  openGraph: {
-    title: "À propos de Learning OS",
-    description:
-      "Découvrez la vision Learning OS : moteur pédagogique, IA générative et écosystème entreprises pour une reconversion pilotée par données.",
-    type: "website",
-    locale: "fr_FR",
-    url: "https://learning-os.com/about",
-  },
+export async function generateMetadata() {
+  const t = await getTranslations("about")
+  return {
+    title: t("metadata_title"),
+    description: t("metadata_description"),
+    alternates: {
+      canonical: "https://learning-os.com/about",
+    },
+    authors: [{ name: "Learning OS" }],
+    openGraph: {
+      title: t("og_title"),
+      description: t("og_description"),
+      type: "website",
+      locale: "fr_FR",
+      url: "https://learning-os.com/about",
+    },
+  }
 }
 
-const milestones = [
-  {
-    title: "Phase 1 – Moteur pédagogique",
-    description: "Modules, moulinette, GPA, serious score, certificats.",
-    status: "done",
-    date: "Q3 2026",
-  },
-  {
-    title: "Phase 2 – IA générative",
-    description: "Parcours personnalisés, briefs auto, review IA avancée.",
-    status: "in-progress",
-    date: "Q4 2026",
-  },
-  {
-    title: "Phase 3 – Écosystème entreprises",
-    description: "Matching offres, partenaires, dashboard entreprises.",
-    status: "upcoming",
-    date: "2027",
-  },
-]
+const pillarIcons = [Shield, Sparkles, Users]
+const commitmentIcons = [Flame, Globe, Shield]
 
-const stats = [
-  { value: "+120", label: "modules générés" },
-  { value: "92%", label: "apprenants actifs chaque semaine" },
-  { value: "4 rôles", label: "Admin · Reviewer · Pédagogue · Entreprise" },
-]
+function getMilestones(t: Awaited<ReturnType<typeof getTranslations>>) {
+  return t.raw("milestones") as { title: string; description: string; status: string; date: string }[]
+}
 
-const pillars = [
-  {
-    icon: Shield,
-    title: "Exigence",
-    description: "Deadlines 22h42, moulinette stricte, notation transparente.",
-  },
-  {
-    icon: Sparkles,
-    title: "IA au service de la pédagogie",
-    description: "Questions de review, feedback oral, generation de briefs modulaires.",
-  },
-  {
-    icon: Users,
-    title: "Communauté",
-    description: "Promo virtuelle, forum, classement, chef de promo, events.",
-  },
-]
+function getStats(t: Awaited<ReturnType<typeof getTranslations>>) {
+  return t.raw("stats") as { value: string; label: string }[]
+}
 
-const leadership = [
-  {
-    role: "Pédagogie",
-    content: "Design des modules, standards de correction, accompagnement humain à 4 niveaux d&apos;intervention.",
-  },
-  {
-    role: "Entreprise",
-    content: "Matching GPA, offres de stage/emploi, suivi partenaire en temps réel.",
-  },
-  {
-    role: "Apprenant",
-    content: "Parcours autonome, IA coach, analytics personnels, certificats vérifiables.",
-  },
-]
+function getPillars(t: Awaited<ReturnType<typeof getTranslations>>) {
+  const raw = t.raw("pillars") as { title: string; description: string }[]
+  return raw.map((p, i) => ({ ...p, icon: pillarIcons[i] }))
+}
+
+function getLeadership(t: Awaited<ReturnType<typeof getTranslations>>) {
+  return t.raw("leadership") as { role: string; content: string }[]
+}
+
+function getCommitmentList(t: Awaited<ReturnType<typeof getTranslations>>) {
+  const raw = t.raw("commitment_list") as string[]
+  return raw.map((content, i) => ({ content, icon: commitmentIcons[i] }))
+}
 
 export default async function AboutPage() {
   const t = await getTranslations("about")
@@ -88,11 +53,10 @@ export default async function AboutPage() {
     "@type": "Organization",
     name: "Learning OS",
     url: "https://learning-os.com",
-    description:
-      "Learning OS est une plateforme de reconversion autonome mêlant IA générative, GPA et Seriousness Score.",
+    description: t("jsonLd_description"),
     foundingDate: "2026",
     sameAs: ["https://www.linkedin.com/company/learning-os"],
-    slogan: "Reconversion autonome inspirée de la Coding Academy",
+    slogan: t("jsonLd_slogan"),
   }
 
   return (
@@ -134,7 +98,7 @@ export default async function AboutPage() {
               </div>
             </div>
             <div className="grid gap-4">
-              {stats.map((stat) => (
+              {getStats(t).map((stat) => (
                 <div key={stat.label} className="border rounded-2xl p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
                   <div className="text-3xl font-bold">{stat.value}</div>
                   <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>{stat.label}</div>
@@ -146,7 +110,7 @@ export default async function AboutPage() {
       </section>
 
       <section className="max-w-6xl mx-auto px-6 py-16 grid lg:grid-cols-3 gap-6">
-        {pillars.map((pillar) => (
+        {getPillars(t).map((pillar) => (
           <div key={pillar.title} className="border rounded-2xl p-6 h-full flex flex-col gap-3" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: "rgba(99,102,241,0.12)" }}>
               <pillar.icon className="w-5 h-5" style={{ color: "var(--primary)" }} />
@@ -160,13 +124,13 @@ export default async function AboutPage() {
       <section className="max-w-6xl mx-auto px-6 py-16 border-t" style={{ borderColor: "var(--border)" }}>
         <div className="grid lg:grid-cols-2 gap-10">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] mb-3" style={{ color: "var(--primary)" }}>Timeline</p>
+            <p className="text-xs uppercase tracking-[0.3em] mb-3" style={{ color: "var(--primary)" }}>{t("roadmap_title")}</p>
             <h2 className="text-2xl font-bold mb-4">{t("roadmap_title")}</h2>
             <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
               {t("roadmap_subtitle")}
             </p>
             <div className="space-y-4">
-              {milestones.map((milestone) => (
+              {getMilestones(t).map((milestone) => (
                 <div key={milestone.title} className="border rounded-2xl p-4 flex items-start gap-3" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
                   <CheckCircle2
                     className="w-5 h-5 mt-0.5"
@@ -189,11 +153,11 @@ export default async function AboutPage() {
             </div>
           </div>
           <div className="border rounded-3xl p-6 flex flex-col gap-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-            <h3 className="text-lg font-semibold">Rôles & gouvernance</h3>
+            <h3 className="text-lg font-semibold">{t("roles_title")}</h3>
             <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-              Chaque promo dispose d&apos;un leader identifié et d&apos;un suivi multi-rôle : admins orchestrent, pédagogues accompagnent, reviewers évaluent, entreprises recrutent.
+              {t("roles_description")}
             </p>
-            {leadership.map((item) => (
+            {getLeadership(t).map((item) => (
               <div key={item.role}>
                 <div className="text-sm font-semibold mb-1" style={{ color: "var(--foreground)" }}>{item.role}</div>
                 <p className="text-xs" style={{ color: "var(--foreground-muted)" }}>{item.content}</p>
@@ -206,26 +170,20 @@ export default async function AboutPage() {
       <section className="max-w-6xl mx-auto px-6 py-16 border-t" style={{ borderColor: "var(--border)" }}>
         <div className="grid lg:grid-cols-2 gap-8">
           <div className="border rounded-3xl p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-            <h3 className="text-lg font-semibold mb-3">Engagement apprenant</h3>
+            <h3 className="text-lg font-semibold mb-3">{t("commitment_title")}</h3>
             <ul className="space-y-3 text-sm" style={{ color: "var(--foreground-muted)" }}>
-              <li className="flex items-start gap-2">
-                <Flame className="w-4 h-4 mt-0.5" style={{ color: "var(--primary)" }} />
-                Deadline quotidienne à 22h42, avec tracking de la régularité.
-              </li>
-              <li className="flex items-start gap-2">
-                <Globe className="w-4 h-4 mt-0.5" style={{ color: "var(--primary)" }} />
-                Forum, leaderboard et notifications temps réel.
-              </li>
-              <li className="flex items-start gap-2">
-                <Shield className="w-4 h-4 mt-0.5" style={{ color: "var(--primary)" }} />
-                Certificat automatique signé + page `/verify/[code]` (à venir) pour preuve publique.
-              </li>
+              {getCommitmentList(t).map((item) => (
+                <li key={item.content} className="flex items-start gap-2">
+                  <item.icon className="w-4 h-4 mt-0.5" style={{ color: "var(--primary)" }} />
+                  {item.content}
+                </li>
+              ))}
             </ul>
           </div>
           <div className="border rounded-3xl p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-            <h3 className="text-lg font-semibold mb-3">Prêts à rejoindre la promo ?</h3>
+            <h3 className="text-lg font-semibold mb-3">{t("join_title")}</h3>
             <p className="text-sm mb-5" style={{ color: "var(--foreground-muted)" }}>
-              Nous ouvrons régulièrement des sessions. Passe le test d&apos;entrée, choisis ton mode (classique ou IA génératif) et commence à builder ton portfolio.
+              {t("join_description")}
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/onboarding/entry-test" prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--primary)" }}>

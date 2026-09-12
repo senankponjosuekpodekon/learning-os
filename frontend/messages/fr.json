@@ -35,13 +35,49 @@
     "footer_copyright": "© 2026 Learning OS. Tous droits réservés."
   },
   "about": {
+    "metadata_title": "À propos | Learning OS",
+    "metadata_description": "Learning OS est une plateforme de reconversion autonome mêlant IA générative, GPA et Seriousness Score pour propulser des promos vers l'emploi.",
+    "og_title": "À propos de Learning OS",
+    "og_description": "Découvrez la vision Learning OS : moteur pédagogique, IA générative et écosystème entreprises pour une reconversion pilotée par données.",
+    "jsonLd_description": "Learning OS est une plateforme de reconversion autonome mêlant IA générative, GPA et Seriousness Score.",
+    "jsonLd_slogan": "Reconversion autonome inspirée de la Coding Academy",
     "hero_tag": "Learning OS",
     "hero_title": "Une plateforme de reconversion autonome, inspirée par l'esprit Coding Academy.",
     "hero_subtitle": "Nous combinons IA générative, métriques académiques (GPA, Seriousness score) et accompagnement humain pour propulser des promos entières vers l'emploi.",
     "hero_cta_primary": "Commencer maintenant",
     "hero_cta_secondary": "Voir les parcours",
+    "stats": [
+      { "value": "+120", "label": "modules générés" },
+      { "value": "92%", "label": "apprenants actifs chaque semaine" },
+      { "value": "4 rôles", "label": "Admin · Reviewer · Pédagogue · Entreprise" }
+    ],
+    "pillars": [
+      { "title": "Exigence", "description": "Deadlines 22h42, moulinette stricte, notation transparente." },
+      { "title": "IA au service de la pédagogie", "description": "Questions de review, feedback oral, generation de briefs modulaires." },
+      { "title": "Communauté", "description": "Promo virtuelle, forum, classement, chef de promo, events." }
+    ],
     "roadmap_title": "Notre roadmap",
     "roadmap_subtitle": "Dès 2026, nous avons fixé trois phases pour livrer une expérience complète : moteur pédagogique robuste, IA générative, puis un écosystème entreprises et alumni.",
+    "milestones": [
+      { "title": "Phase 1 – Moteur pédagogique", "description": "Modules, moulinette, GPA, serious score, certificats.", "status": "done", "date": "Q3 2026" },
+      { "title": "Phase 2 – IA générative", "description": "Parcours personnalisés, briefs auto, review IA avancée.", "status": "in-progress", "date": "Q4 2026" },
+      { "title": "Phase 3 – Écosystème entreprises", "description": "Matching offres, partenaires, dashboard entreprises.", "status": "upcoming", "date": "2027" }
+    ],
+    "roles_title": "Rôles & gouvernance",
+    "roles_description": "Chaque promo dispose d'un leader identifié et d'un suivi multi-rôle : admins orchestrent, pédagogues accompagnent, reviewers évaluent, entreprises recrutent.",
+    "leadership": [
+      { "role": "Pédagogie", "content": "Design des modules, standards de correction, accompagnement humain à 4 niveaux d'intervention." },
+      { "role": "Entreprise", "content": "Matching GPA, offres de stage/emploi, suivi partenaire en temps réel." },
+      { "role": "Apprenant", "content": "Parcours autonome, IA coach, analytics personnels, certificats vérifiables." }
+    ],
+    "commitment_title": "Engagement apprenant",
+    "commitment_list": [
+      "Deadline quotidienne à 22h42, avec tracking de la régularité.",
+      "Forum, leaderboard et notifications temps réel.",
+      "Certificat automatique signé + page /verify/[code] (à venir) pour preuve publique."
+    ],
+    "join_title": "Prêts à rejoindre la promo ?",
+    "join_description": "Nous ouvrons régulièrement des sessions. Passe le test d'entrée, choisis ton mode (classique ou IA génératif) et commence à builder ton portfolio.",
     "test_cta": "Passer le test d'entrée",
     "domains_cta": "Voir les domaines"
   },
