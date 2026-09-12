@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import AdminCatalogClient, { type FieldSpec, type ColumnSpec } from "../AdminCatalogClient"
@@ -8,14 +8,8 @@ export default async function AdminMarketSkillsPage() {
   if (!token) redirect("/auth/login")
 
   const [skillsRes, domainsRes] = await Promise.all([
-    fetch(`${apiUrl}/api/admin/market-skills`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    }),
-    fetch(`${apiUrl}/api/catalog/domains`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    }),
+    apiFetchServer("/api/admin/market-skills", token),
+    apiFetchServer("/api/catalog/domains", token),
   ])
   if (skillsRes.status === 403) redirect("/dashboard")
   if (!skillsRes.ok) redirect("/auth/login")
