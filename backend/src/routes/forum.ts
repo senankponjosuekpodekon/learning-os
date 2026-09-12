@@ -21,7 +21,6 @@ const createThreadSchema = z.object({
 })
 
 const replySchema = z.object({
-  promoId: z.string().min(1),
   content: z.string().min(1),
   parentId: z.string().min(1),
 })
@@ -128,10 +127,19 @@ router.post("/replies", authMiddleware, async (req, res) => {
       return
     }
 
-    const { promoId, content, parentId } = parsed.data
+    const { content, parentId } = parsed.data
+    const parent = await db.forumPost.findUnique({
+      where: { id: parentId },
+      select: { promoId: true },
+    })
+    if (!parent) {
+      res.status(404).json({ error: "Discussion parente non trouvée." })
+      return
+    }
+
     const post = await db.forumPost.create({
       data: {
-        promoId,
+        promoId: parent.promoId,
         userId: req.user!.userId,
         content,
         parentId,
