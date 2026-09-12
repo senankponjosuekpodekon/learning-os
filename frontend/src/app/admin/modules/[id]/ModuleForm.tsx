@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Plus, Trash2, Save, Eye, EyeOff, Link as LinkIcon, CheckCircle2 } from "lucide-react"
@@ -15,7 +16,13 @@ type Module = {
   exercises: Exercise[]; skills: Skill[]
 }
 
-const levelOptions = ["BEGINNER", "INTERMEDIATE", "ADVANCED"]
+function getLevelOptions(t: ReturnType<typeof useTranslations>) {
+  return [
+    { value: "BEGINNER", label: t("level_beginner") },
+    { value: "INTERMEDIATE", label: t("level_intermediate") },
+    { value: "ADVANCED", label: t("level_advanced") },
+  ]
+}
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -65,6 +72,8 @@ function Textarea({ value, onChange, placeholder, rows = 3 }: {
 }
 
 export default function ModuleForm({ module, levels }: { module: Module | null; levels: Level[] }) {
+  const t = useTranslations("admin_module")
+  const levelOptions = getLevelOptions(t)
   const router = useRouter()
   const isNew = !module
 
@@ -110,7 +119,7 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
     setError("")
     setSuccess("")
     if (!form.code || !form.title || !form.levelId) {
-      setError("Code, titre et niveau sont requis.")
+      setError(t("required_fields_error"))
       return
     }
     setSaving(true)
@@ -131,13 +140,13 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
       )
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error ?? "Erreur serveur.")
+        setError(data.error ?? t("save_error"))
       } else {
-        setSuccess(isNew ? "Module créé avec succès !" : "Module mis à jour !")
+        setSuccess(isNew ? t("create_success") : t("update_success"))
         if (isNew) router.push(`/admin/modules/${data.id}`)
       }
     } catch {
-      setError("Erreur réseau.")
+      setError(t("network_error"))
     } finally {
       setSaving(false)
     }
@@ -148,14 +157,14 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
       {/* Infos générales */}
       <div className="border rounded-2xl p-6 space-y-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <h2 className="text-sm font-semibold uppercase tracking-wider" style={{ color: "var(--foreground-muted)" }}>
-          Informations générales
+          {t("general_info")}
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Code *">
-            <Input value={form.code} onChange={(v) => setForm({ ...form, code: v })} placeholder="WEB-01" />
+          <Field label={t("code_label")}>
+            <Input value={form.code} onChange={(v) => setForm({ ...form, code: v })} placeholder={t("code_placeholder")} />
           </Field>
-          <Field label="Niveau Parcours *">
+          <Field label={t("level_path_label")}>
             <select
               value={form.levelId}
               onChange={(e) => setForm({ ...form, levelId: e.target.value })}
@@ -171,52 +180,52 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
           </Field>
         </div>
 
-        <Field label="Titre *">
-          <Input value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder="Introduction au HTML" />
+        <Field label={t("title_label")}>
+          <Input value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder={t("title_placeholder")} />
         </Field>
 
-        <Field label="Description">
+        <Field label={t("description_label")}>
           <Textarea value={form.description} onChange={(v) => setForm({ ...form, description: v })}
-            placeholder="Contenu pédagogique du module..." rows={3} />
+            placeholder={t("description_placeholder")} rows={3} />
         </Field>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Field label="Difficulté">
+          <Field label={t("difficulty_label")}>
             <select
               value={form.level}
               onChange={(e) => setForm({ ...form, level: e.target.value })}
               className="w-full px-3 py-2.5 rounded-xl text-sm outline-none border"
               style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
             >
-              {levelOptions.map((l) => <option key={l} value={l}>{l}</option>)}
+              {levelOptions.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
             </select>
           </Field>
-          <Field label="Ordre">
+          <Field label={t("order_label")}>
             <Input type="number" value={form.order} onChange={(v) => setForm({ ...form, order: Number(v) })} />
           </Field>
-          <Field label="Durée (jours)">
+          <Field label={t("duration_label")}>
             <Input type="number" value={form.durationDays} onChange={(v) => setForm({ ...form, durationDays: Number(v) })} />
           </Field>
-          <Field label="Coef. GPA">
+          <Field label={t("gpa_weight_label")}>
             <Input type="number" value={form.gpaWeight} onChange={(v) => setForm({ ...form, gpaWeight: Number(v) })} />
           </Field>
         </div>
 
-        <Field label="PDF du brief (URL)">
+        <Field label={t("pdf_url_label")}>
           <div className="flex gap-2 items-center">
             <div className="flex-1">
               <Input value={form.pdfUrl ?? ""} onChange={(v) => setForm({ ...form, pdfUrl: v })}
-                placeholder="https://..." />
+                placeholder={t("pdf_url_placeholder")} />
             </div>
             {form.pdfUrl && (
               <>
                 <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--success)" }}>
-                  <CheckCircle2 className="w-3.5 h-3.5" /> PDF
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {t("pdf_ready")}
                 </div>
                 <a href={form.pdfUrl} target="_blank" rel="noopener noreferrer"
                   className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs border flex-shrink-0"
                   style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
-                  <LinkIcon className="w-3.5 h-3.5" /> Voir
+                  <LinkIcon className="w-3.5 h-3.5" /> {t("view")}
                 </a>
               </>
             )}
@@ -235,7 +244,7 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
             }}
           >
             {form.isPublished ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-            {form.isPublished ? "Publié" : "Brouillon"}
+            {form.isPublished ? t("published") : t("draft")}
           </button>
         </div>
       </div>
@@ -244,12 +253,12 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
       <div className="border rounded-2xl p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wider" style={{ color: "var(--foreground-muted)" }}>
-            Exercices ({exercises.length})
+            {t("exercises")} ({exercises.length})
           </h2>
           <button onClick={addExercise}
             className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-white"
             style={{ background: "var(--primary)" }}>
-            <Plus className="w-3.5 h-3.5" /> Ajouter
+            <Plus className="w-3.5 h-3.5" /> {t("add")}
           </button>
         </div>
         <div className="space-y-4">
@@ -257,7 +266,7 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
             <div key={i} className="border rounded-xl p-4 space-y-3" style={{ borderColor: "var(--border)", background: "var(--surface-2)" }}>
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>
-                  Exercice {i + 1}
+                  {t("exercise_n", { n: i + 1 })}
                 </span>
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-1.5 text-xs cursor-pointer" style={{ color: "var(--warning)" }}>
@@ -267,7 +276,7 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
                       onChange={(e) => updateExercise(i, "isDefi", e.target.checked)}
                       className="w-3.5 h-3.5"
                     />
-                    Défi
+                    {t("defi")}
                   </label>
                   <button onClick={() => removeExercise(i)} className="p-1 rounded hover:opacity-70"
                     style={{ color: "var(--error)" }}>
@@ -275,11 +284,11 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
                   </button>
                 </div>
               </div>
-              <Input value={ex.title} onChange={(v) => updateExercise(i, "title", v)} placeholder="Titre de l'exercice" />
+              <Input value={ex.title} onChange={(v) => updateExercise(i, "title", v)} placeholder={t("exercise_title_placeholder")} />
               <Textarea value={ex.description} onChange={(v) => updateExercise(i, "description", v)}
-                placeholder="Description de l'exercice..." rows={2} />
+                placeholder={t("exercise_description_placeholder")} rows={2} />
               <div className="flex items-center gap-3">
-                <label className="text-xs" style={{ color: "var(--foreground-muted)" }}>Difficulté :</label>
+                <label className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t("difficulty_colon")}</label>
                 {[1, 2, 3].map((d) => (
                   <button
                     key={d}
@@ -304,19 +313,19 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
       <div className="border rounded-2xl p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wider" style={{ color: "var(--foreground-muted)" }}>
-            Compétences visées ({skills.length})
+            {t("skills")} ({skills.length})
           </h2>
           <button onClick={addSkill}
             className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-white"
             style={{ background: "var(--primary)" }}>
-            <Plus className="w-3.5 h-3.5" /> Ajouter
+            <Plus className="w-3.5 h-3.5" /> {t("add")}
           </button>
         </div>
         <div className="space-y-2">
           {skills.map((sk, i) => (
             <div key={i} className="flex gap-2">
               <div className="flex-1">
-                <Input value={sk.name} onChange={(v) => updateSkill(i, v)} placeholder="Ex : Maîtriser les balises sémantiques" />
+                <Input value={sk.name} onChange={(v) => updateSkill(i, v)} placeholder={t("skill_placeholder")} />
               </div>
               <button onClick={() => removeSkill(i)} className="px-3 py-2 rounded-xl hover:opacity-70"
                 style={{ color: "var(--error)" }}>
@@ -346,7 +355,7 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
           className="text-sm px-4 py-2.5 rounded-xl border"
           style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}
         >
-          Annuler
+          {t("cancel")}
         </button>
         <button
           onClick={handleSubmit}
@@ -355,7 +364,7 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
           style={{ background: "var(--primary)" }}
         >
           <Save className="w-4 h-4" />
-          {saving ? "Enregistrement..." : isNew ? "Créer le module" : "Enregistrer"}
+          {saving ? t("saving") : isNew ? t("create") : t("save")}
         </button>
       </div>
     </div>

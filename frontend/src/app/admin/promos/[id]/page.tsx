@@ -1,6 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect, notFound } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import PromoAdminClient from "./PromoAdminClient"
 
 type User = { id: string; name: string | null; firstName: string | null; lastName: string | null; email: string }
@@ -16,6 +17,7 @@ export default async function AdminPromoDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  const t = await getTranslations("admin_promo")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -50,7 +52,7 @@ export default async function AdminPromoDetailPage({
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto">
       <h1 className="text-2xl font-bold mb-8">
-        {id === "new" ? "Nouvelle promotion" : `Gérer — ${promo?.name}`}
+        {id === "new" ? t("new_title") : t("manage_title", { name: promo?.name ?? "" })}
       </h1>
       <PromoAdminClient
         promo={promo}

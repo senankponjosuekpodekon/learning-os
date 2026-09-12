@@ -1,6 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import Link from "next/link"
 import { Users, BookOpen, FolderOpen, TrendingUp, AlertTriangle, Clock, Inbox } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
@@ -24,6 +25,7 @@ type RecentSubmission = {
 }
 
 export default async function AdminPage() {
+  const t = await getTranslations("admin_dashboard")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -36,16 +38,16 @@ export default async function AdminPage() {
   const recentSubmissions = data.recentSubmissions
 
   const stats = [
-    { label: "Apprenants", value: totalUsers, icon: Users, color: "var(--primary)", bg: "rgba(99,102,241,0.1)" },
-    { label: "Modules", value: totalModules, icon: BookOpen, color: "var(--warning)", bg: "rgba(245,158,11,0.1)" },
-    { label: "Promos actives", value: totalPromos, icon: FolderOpen, color: "var(--success)", bg: "rgba(16,185,129,0.1)" },
-    { label: "Inscriptions actives", value: activeEnrollments, icon: TrendingUp, color: "#EC4899", bg: "rgba(236,72,153,0.1)" },
+    { label: t("learners"), value: totalUsers, icon: Users, color: "var(--primary)", bg: "rgba(99,102,241,0.1)" },
+    { label: t("modules"), value: totalModules, icon: BookOpen, color: "var(--warning)", bg: "rgba(245,158,11,0.1)" },
+    { label: t("active_promos"), value: totalPromos, icon: FolderOpen, color: "var(--success)", bg: "rgba(16,185,129,0.1)" },
+    { label: t("active_enrollments"), value: activeEnrollments, icon: TrendingUp, color: "#EC4899", bg: "rgba(236,72,153,0.1)" },
   ]
 
   return (
     <div className="p-4 md:p-8 max-w-6xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold mb-1">Vue d&apos;ensemble</h1>
+        <h1 className="text-2xl font-bold mb-1">{t("title")}</h1>
         <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
           {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         </p>
@@ -77,10 +79,10 @@ export default async function AdminPage() {
               <AlertTriangle className="w-5 h-5 flex-shrink-0" style={{ color: "var(--error)" }} />
               <div>
                 <div className="text-sm font-medium" style={{ color: "var(--error)" }}>
-                  {lowSeriousness} apprenant{lowSeriousness > 1 ? "s" : ""} avec score sérieux &lt; 60
+                  {t(lowSeriousness <= 1 ? "low_seriousness_one" : "low_seriousness_other", { count: lowSeriousness })}
                 </div>
                 <Link href="/admin/users?filter=low_seriousness" className="text-xs hover:underline" style={{ color: "var(--foreground-muted)" }}>
-                  Voir la liste →
+                  {t("view_list")}
                 </Link>
               </div>
             </div>
@@ -91,10 +93,10 @@ export default async function AdminPage() {
               <Clock className="w-5 h-5 flex-shrink-0" style={{ color: "var(--warning)" }} />
               <div>
                 <div className="text-sm font-medium" style={{ color: "var(--warning)" }}>
-                  {pendingReviews} revue{pendingReviews > 1 ? "s" : ""} planifiée{pendingReviews > 1 ? "s" : ""}
+                  {t(pendingReviews <= 1 ? "pending_reviews_one" : "pending_reviews_other", { count: pendingReviews })}
                 </div>
                 <Link href="/reviewer" className="text-xs hover:underline" style={{ color: "var(--foreground-muted)" }}>
-                  Voir le planning →
+                  {t("view_planning")}
                 </Link>
               </div>
             </div>
@@ -105,14 +107,14 @@ export default async function AdminPage() {
       {/* Soumissions récentes */}
       <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <div className="px-4 md:px-6 py-4 border-b flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
-          <div className="text-sm font-semibold">Soumissions récentes</div>
+          <div className="text-sm font-semibold">{t("recent_submissions")}</div>
         </div>
         <div className="divide-y" style={{ borderColor: "var(--border)" }}>
           {recentSubmissions.length === 0 ? (
             <div className="px-4 md:px-6 py-6">
               <EmptyState
-                title="Aucune soumission"
-                description="Les dernières soumissions des apprenants apparaîtront ici."
+                title={t("empty_submissions_title")}
+                description={t("empty_submissions_description")}
                 icon={<Inbox className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
               />
             </div>
@@ -131,7 +133,7 @@ export default async function AdminPage() {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate">
-                    {sub.user.firstName ?? sub.user.name ?? "Apprenant"}
+                    {sub.user.firstName ?? sub.user.name ?? t("learner_fallback")}
                   </div>
                   <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
                     {sub.module.code} — {sub.module.title}
@@ -153,10 +155,10 @@ export default async function AdminPage() {
                           : "var(--foreground-muted)",
                     }}
                   >
-                    {sub.status === "PASSED" ? "Validé"
-                      : sub.status === "FAILED" ? "Échoué"
-                      : sub.status === "CORRECTING" ? "En correction"
-                      : "En attente"}
+                    {sub.status === "PASSED" ? t("status_passed")
+                      : sub.status === "FAILED" ? t("status_failed")
+                      : sub.status === "CORRECTING" ? t("status_correcting")
+                      : t("status_pending")}
                   </div>
                   {sub.score !== null && (
                     <div className="text-xs mt-0.5 font-bold"

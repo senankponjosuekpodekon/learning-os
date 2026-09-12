@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Sparkles, Loader2, CheckCircle2, ChevronRight } from "lucide-react"
@@ -24,12 +25,16 @@ type GeneratedTrack = {
   }>
 }
 
-const PROVIDERS = [
-  { value: "ollama" as const, label: "🖥️ Ollama (local)", desc: "qwen2.5-coder · Gratuit · Privé" },
-  { value: "openai" as const, label: "☁️ OpenAI", desc: "gpt-4o-mini · ~$0.0005/module" },
-]
+function getProviders(t: ReturnType<typeof useTranslations>) {
+  return [
+    { value: "ollama" as const, label: t("provider_ollama_label"), desc: t("provider_ollama_desc") },
+    { value: "openai" as const, label: t("provider_openai_label"), desc: t("provider_openai_desc") },
+  ]
+}
 
 export default function GenerateTrackClient({ domains }: { domains: Domain[] }) {
+  const t = useTranslations("admin_track")
+  const PROVIDERS = getProviders(t)
   const router = useRouter()
 
   const [form, setForm] = useState({
@@ -71,14 +76,14 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error ?? "Erreur serveur.")
+        setError(data.error ?? t("save_error"))
         setStatus("error")
       } else {
         setResult(data)
         setStatus("done")
       }
     } catch {
-      setError("Erreur réseau. Ollama est-il démarré ?")
+      setError(t("network_error"))
       setStatus("error")
     }
   }
@@ -96,7 +101,7 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
     <div className="space-y-5">
       <div className="border rounded-2xl p-6 space-y-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <div>
-          <label className="block text-sm font-medium mb-2">Domaine *</label>
+          <label className="block text-sm font-medium mb-2">{t("domain_label")}</label>
           <select
             value={form.domainId}
             onChange={(e) => updateField("domainId", e.target.value)}
@@ -110,18 +115,18 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">Nom du parcours *</label>
+          <label className="block text-sm font-medium mb-2">{t("name_label")}</label>
           <input
             value={form.name}
             onChange={(e) => updateField("name", e.target.value)}
-            placeholder="Ex : Développeur Full-Stack JavaScript"
+            placeholder={t("name_placeholder")}
             className="w-full px-3 py-2.5 rounded-xl text-sm outline-none border"
             style={inputStyle}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">Slug *</label>
+          <label className="block text-sm font-medium mb-2">{t("slug_label")}</label>
           <input
             value={form.slug}
             onChange={(e) => updateField("slug", e.target.value)}
@@ -131,22 +136,22 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">Métier visé *</label>
+          <label className="block text-sm font-medium mb-2">{t("target_job_label")}</label>
           <input
             value={form.targetJob}
             onChange={(e) => updateField("targetJob", e.target.value)}
-            placeholder="Ex : Développeur web full-stack"
+            placeholder={t("target_job_placeholder")}
             className="w-full px-3 py-2.5 rounded-xl text-sm outline-none border"
             style={inputStyle}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">Description / contexte</label>
+          <label className="block text-sm font-medium mb-2">{t("description_label")}</label>
           <textarea
             value={form.description}
             onChange={(e) => updateField("description", e.target.value)}
-            placeholder="Objectifs, public cible, pré-requis..."
+            placeholder={t("description_placeholder")}
             rows={3}
             className="w-full px-3 py-2.5 rounded-xl text-sm outline-none border"
             style={inputStyle}
@@ -155,7 +160,7 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
 
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-2">Niveaux</label>
+            <label className="block text-sm font-medium mb-2">{t("levels_label")}</label>
             <input
               type="number"
               min={1}
@@ -167,7 +172,7 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-2">Modules/niveau</label>
+            <label className="block text-sm font-medium mb-2">{t("modules_per_level_label")}</label>
             <input
               type="number"
               min={1}
@@ -179,7 +184,7 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-2">Durée module (j)</label>
+            <label className="block text-sm font-medium mb-2">{t("module_duration_label")}</label>
             <input
               type="number"
               min={1}
@@ -193,11 +198,11 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
         </div>
 
         <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-          Estimation : <strong>{totalModules}</strong> modules · <strong>{estimatedMonths}</strong> mois
+          {t("estimation", { modules: totalModules, months: estimatedMonths })}
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">Provider IA</label>
+          <label className="block text-sm font-medium mb-2">{t("provider_label")}</label>
           <div className="flex gap-3">
             {PROVIDERS.map((opt) => (
               <button
@@ -227,19 +232,19 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
           {status === "generating" ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              Génération en cours... (peut prendre 30–120s)
+              {t("generating_button")}
             </>
           ) : (
             <>
               <Sparkles className="w-4 h-4" />
-              Générer le parcours
+              {t("generate_button")}
             </>
           )}
         </button>
 
         {status === "generating" && (
           <div className="text-xs text-center animate-pulse" style={{ color: "var(--foreground-muted)" }}>
-            L&apos;IA construit le syllabus, les modules et les exercices... 🧠
+            {t("generating_message")}
           </div>
         )}
       </div>
@@ -256,13 +261,13 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
           <div className="px-5 py-4 border-b flex items-center gap-2"
             style={{ borderColor: "var(--border)", background: "rgba(16,185,129,0.05)" }}>
             <CheckCircle2 className="w-4 h-4" style={{ color: "var(--success)" }} />
-            <span className="text-sm font-semibold" style={{ color: "var(--success)" }}>Parcours généré !</span>
+            <span className="text-sm font-semibold" style={{ color: "var(--success)" }}>{t("generated_success")}</span>
             <span className="text-xs ml-auto px-2 py-0.5 rounded-full"
               style={{
                 background: result.source === "ollama" ? "rgba(99,102,241,0.1)" : result.source === "openai" ? "rgba(16,185,129,0.1)" : "var(--surface-2)",
                 color: result.source === "ollama" ? "var(--primary)" : result.source === "openai" ? "var(--success)" : "var(--foreground-muted)",
               }}>
-              {result.source === "ollama" ? "🖥️ via Ollama" : result.source === "openai" ? "☁️ via OpenAI" : "📐 fallback structuré"}
+              {result.source === "ollama" ? t("via_ollama") : result.source === "openai" ? t("via_openai") : t("via_fallback")}
             </span>
           </div>
           <div className="p-5 space-y-4">
@@ -293,14 +298,14 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
                 className="px-4 py-2 rounded-xl text-sm border"
                 style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}
               >
-                Régénérer
+                {t("regenerate")}
               </button>
               <button
                 onClick={() => router.push(`/admin/tracks`)}
                 className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-medium text-white"
                 style={{ background: "var(--primary)" }}
               >
-                Voir les tracks <ChevronRight className="w-4 h-4" />
+                {t("view_tracks")} <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>

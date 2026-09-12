@@ -1,6 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect, notFound } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import ModuleForm from "./ModuleForm"
 
 type Level = { id: string; name: string; order: number; track: { name: string; domain: { name: string } } }
@@ -17,6 +18,7 @@ export default async function AdminModuleEditPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  const t = await getTranslations("admin_module")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -39,7 +41,7 @@ export default async function AdminModuleEditPage({
   return (
     <div className="p-4 md:p-8 max-w-3xl mx-auto">
       <h1 className="text-2xl font-bold mb-8">
-        {id === "new" ? "Nouveau module" : `Éditer — ${module?.code}`}
+        {id === "new" ? t("new_title") : t("edit_title", { code: module?.code ?? "" })}
       </h1>
       <ModuleForm
         module={module}

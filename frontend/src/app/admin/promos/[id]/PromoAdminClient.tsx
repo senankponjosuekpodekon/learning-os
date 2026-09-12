@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Save, UserPlus, Trash2, Search } from "lucide-react"
@@ -23,6 +24,7 @@ export default function PromoAdminClient({
   tracks: Track[]
   allUsers: User[]
 }) {
+  const t = useTranslations("admin_promo")
   const router = useRouter()
   const isNew = !promo
 
@@ -53,7 +55,7 @@ export default function PromoAdminClient({
   const handleSave = async () => {
     setError(""); setSuccess("")
     if (!form.name || !form.trackId || !form.startDate) {
-      setError("Nom, parcours et date de démarrage requis.")
+      setError(t("required_fields_error"))
       return
     }
     setSaving(true)
@@ -66,8 +68,8 @@ export default function PromoAdminClient({
         }
       )
       const data = await res.json()
-      if (!res.ok) { setError(data.error ?? "Erreur."); return }
-      setSuccess(isNew ? "Promotion créée !" : "Mise à jour enregistrée !")
+      if (!res.ok) { setError(data.error ?? t("save_error")); return }
+      setSuccess(isNew ? t("create_success") : t("update_success"))
       if (isNew) router.push(`/admin/promos/${data.id}`)
     } finally {
       setSaving(false)
@@ -101,18 +103,18 @@ export default function PromoAdminClient({
       {/* Formulaire promo */}
       <div className="border rounded-2xl p-6 space-y-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <h2 className="text-sm font-semibold uppercase tracking-wider" style={{ color: "var(--foreground-muted)" }}>
-          Informations
+          {t("information")}
         </h2>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1.5">Nom *</label>
+            <label className="block text-sm font-medium mb-1.5">{t("name_label")}</label>
             <input className={inputClass} style={inputStyle} value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="Promo Septembre 2026" />
+              placeholder={t("name_placeholder")} />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1.5">Parcours *</label>
+            <label className="block text-sm font-medium mb-1.5">{t("track_label")}</label>
             <select className={inputClass} style={inputStyle} value={form.trackId}
               onChange={(e) => setForm({ ...form, trackId: e.target.value })}>
               {tracks.map((t) => (
@@ -124,19 +126,19 @@ export default function PromoAdminClient({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1.5">Statut</label>
+            <label className="block text-sm font-medium mb-1.5">{t("status_label")}</label>
             <select className={inputClass} style={inputStyle} value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value })}>
-              {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+              {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{t(`status_${s.toLowerCase()}` as const)}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1.5">Taille max</label>
+            <label className="block text-sm font-medium mb-1.5">{t("max_size_label")}</label>
             <input type="number" className={inputClass} style={inputStyle} value={form.maxSize}
               onChange={(e) => setForm({ ...form, maxSize: Number(e.target.value) })} />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1.5">Date de début *</label>
+            <label className="block text-sm font-medium mb-1.5">{t("start_date_label")}</label>
             <input type="date" className={inputClass} style={inputStyle} value={form.startDate}
               onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
           </div>
@@ -158,7 +160,7 @@ export default function PromoAdminClient({
             className="flex items-center gap-2 text-sm text-white px-5 py-2.5 rounded-xl font-medium disabled:opacity-60"
             style={{ background: "var(--primary)" }}>
             <Save className="w-4 h-4" />
-            {saving ? "Enregistrement..." : isNew ? "Créer la promo" : "Enregistrer"}
+            {saving ? t("saving") : isNew ? t("create") : t("save")}
           </button>
         </div>
       </div>
@@ -168,7 +170,7 @@ export default function PromoAdminClient({
         <div className="border rounded-2xl p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold uppercase tracking-wider" style={{ color: "var(--foreground-muted)" }}>
-              Membres ({members.length}/{form.maxSize})
+              {t("members")} ({members.length}/{form.maxSize})
             </h2>
           </div>
 
@@ -180,7 +182,7 @@ export default function PromoAdminClient({
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher un apprenant à ajouter..."
+                placeholder={t("search_placeholder")}
                 className="flex-1 bg-transparent text-sm outline-none"
                 style={{ color: "var(--foreground)" }}
               />
@@ -203,7 +205,7 @@ export default function PromoAdminClient({
                       className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg text-white disabled:opacity-50"
                       style={{ background: "var(--primary)" }}
                     >
-                      <UserPlus className="w-3.5 h-3.5" /> Ajouter
+                      <UserPlus className="w-3.5 h-3.5" /> {t("add")}
                     </button>
                   </div>
                 ))}
@@ -211,7 +213,7 @@ export default function PromoAdminClient({
             )}
             {search.length > 1 && filteredUsers.length === 0 && (
               <div className="text-xs px-3 py-2" style={{ color: "var(--foreground-muted)" }}>
-                Aucun apprenant trouvé ou déjà membre.
+                {t("no_users_found")}
               </div>
             )}
           </div>
@@ -220,7 +222,7 @@ export default function PromoAdminClient({
           <div className="border rounded-xl overflow-hidden" style={{ borderColor: "var(--border)" }}>
             {members.length === 0 ? (
               <div className="text-center py-8 text-sm" style={{ color: "var(--foreground-muted)" }}>
-                Aucun membre — commence par en ajouter.
+                {t("no_members")}
               </div>
             ) : (
               <div className="divide-y" style={{ borderColor: "var(--border)" }}>

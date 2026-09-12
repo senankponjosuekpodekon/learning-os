@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Sparkles, Loader2, CheckCircle2, ChevronRight } from "lucide-react"
@@ -12,11 +13,13 @@ type GeneratedModule = {
   skills: Array<{ name: string }>
 }
 
-const LEVEL_OPTIONS = [
-  { value: "BEGINNER", label: "Débutant" },
-  { value: "INTERMEDIATE", label: "Intermédiaire" },
-  { value: "ADVANCED", label: "Avancé" },
-]
+function getLevelOptions(t: ReturnType<typeof useTranslations>) {
+  return [
+    { value: "BEGINNER", label: t("level_beginner") },
+    { value: "INTERMEDIATE", label: t("level_intermediate") },
+    { value: "ADVANCED", label: t("level_advanced") },
+  ]
+}
 
 const DURATION_OPTIONS = [1, 2, 3, 4, 5, 7]
 
@@ -32,6 +35,8 @@ const TOPIC_SUGGESTIONS = [
 ]
 
 export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
+  const t = useTranslations("admin_module")
+  const LEVEL_OPTIONS = getLevelOptions(t)
   const router = useRouter()
 
   const [form, setForm] = useState({
@@ -59,14 +64,14 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error ?? "Erreur serveur.")
+        setError(data.error ?? t("save_error"))
         setStatus("error")
       } else {
         setResult(data)
         setStatus("done")
       }
     } catch {
-      setError("Erreur réseau. Ollama est-il démarré ?")
+      setError(t("network_error"))
       setStatus("error")
     }
   }
@@ -81,7 +86,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
       <div className="border rounded-2xl p-6 space-y-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
 
         <div>
-          <label className="block text-sm font-medium mb-2">Niveau du parcours</label>
+          <label className="block text-sm font-medium mb-2">{t("generate_level_label")}</label>
           <select
             value={form.levelId}
             onChange={(e) => setForm({ ...form, levelId: e.target.value })}
@@ -97,11 +102,11 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">Sujet du module *</label>
+          <label className="block text-sm font-medium mb-2">{t("generate_topic_label")}</label>
           <input
             value={form.topic}
             onChange={(e) => setForm({ ...form, topic: e.target.value })}
-            placeholder="Ex : Introduction aux variables JavaScript"
+            placeholder={t("generate_topic_placeholder")}
             className="w-full px-3 py-2.5 rounded-xl text-sm outline-none border"
             style={inputStyle}
           />
@@ -122,7 +127,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-2">Niveau de difficulté</label>
+            <label className="block text-sm font-medium mb-2">{t("generate_difficulty_label")}</label>
             <div className="flex gap-2">
               {LEVEL_OPTIONS.map((opt) => (
                 <button
@@ -142,7 +147,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-2">Durée (jours)</label>
+            <label className="block text-sm font-medium mb-2">{t("generate_duration_label")}</label>
             <div className="flex gap-1.5">
               {DURATION_OPTIONS.map((d) => (
                 <button
@@ -156,7 +161,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
                     fontWeight: form.durationDays === d ? 600 : 400,
                   }}
                 >
-                  {d}j
+                  {t("day_short", { d })}
                 </button>
               ))}
             </div>
@@ -165,11 +170,11 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
 
         {/* Sélecteur provider */}
         <div>
-          <label className="block text-sm font-medium mb-2">Provider IA</label>
+          <label className="block text-sm font-medium mb-2">{t("generate_provider_label")}</label>
           <div className="flex gap-3">
             {([
-              { value: "ollama", label: "🖥️ Ollama (local)", desc: "qwen2.5-coder · Gratuit · Privé" },
-              { value: "openai", label: "☁️ OpenAI", desc: "gpt-4o-mini · ~$0.0005/module" },
+              { value: "ollama", label: t("provider_ollama_label"), desc: t("provider_ollama_desc") },
+              { value: "openai", label: t("provider_openai_label"), desc: t("provider_openai_desc") },
             ] as const).map((opt) => (
               <button
                 key={opt.value}
@@ -189,12 +194,12 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
           </div>
           {form.provider === "openai" && (
             <div className="text-xs mt-2 px-3 py-2 rounded-lg" style={{ background: "rgba(245,158,11,0.08)", color: "var(--warning)" }}>
-              ⚠️ Nécessite <code>OPENAI_API_KEY</code> dans l&apos;environnement backend
+              {t("openai_warning")}
             </div>
           )}
           {form.provider === "ollama" && (
             <div className="text-xs mt-2 px-3 py-2 rounded-lg" style={{ background: "rgba(99,102,241,0.06)", color: "var(--foreground-muted)" }}>
-              Assure-toi qu&apos;Ollama est démarré : <code>ollama serve</code>
+              {t("ollama_tip")}
             </div>
           )}
         </div>
@@ -208,19 +213,19 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
           {status === "generating" ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              Génération en cours... (peut prendre 20–60s)
+              {t("generate_button_generating")}
             </>
           ) : (
             <>
               <Sparkles className="w-4 h-4" />
-              Générer avec Ollama
+              {t("generate_button_idle")}
             </>
           )}
         </button>
 
         {status === "generating" && (
           <div className="text-xs text-center animate-pulse" style={{ color: "var(--foreground-muted)" }}>
-            qwen2.5-coder:7b génère le module... le modèle tourne localement, sois patient 🧠
+            {t("generating_message")}
           </div>
         )}
       </div>
@@ -231,7 +236,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
           style={{ background: "rgba(239,68,68,0.05)", borderColor: "rgba(239,68,68,0.2)", color: "var(--error)" }}>
           ⚠️ {error}
           <div className="text-xs mt-1" style={{ color: "var(--foreground-muted)" }}>
-            Assure-toi qu&apos;Ollama est lancé : <code>ollama serve</code>
+            {t("error_tip")}
           </div>
         </div>
       )}
@@ -242,13 +247,13 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
           <div className="px-5 py-4 border-b flex items-center gap-2"
             style={{ borderColor: "var(--border)", background: "rgba(16,185,129,0.05)" }}>
             <CheckCircle2 className="w-4 h-4" style={{ color: "var(--success)" }} />
-            <span className="text-sm font-semibold" style={{ color: "var(--success)" }}>Module généré !</span>
+            <span className="text-sm font-semibold" style={{ color: "var(--success)" }}>{t("generated_success")}</span>
             <span className="text-xs ml-auto px-2 py-0.5 rounded-full"
               style={{
               background: result.source === "ollama" ? "rgba(99,102,241,0.1)" : result.source === "openai" ? "rgba(16,185,129,0.1)" : "var(--surface-2)",
               color: result.source === "ollama" ? "var(--primary)" : result.source === "openai" ? "var(--success)" : "var(--foreground-muted)",
             }}>
-              {result.source === "ollama" ? "🖥️ via Ollama" : result.source === "openai" ? "☁️ via OpenAI" : "📐 fallback structuré"}
+              {result.source === "ollama" ? t("via_ollama") : result.source === "openai" ? t("via_openai") : t("via_fallback")}
             </span>
           </div>
           <div className="p-5 space-y-4">
@@ -262,7 +267,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
 
             <div>
               <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--foreground-muted)" }}>
-                Exercices
+                {t("exercises_title")}
               </div>
               <div className="space-y-1.5">
                 {result.module.exercises.map((ex, i) => (
@@ -271,7 +276,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
                       {"★".repeat(ex.difficulty)}{"☆".repeat(3 - ex.difficulty)}
                     </span>
                     <span>{ex.title}</span>
-                    {ex.isDefi && <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: "rgba(245,158,11,0.1)", color: "var(--warning)" }}>Défi</span>}
+                    {ex.isDefi && <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: "rgba(245,158,11,0.1)", color: "var(--warning)" }}>{t("defi")}</span>}
                   </div>
                 ))}
               </div>
@@ -279,7 +284,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
 
             <div>
               <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--foreground-muted)" }}>
-                Compétences
+                {t("skills_title")}
               </div>
               <div className="flex flex-wrap gap-2">
                 {result.module.skills.map((s, i) => (
@@ -297,14 +302,14 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
                 className="px-4 py-2 rounded-xl text-sm border"
                 style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}
               >
-                Régénérer
+                {t("regenerate")}
               </button>
               <button
                 onClick={() => router.push(`/admin/modules/${result.module.id}`)}
                 className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-medium text-white"
                 style={{ background: "var(--primary)" }}
               >
-                Éditer et publier <ChevronRight className="w-4 h-4" />
+                {t("edit_and_publish")} <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>

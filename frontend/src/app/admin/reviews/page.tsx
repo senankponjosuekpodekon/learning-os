@@ -1,13 +1,16 @@
-import type { Metadata } from "next"
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import { Calendar, CheckCircle, Clock, User } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 
-export const metadata: Metadata = {
-  title: "Reviews admin",
-  description: "Gestion des reviews planifiées pour les apprenants.",
+export async function generateMetadata() {
+  const t = await getTranslations("admin_reviews")
+  return {
+    title: t("title"),
+    description: t("empty_description"),
+  }
 }
 
 type Review = {
@@ -20,6 +23,7 @@ type Review = {
 }
 
 export default async function AdminReviewsPage() {
+  const t = await getTranslations("admin_reviews")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -32,12 +36,12 @@ export default async function AdminReviewsPage() {
 
   return (
     <div className="p-4 md:p-8 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Reviews</h1>
+      <h1 className="text-2xl font-bold mb-6">{t("title")}</h1>
 
       {reviews.length === 0 ? (
         <EmptyState
-          title="Aucune review planifiée"
-          description="Les reviews planifiées pour les apprenants apparaîtront ici."
+          title={t("empty_title")}
+          description={t("empty_description")}
           icon={<Calendar className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
         />
       ) : (
@@ -57,7 +61,7 @@ export default async function AdminReviewsPage() {
                     <span className="flex items-center gap-1"><Clock className="w-3 h-3" />
                       {r.scheduledAt
                         ? new Date(r.scheduledAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
-                        : "Non planifiée"}
+                        : t("unscheduled")}
                     </span>
                   </div>
                 </div>
@@ -69,9 +73,9 @@ export default async function AdminReviewsPage() {
                   )}
                   <div className="text-xs px-2 py-1 rounded-full border" style={{ borderColor: "var(--border)" }}>
                     {r.status === "SCHEDULED" ? (
-                      <span className="flex items-center gap-1" style={{ color: "var(--primary)" }}><Clock className="w-3 h-3" /> Planifiée</span>
+                      <span className="flex items-center gap-1" style={{ color: "var(--primary)" }}><Clock className="w-3 h-3" /> {t("scheduled")}</span>
                     ) : r.status === "COMPLETED" ? (
-                      <span className="flex items-center gap-1" style={{ color: "var(--success)" }}><CheckCircle className="w-3 h-3" /> Faite</span>
+                      <span className="flex items-center gap-1" style={{ color: "var(--success)" }}><CheckCircle className="w-3 h-3" /> {t("completed")}</span>
                     ) : (
                       <span>{r.status}</span>
                     )}
