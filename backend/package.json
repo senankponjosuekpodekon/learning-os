@@ -19,6 +19,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1131.0",
     "@prisma/client": "^6.0.0",
+    "@sentry/node": "^10.74.0",
     "@types/compression": "^1.8.1",
     "adm-zip": "0.5.8",
     "bcryptjs": "^2.4.3",

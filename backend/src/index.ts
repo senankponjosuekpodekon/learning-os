@@ -1,4 +1,5 @@
 import "dotenv/config"
+import "./lib/sentry"
 import { app } from "./app"
 import { db } from "./lib/db"
 import { closeCertificateBrowser } from "./lib/certificate"
