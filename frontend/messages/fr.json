@@ -127,7 +127,21 @@
     "no_offers": "Aucune offre publiée.",
     "status_open": "Ouverte",
     "status_paused": "En pause",
-    "status_closed": "Fermée"
+    "status_closed": "Fermée",
+    "delete_confirm": "Supprimer cette offre ?",
+    "candidates_count": "Candidatures ({count})",
+    "no_applications_yet": "Aucune candidature pour le moment.",
+    "no_applications_received": "Aucune candidature reçue.",
+    "months": "{count} mois",
+    "gpa_label": "GPA {value}",
+    "seriousness_label": "Sérieux {value}%",
+    "message_label": "Message : {message}",
+    "notes_placeholder": "Notes internes...",
+    "status_PENDING": "À traiter",
+    "status_REVIEWING": "En cours d'étude",
+    "status_ACCEPTED": "Acceptée",
+    "status_REJECTED": "Refusée",
+    "status_WITHDRAWN": "Retirée"
   },
   "admin_forum": {
     "title": "Modération forum",

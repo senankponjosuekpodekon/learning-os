@@ -128,7 +128,7 @@ export default function RecruiterDashboardPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Supprimer cette offre ?")) return
+    if (!confirm(t("delete_confirm"))) return
     const res = await apiFetch(`/api/recruiter/offers/${id}`, { method: "DELETE" })
     if (res.ok) await loadOffers()
   }
@@ -206,8 +206,8 @@ export default function RecruiterDashboardPage() {
                     <div className="flex-1">
                       <div className="font-semibold text-sm">{offer.title}</div>
                       <div className="text-xs mb-2" style={{ color: "var(--foreground-muted)" }}>
-                        {offer.contractType} {offer.location && `· ${offer.location}`} {offer.durationMonths && `· ${offer.durationMonths} mois`}
-                        {offer.minGpa ? ` · GPA ${offer.minGpa}` : ""} {offer.minSeriousness ? ` · Sérieux ${offer.minSeriousness}` : ""}
+                        {offer.contractType} {offer.location && `· ${offer.location}`} {offer.durationMonths && `· ${t("months", { count: offer.durationMonths })}`}
+                        {offer.minGpa ? ` · ${t("gpa_label", { value: offer.minGpa })}` : ""} {offer.minSeriousness ? ` · ${t("seriousness_label", { value: offer.minSeriousness })}` : ""}
                       </div>
                       <p className="text-sm line-clamp-2" style={{ color: "var(--foreground-muted)" }}>{offer.description}</p>
                     </div>
@@ -222,13 +222,13 @@ export default function RecruiterDashboardPage() {
                   </div>
                   <button onClick={() => toggleOffer(offer.id)} className="w-full flex items-center justify-center gap-1 py-2 text-xs" style={{ background: "var(--surface-2)", color: "var(--foreground-muted)" }}>
                     {expanded === offer.id ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                    Candidatures ({offer._count?.applications ?? 0})
+                    {t("candidates_count", { count: offer._count?.applications ?? 0 })}
                   </button>
 
                   {expanded === offer.id && (
                     <div className="p-5 border-t" style={{ borderColor: "var(--border)" }}>
                       {offer.applications?.length === 0 ? (
-                        <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>Aucune candidature pour le moment.</div>
+                        <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>{t("no_applications_yet")}</div>
                       ) : (
                         <div className="space-y-3">
                           {offer.applications?.map((app) => <ApplicationCard key={app.id} app={app} onUpdate={updateApplication} updating={updating === app.id} />)}
@@ -246,9 +246,9 @@ export default function RecruiterDashboardPage() {
       {tab === "candidates" && (
         <div className="space-y-3">
           {loading ? (
-            <div className="text-center py-8">Chargement...</div>
+            <div className="text-center py-8">{t("loading")}</div>
           ) : applications.length === 0 ? (
-            <div className="text-center py-12 border rounded-2xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>Aucune candidature reçue.</div>
+            <div className="text-center py-12 border rounded-2xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>{t("no_applications_received")}</div>
           ) : (
             applications.map((app) => <ApplicationCard key={app.id} app={app} onUpdate={updateApplication} updating={updating === app.id} showOffer />)
           )}
@@ -259,6 +259,7 @@ export default function RecruiterDashboardPage() {
 }
 
 function ApplicationCard({ app, onUpdate, updating, showOffer = false }: { app: Application; onUpdate: (id: string, status: string, notes: string) => void; updating: boolean; showOffer?: boolean }) {
+  const t = useTranslations("recruiter")
   const [status, setStatus] = useState(app.status)
   const [notes, setNotes] = useState(app.recruiterNotes ?? "")
   const gpa = app.user.enrollments[0]?.gpa?.currentGpa
@@ -275,10 +276,10 @@ function ApplicationCard({ app, onUpdate, updating, showOffer = false }: { app: 
         <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{new Date(app.appliedAt).toLocaleDateString("fr-FR")}</div>
       </div>
       <div className="flex flex-wrap gap-3 text-xs mb-3">
-        {gpa !== undefined && gpa !== null && <span style={{ color: "var(--foreground)" }}>GPA <strong>{gpa.toFixed(1)}</strong></span>}
-        {seriousness !== undefined && seriousness !== null && <span style={{ color: "var(--foreground)" }}>Sérieux <strong>{seriousness}%</strong></span>}
+        {gpa !== undefined && gpa !== null && <span style={{ color: "var(--foreground)" }}>{t("gpa_label", { value: gpa.toFixed(1) })}</span>}
+        {seriousness !== undefined && seriousness !== null && <span style={{ color: "var(--foreground)" }}>{t("seriousness_label", { value: seriousness })}</span>}
       </div>
-      {app.notes && <div className="text-xs mb-3" style={{ color: "var(--foreground-muted)" }}>Message: {app.notes}</div>}
+      {app.notes && <div className="text-xs mb-3" style={{ color: "var(--foreground-muted)" }}>{t("message_label", { message: app.notes })}</div>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <select
           value={status}
@@ -287,18 +288,18 @@ function ApplicationCard({ app, onUpdate, updating, showOffer = false }: { app: 
           className="px-3 py-2 rounded-lg text-xs outline-none border"
           style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--foreground)" }}
         >
-          <option value="PENDING">À traiter</option>
-          <option value="REVIEWING">En cours d&apos;étude</option>
-          <option value="ACCEPTED">Acceptée</option>
-          <option value="REJECTED">Refusée</option>
-          <option value="WITHDRAWN">Retirée</option>
+          <option value="PENDING">{t("status_PENDING")}</option>
+          <option value="REVIEWING">{t("status_REVIEWING")}</option>
+          <option value="ACCEPTED">{t("status_ACCEPTED")}</option>
+          <option value="REJECTED">{t("status_REJECTED")}</option>
+          <option value="WITHDRAWN">{t("status_WITHDRAWN")}</option>
         </select>
       </div>
       <textarea
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
         onBlur={() => onUpdate(app.id, status, notes)}
-        placeholder="Notes internes..."
+        placeholder={t("notes_placeholder")}
         rows={2}
         className="w-full px-3 py-2 rounded-lg text-xs outline-none border"
         style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--foreground)" }}

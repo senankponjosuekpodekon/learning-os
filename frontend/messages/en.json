@@ -127,7 +127,21 @@
     "no_offers": "No offers published.",
     "status_open": "Open",
     "status_paused": "Paused",
-    "status_closed": "Closed"
+    "status_closed": "Closed",
+    "delete_confirm": "Delete this offer?",
+    "candidates_count": "Applications ({count})",
+    "no_applications_yet": "No applications yet.",
+    "no_applications_received": "No applications received.",
+    "months": "{count} months",
+    "gpa_label": "GPA {value}",
+    "seriousness_label": "Seriousness {value}%",
+    "message_label": "Message: {message}",
+    "notes_placeholder": "Internal notes...",
+    "status_PENDING": "Pending",
+    "status_REVIEWING": "Under review",
+    "status_ACCEPTED": "Accepted",
+    "status_REJECTED": "Rejected",
+    "status_WITHDRAWN": "Withdrawn"
   },
   "admin_forum": {
     "title": "Forum moderation",
