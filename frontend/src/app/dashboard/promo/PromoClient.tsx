@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useState } from "react"
 import { Send, Trophy, Users, Calendar, MessageSquare, ChevronDown, ChevronUp } from "lucide-react"
@@ -68,10 +68,8 @@ function PostCard({ post, promoId }: { post: Post; promoId: string }) {
     if (!replyContent.trim()) return
     setIsSubmitting(true)
     try {
-      const res = await fetch(`${apiUrl}/api/forum/post`, {
+      const res = await apiFetch("/api/forum/post", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ promoId, content: replyContent, parentId: post.id }),
       })
       if (res.ok) {
@@ -155,10 +153,8 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
     if (!newPost.trim()) return
     setIsPosting(true)
     try {
-      const res = await fetch(`${apiUrl}/api/forum/post`, {
+      const res = await apiFetch("/api/forum/post", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ promoId: promo.id, content: newPost }),
       })
       if (res.ok) {

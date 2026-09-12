@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import PromoClient, { type Promo } from "./PromoClient"
@@ -7,10 +7,7 @@ export default async function PromoPage() {
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
-  const res = await fetch(`${apiUrl}/api/dashboard/promo`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const res = await apiFetchServer("/api/dashboard/promo", token)
   if (!res.ok) redirect("/auth/login")
 
   const data = (await res.json()) as { promo: Promo | null; currentUserId?: string }
