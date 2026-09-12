@@ -1,21 +1,14 @@
 import { Router } from "express"
 import multer from "multer"
 import path from "path"
-import { db } from "../lib/db"
+import fs from "fs"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
+import { s3, uploadFileToS3 } from "../lib/s3"
 
 const router = Router()
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    cb(null, "uploads/")
-  },
-  filename: (_req, file, cb) => {
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(file.originalname)}`
-    cb(null, unique)
-  },
-})
+const storage = multer.memoryStorage()
 
 const upload = multer({
   storage,
@@ -45,11 +38,25 @@ router.post("/", authMiddleware, upload.single("file"), async (req, res) => {
       return
     }
 
-    const publicUrl = `${process.env.APP_URL || "http://localhost:4000"}/uploads/${req.file.filename}`
+    const ext = path.extname(req.file.originalname) || ".bin"
+    const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`
+    const key = `uploads/${req.user!.userId}/${filename}`
+
+    let publicUrl: string
+
+    if (s3) {
+      publicUrl = await uploadFileToS3(key, req.file.buffer, req.file.mimetype)
+    } else {
+      const localDir = "uploads"
+      fs.mkdirSync(localDir, { recursive: true })
+      const localPath = path.join(localDir, filename)
+      fs.writeFileSync(localPath, req.file.buffer)
+      publicUrl = `${process.env.APP_URL || "http://localhost:4000"}/uploads/${filename}`
+    }
 
     res.status(201).json({
       url: publicUrl,
-      filename: req.file.filename,
+      filename,
       originalName: req.file.originalname,
       size: req.file.size,
       type,
