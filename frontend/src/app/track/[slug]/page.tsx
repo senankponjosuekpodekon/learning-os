@@ -1,27 +1,29 @@
 import { apiFetch } from "@/lib/api"
-import type { Metadata } from "next"
+import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { ArrowRight, Clock, Flame, Target, Users, BookOpen, Calendar, Shield } from "lucide-react"
 import { CheckoutButton } from "@/components/checkout-button"
 
-const valueProps = [
-  {
-    icon: Target,
-    title: "Objectifs clairs",
-    description: "Chaque module est relié à un métier cible, avec compétences et livrables mesurables.",
-  },
-  {
-    icon: Flame,
-    title: "Rythme 22h42",
-    description: "Deadlines quotidiennes, suivi de sérieux et moulinette automatique.",
-  },
-  {
-    icon: Shield,
-    title: "Accompagnement humain",
-    description: "Admins, pédagogues, reviewers et entreprises interviennent aux moments clés.",
-  },
-]
+function getValueProps(t: Awaited<ReturnType<typeof getTranslations>>) {
+  return [
+    {
+      icon: Target,
+      title: t("value_prop_1_title"),
+      description: t("value_prop_1_desc"),
+    },
+    {
+      icon: Flame,
+      title: t("value_prop_2_title"),
+      description: t("value_prop_2_desc"),
+    },
+    {
+      icon: Shield,
+      title: t("value_prop_3_title"),
+      description: t("value_prop_3_desc"),
+    },
+  ]
+}
 
 type Track = {
   id: string
@@ -60,6 +62,7 @@ async function getTrack(slug: string): Promise<Track | null> {
 }
 
 export default async function PublicTrackPage({ params }: { params: Promise<{ slug: string }> }) {
+  const t = await getTranslations("track_page")
   const { slug } = await params
 
   const track = await getTrack(slug)
@@ -100,8 +103,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
             </p>
             <h1 className="text-3xl lg:text-4xl font-bold leading-tight mb-4">{track.name}</h1>
             <p className="text-base lg:text-lg mb-6" style={{ color: "var(--foreground-muted)" }}>
-              Objectif : {track.targetJob}. Parcours estimé sur {track.estimatedMonths} mois, avec modules intensifs et
-              évaluations automatiques.
+              {t("objective", { job: track.targetJob, months: track.estimatedMonths })}
             </p>
             <div className="flex flex-wrap gap-3">
               <CheckoutButton
@@ -110,28 +112,28 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white"
                 style={{ background: "var(--primary)" }}
               >
-                Rejoindre la promo <ArrowRight className="w-4 h-4" />
+                {t("join_promo")} <ArrowRight className="w-4 h-4" />
               </CheckoutButton>
               <Link
                 href="/onboarding/entry-test"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold"
                 style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}
               >
-                Passer le test d&apos;entrée
+                {t("entry_test")}
               </Link>
             </div>
           </div>
           <div className="grid gap-4">
             <div className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-              <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>Durée estimée</div>
-              <div className="text-3xl font-bold">{track.estimatedMonths} mois</div>
+              <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>{t("estimated_duration")}</div>
+              <div className="text-3xl font-bold">{t("months", { count: track.estimatedMonths })}</div>
             </div>
             <div className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-              <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>Modules & exercices</div>
-              <div className="text-3xl font-bold">{totalModules} modules · {totalExercises}+ exos</div>
+              <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>{t("modules_and_exercises")}</div>
+              <div className="text-3xl font-bold">{t("modules_exercises_count", { modules: totalModules, exercises: totalExercises })}</div>
             </div>
             <div className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-              <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>Salaire moyen visé</div>
+              <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>{t("target_salary")}</div>
               <div className="text-3xl font-bold">{track.averageSalary}</div>
             </div>
           </div>
@@ -139,7 +141,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
       </section>
 
       <section className="max-w-6xl mx-auto px-6 py-16 grid lg:grid-cols-3 gap-6">
-        {valueProps.map((item) => (
+        {getValueProps(t).map((item) => (
           <div key={item.title} className="border rounded-2xl p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="w-11 h-11 rounded-xl flex items-center justify-center mb-4" style={{ background: "rgba(99,102,241,0.12)" }}>
               <item.icon className="w-5 h-5" style={{ color: "var(--primary)" }} />
@@ -152,9 +154,9 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
 
       <section className="max-w-6xl mx-auto px-6 pb-16">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold">Programme détaillé</h2>
+          <h2 className="text-2xl font-bold">{t("program_title")}</h2>
           <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-            {track.levels.length} niveaux · {totalModules} modules · {totalExercises}+ exercices
+            {t("program_summary", { levels: track.levels.length, modules: totalModules, exercises: totalExercises })}
           </div>
         </div>
         <div className="space-y-6">
@@ -162,7 +164,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
             <div key={level.id} className="border rounded-3xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
               <div className="px-6 py-4 border-b" style={{ borderColor: "var(--border)" }}>
                 <div className="text-xs uppercase tracking-wide" style={{ color: "var(--primary)" }}>
-                  Niveau {level.order}
+                  {t("level", { order: level.order })}
                 </div>
                 <h3 className="text-xl font-semibold">{level.name}</h3>
                 <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>{level.description}</p>
@@ -170,7 +172,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
               <div className="divide-y" style={{ borderColor: "var(--border)" }}>
                 {level.modules.length === 0 ? (
                   <div className="px-6 py-6 text-sm" style={{ color: "var(--foreground-muted)" }}>
-                    Modules en cours de finalisation.
+                    {t("modules_in_progress")}
                   </div>
                 ) : (
                   level.modules.map((module) => (
@@ -187,11 +189,11 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
                       </div>
                       <div className="flex flex-col gap-2">
                         <div className="text-xs uppercase tracking-wide" style={{ color: "var(--foreground-muted)" }}>
-                          Compétences
+                          {t("skills")}
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {module.skills.length === 0 ? (
-                            <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>À préciser</span>
+                            <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t("to_specify")}</span>
                           ) : (
                             module.skills.map((skill) => (
                               <span key={skill.id} className="text-xs px-2 py-1 rounded-full" style={{ background: "var(--surface-2)" }}>
@@ -201,7 +203,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
                           )}
                         </div>
                         <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                          {module._count.exercises} exercices minimum · {module.durationDays} jours estimés
+                          {t("exercises_count", { count: module._count.exercises, days: module.durationDays })}
                         </div>
                       </div>
                     </div>
@@ -215,10 +217,10 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
 
       <section className="max-w-6xl mx-auto px-6 pb-20 grid lg:grid-cols-2 gap-8">
         <div className="border rounded-3xl p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <h3 className="text-lg font-semibold mb-3">Promos actives</h3>
+          <h3 className="text-lg font-semibold mb-3">{t("active_promos")}</h3>
           {track.promos.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-              Aucune promo active pour le moment. Inscris-toi pour être averti de la prochaine session.
+              {t("no_active_promos")}
             </p>
           ) : (
             <div className="space-y-4">
@@ -227,7 +229,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
                   <div>
                     <div className="text-sm font-semibold">{promo.name}</div>
                     <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                      Début {promo.startDate ? new Date(promo.startDate).toLocaleDateString("fr-FR") : "bientôt"}
+                      {promo.startDate ? t("start_date", { date: new Date(promo.startDate).toLocaleDateString("fr-FR") }) : t("start_soon")}
                     </div>
                   </div>
                   <Calendar className="w-4 h-4" style={{ color: "var(--primary)" }} />
@@ -237,27 +239,27 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
           )}
         </div>
         <div className="border rounded-3xl p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <h3 className="text-lg font-semibold mb-3">Ce que tu obtiendras</h3>
+          <h3 className="text-lg font-semibold mb-3">{t("outcome_title")}</h3>
           <ul className="space-y-3 text-sm" style={{ color: "var(--foreground-muted)" }}>
             <li className="flex items-start gap-2">
               <Users className="w-4 h-4 mt-0.5" style={{ color: "var(--primary)" }} />
-              Une promo virtuelle avec chef de promo, forum, leaderboard et notifications temps réel.
+              {t("outcome_1")}
             </li>
             <li className="flex items-start gap-2">
               <Clock className="w-4 h-4 mt-0.5" style={{ color: "var(--primary)" }} />
-              Deadlines 22h42, scoring de sérieux et GPA recalculé automatiquement.
+              {t("outcome_2")}
             </li>
             <li className="flex items-start gap-2">
               <Target className="w-4 h-4 mt-0.5" style={{ color: "var(--primary)" }} />
-              Certificat vérifiable et matching vers les partenaires entreprises.
+              {t("outcome_3")}
             </li>
           </ul>
           <div className="mt-6 flex gap-3">
             <Link href="/pricing" prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--primary)" }}>
-              Voir les offres
+              {t("view_offers")}
             </Link>
             <Link href="/auth/register" prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl" style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}>
-              Créer un compte
+              {t("create_account")}
             </Link>
           </div>
         </div>
@@ -266,19 +268,19 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
   )
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const t = await getTranslations("track_page")
   const { slug } = await params
   const track = await getTrack(slug)
 
   if (!track) {
     return {
-      title: "Parcours introuvable | Learning OS",
-      description: "Le parcours que vous recherchez n'existe pas ou n'est plus disponible.",
+      title: t("not_found_title"),
+      description: t("not_found_description"),
     }
   }
 
-  const description =
-    track.description ?? `Parcours ${track.name} pour devenir ${track.targetJob ?? "un professionnel"} avec Learning OS.`
+  const description = track.description ?? t("metadata_description", { track: track.name, job: track.targetJob ?? t("fallback_target_job") })
 
   return {
     title: `${track.name} | Learning OS`,
