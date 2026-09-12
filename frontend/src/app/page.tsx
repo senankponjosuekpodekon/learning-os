@@ -4,51 +4,51 @@ import { getTranslations } from "next-intl/server"
 import HomeNav from "./HomeNav"
 
 const sectors = [
-  { icon: "💻", label: "Digital & Tech", count: "12 parcours", color: "from-indigo-500/20 to-indigo-600/5" },
-  { icon: "🏭", label: "Industrie & Automates", count: "6 parcours", color: "from-orange-500/20 to-orange-600/5" },
-  { icon: "✈️", label: "Aéronautique", count: "4 parcours", color: "from-sky-500/20 to-sky-600/5" },
-  { icon: "⚡", label: "Énergie & Environnement", count: "5 parcours", color: "from-green-500/20 to-green-600/5" },
-  { icon: "🏥", label: "Santé & Médical", count: "3 parcours", color: "from-red-500/20 to-red-600/5" },
-  { icon: "📦", label: "Logistique & Supply Chain", count: "4 parcours", color: "from-yellow-500/20 to-yellow-600/5" },
+  { icon: "sector_1_icon", label: "sector_1_label", count: "sector_1_count", color: "from-indigo-500/20 to-indigo-600/5" },
+  { icon: "sector_2_icon", label: "sector_2_label", count: "sector_2_count", color: "from-orange-500/20 to-orange-600/5" },
+  { icon: "sector_3_icon", label: "sector_3_label", count: "sector_3_count", color: "from-sky-500/20 to-sky-600/5" },
+  { icon: "sector_4_icon", label: "sector_4_label", count: "sector_4_count", color: "from-green-500/20 to-green-600/5" },
+  { icon: "sector_5_icon", label: "sector_5_label", count: "sector_5_count", color: "from-red-500/20 to-red-600/5" },
+  { icon: "sector_6_icon", label: "sector_6_label", count: "sector_6_count", color: "from-yellow-500/20 to-yellow-600/5" },
 ]
 
 const stats = [
-  { value: "94%", label: "Taux d'insertion" },
-  { value: "3–12", label: "Mois pour changer de vie" },
-  { value: "+35%", label: "Augmentation de salaire moyenne" },
-  { value: "4.8/5", label: "Satisfaction apprenants" },
+  { value: "stat_1_value", label: "stat_1_label" },
+  { value: "stat_2_value", label: "stat_2_label" },
+  { value: "stat_3_value", label: "stat_3_label" },
+  { value: "stat_4_value", label: "stat_4_label" },
 ]
 
 const features = [
   {
     icon: <Zap className="w-5 h-5 text-indigo-400" />,
-    title: "Correction automatique",
-    desc: "La Moulinette analyse tes livrables en temps réel. Feedback immédiat, pas d'attente.",
+    title: "feature_1_title",
+    desc: "feature_1_desc",
   },
   {
     icon: <Users className="w-5 h-5 text-sky-400" />,
-    title: "Promo synchronisée",
-    desc: "Tu avances au même rythme que ta promo. Entraide réelle, deadline commune : 22h42.",
+    title: "feature_2_title",
+    desc: "feature_2_desc",
   },
   {
     icon: <Award className="w-5 h-5 text-amber-400" />,
-    title: "Certificat vérifiable",
-    desc: "Code unique contrôlable par n'importe quel employeur. Une preuve, pas un badge.",
+    title: "feature_3_title",
+    desc: "feature_3_desc",
   },
   {
     icon: <TrendingUp className="w-5 h-5 text-emerald-400" />,
-    title: "Compétences marché",
-    desc: "Parcours construits sur les besoins réels : maintenant, dans 3 mois, demain.",
+    title: "feature_4_title",
+    desc: "feature_4_desc",
   },
   {
     icon: <BookOpen className="w-5 h-5 text-blue-400" />,
-    title: "Test de positionnement",
-    desc: "On détecte ton niveau réel. Tu ne repars pas de zéro si tu as déjà de l'expérience.",
+    title: "feature_5_title",
+    desc: "feature_5_desc",
   },
   {
     icon: <Shield className="w-5 h-5 text-violet-400" />,
-    title: "Finançable CPF / OPCO",
-    desc: "La majorité de nos apprenants ne paient pas de leur poche. On t'accompagne.",
+    title: "feature_6_title",
+    desc: "feature_6_desc",
   },
 ]
 
@@ -97,8 +97,8 @@ export default async function HomePage() {
         <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
           {stats.map((stat) => (
             <div key={stat.label} className="text-center">
-              <div className="text-3xl md:text-4xl font-bold mb-1" style={{ color: "var(--primary)" }}>{stat.value}</div>
-              <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>{stat.label}</div>
+              <div className="text-3xl md:text-4xl font-bold mb-1" style={{ color: "var(--primary)" }}>{t(stat.value)}</div>
+              <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>{t(stat.label)}</div>
             </div>
           ))}
         </div>
@@ -120,10 +120,10 @@ export default async function HomePage() {
               className={`group bg-gradient-to-br ${sector.color} border rounded-xl p-6 hover:scale-[1.02] transition-all`}
               style={{ borderColor: "var(--border)" }}
             >
-              <div className="text-3xl mb-3">{sector.icon}</div>
-              <div className="font-semibold mb-1">{sector.label}</div>
+              <div className="text-3xl mb-3">{t(sector.icon)}</div>
+              <div className="font-semibold mb-1">{t(sector.label)}</div>
               <div className="text-sm flex items-center justify-between" style={{ color: "var(--foreground-muted)" }}>
-                {sector.count}
+                {t(sector.count)}
                 <ArrowRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
             </Link>
@@ -146,8 +146,8 @@ export default async function HomePage() {
                 <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style={{ background: "var(--surface-2)" }}>
                   {f.icon}
                 </div>
-                <h3 className="font-semibold mb-2">{f.title}</h3>
-                <p className="text-sm leading-relaxed" style={{ color: "var(--foreground-muted)" }}>{f.desc}</p>
+                <h3 className="font-semibold mb-2">{t(f.title)}</h3>
+                <p className="text-sm leading-relaxed" style={{ color: "var(--foreground-muted)" }}>{t(f.desc)}</p>
               </div>
             ))}
           </div>
@@ -185,9 +185,9 @@ export default async function HomePage() {
           </div>
           <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>{t("footer_copyright")}</p>
           <div className="flex gap-6 text-sm" style={{ color: "var(--foreground-muted)" }}>
-            <Link href="/legal" className="hover:text-white transition-colors">Mentions légales</Link>
-            <Link href="/privacy" className="hover:text-white transition-colors">Confidentialité</Link>
-            <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
+            <Link href="/legal" className="hover:text-white transition-colors">{t("footer_legal")}</Link>
+            <Link href="/privacy" className="hover:text-white transition-colors">{t("footer_privacy")}</Link>
+            <Link href="/contact" className="hover:text-white transition-colors">{t("footer_contact")}</Link>
           </div>
         </div>
       </footer>
