@@ -1,4 +1,10 @@
 {
+  "site": {
+    "title_default": "Learning OS — Plateforme de Reconversion Professionnelle",
+    "title_template": "%s | Learning OS",
+    "description": "Reconvertis-toi vers un métier d'avenir grâce à des parcours rigoureux, validés par l'industrie, avec correction automatique et certification vérifiable.",
+    "keywords": "formation, reconversion, e-learning, certification, compétences"
+  },
   "nav": {
     "home": "Accueil",
     "dashboard": "Dashboard",

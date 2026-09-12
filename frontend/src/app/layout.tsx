@@ -7,7 +7,7 @@ import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import ThemeProvider from "@/components/ThemeProvider";
 import SkipToContent from "@/components/SkipToContent";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages, getLocale } from "next-intl/server";
+import { getMessages, getLocale, getTranslations } from "next-intl/server";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -19,20 +19,22 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "Learning OS — Plateforme de Reconversion Professionnelle",
-    template: "%s | Learning OS",
-  },
-  description:
-    "Reconvertis-toi vers un métier d'avenir grâce à des parcours rigoureux, validés par l'industrie, avec correction automatique et certification vérifiable.",
-  manifest: "/manifest.json",
-  keywords: ["formation", "reconversion", "e-learning", "certification", "compétences"],
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("site")
+  return {
+    title: {
+      default: t("title_default"),
+      template: t("title_template"),
+    },
+    description: t("description"),
+    manifest: "/manifest.json",
+    keywords: t("keywords").split(",").map((k: string) => k.trim()),
+    icons: {
+      icon: "/favicon.svg",
+      shortcut: "/favicon.svg",
+    },
+  }
+}
 
 export default async function RootLayout({
   children,
