@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import Link from "next/link"
 import { Building2, ExternalLink } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
@@ -25,7 +25,7 @@ type Company = {
 }
 
 export default async function CompaniesPage() {
-  const res = await fetch(`${apiUrl}/api/companies`, { cache: "no-store" })
+  const res = await apiFetch("/api/companies", { cache: "no-store" })
   if (!res.ok) throw new Error("Impossible de charger les entreprises.")
 
   const data = (await res.json()) as { companies: Company[] }
