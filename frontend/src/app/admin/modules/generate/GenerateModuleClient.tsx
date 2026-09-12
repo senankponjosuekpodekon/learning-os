@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -53,10 +53,8 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
     setResult(null)
 
     try {
-      const res = await fetch(`${apiUrl}/api/admin/modules/generate`, {
+      const res = await apiFetch("/api/admin/modules/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify(form),
       })
       const data = await res.json()

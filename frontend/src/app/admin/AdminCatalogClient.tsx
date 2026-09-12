@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
@@ -101,12 +101,10 @@ export default function AdminCatalogClient({ title, endpoint, fields, columns, i
 
     try {
       const data = serializeForm()
-      const url = editing ? `${apiUrl}${endpoint}/${editing.id}` : `${apiUrl}${endpoint}`
+      const path = editing ? `${endpoint}/${editing.id}` : endpoint
       const method = editing ? "PATCH" : "POST"
-      const res = await fetch(url, {
+      const res = await apiFetch(path, {
         method,
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify(data),
       })
       const json = (await res.json()) as { error?: string; [key: string]: unknown }
@@ -140,7 +138,7 @@ export default function AdminCatalogClient({ title, endpoint, fields, columns, i
     if (!confirm("Supprimer cet élément ?")) return
     setLoading(true)
     try {
-      const res = await fetch(`${apiUrl}${endpoint}/${id}`, { method: "DELETE", credentials: "include" })
+      const res = await apiFetch(`${endpoint}/${id}`, { method: "DELETE" })
       if (!res.ok) {
         const json = (await res.json()) as { error?: string }
         setError(json.error ?? "Erreur lors de la suppression.")

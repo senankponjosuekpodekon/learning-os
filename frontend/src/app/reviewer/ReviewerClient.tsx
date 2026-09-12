@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
@@ -85,10 +85,8 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
     setScheduling(true)
     setError(null)
     try {
-      const res = await fetch(`${apiUrl}/api/reviewer/reviews`, {
+      const res = await apiFetch("/api/reviewer/reviews", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({
           learnerId: scheduleForm.learnerId,
           reviewerId,
@@ -129,10 +127,8 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
     setSaving(true)
     setError(null)
     try {
-      const res = await fetch(`${apiUrl}/api/reviewer/reviews/${evaluatingId}`, {
+      const res = await apiFetch(`/api/reviewer/reviews/${evaluatingId}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({
           status: evalForm.status,
           score: evalForm.score ? Number(evalForm.score) : undefined,
