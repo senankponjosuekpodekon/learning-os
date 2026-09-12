@@ -264,6 +264,14 @@
     "delete_error": "Error while deleting.",
     "confirm_delete": "Delete this item?"
   },
+  "admin_users": {
+    "title": "Users",
+    "subtitle": "Manage roles, status and access",
+    "search_placeholder": "Search...",
+    "save_error": "Error while saving.",
+    "delete_error": "Error while deleting.",
+    "confirm_delete": "Delete this item?"
+  },
   "login": {
     "title": "Welcome back",
     "subtitle": "Log in to continue your journey.",

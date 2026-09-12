@@ -1,6 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import { Search } from "lucide-react"
 import UsersClient, { type Company, type User } from "./UsersClient"
 
@@ -11,6 +12,7 @@ export default async function AdminUsersPage({
 }: {
   searchParams: Promise<{ q?: string }>
 }) {
+  const t = await getTranslations("admin_users")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -28,9 +30,9 @@ export default async function AdminUsersPage({
     <div className="p-4 md:p-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold mb-1">Utilisateurs</h1>
+          <h1 className="text-2xl font-bold mb-1">{t("title")}</h1>
           <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-            Gérer les rôles, statuts et accès
+            {t("subtitle")}
           </p>
         </div>
 
@@ -40,7 +42,7 @@ export default async function AdminUsersPage({
           <input
             name="q"
             defaultValue={q}
-            placeholder="Rechercher..."
+            placeholder={t("search_placeholder")}
             className="bg-transparent text-sm outline-none w-48"
             style={{ color: "var(--foreground)" }}
           />

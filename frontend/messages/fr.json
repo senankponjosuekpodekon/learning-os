@@ -264,6 +264,14 @@
     "delete_error": "Erreur lors de la suppression.",
     "confirm_delete": "Supprimer cet élément ?"
   },
+  "admin_users": {
+    "title": "Utilisateurs",
+    "subtitle": "Gérer les rôles, statuts et accès",
+    "search_placeholder": "Rechercher...",
+    "save_error": "Erreur lors de la sauvegarde.",
+    "delete_error": "Erreur lors de la suppression.",
+    "confirm_delete": "Supprimer cet élément ?"
+  },
   "login": {
     "title": "Bon retour",
     "subtitle": "Connecte-toi pour reprendre ton parcours là où tu t'es arrêté.",
