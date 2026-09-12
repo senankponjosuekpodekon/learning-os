@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -58,12 +58,10 @@ export default function PromoAdminClient({
     }
     setSaving(true)
     try {
-      const res = await fetch(
-        isNew ? `${apiUrl}/api/admin/promos` : `${apiUrl}/api/admin/promos/${promo!.id}`,
+      const res = await apiFetch(
+        isNew ? "/api/admin/promos" : `/api/admin/promos/${promo!.id}`,
         {
           method: isNew ? "POST" : "PATCH",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
           body: JSON.stringify({ ...form, maxSize: Number(form.maxSize) }),
         }
       )
@@ -78,10 +76,8 @@ export default function PromoAdminClient({
 
   const handleAddMember = async (userId: string) => {
     setAddingUser(true)
-    const res = await fetch(`${apiUrl}/api/admin/promos/${promo!.id}/members`, {
+    const res = await apiFetch(`/api/admin/promos/${promo!.id}/members`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify({ userId }),
     })
     if (res.ok) {
@@ -93,7 +89,7 @@ export default function PromoAdminClient({
   }
 
   const handleRemoveMember = async (memberId: string) => {
-    const res = await fetch(`${apiUrl}/api/admin/promos/${promo!.id}/members/${memberId}`, { method: "DELETE", credentials: "include" })
+    const res = await apiFetch(`/api/admin/promos/${promo!.id}/members/${memberId}`, { method: "DELETE" })
     if (res.ok) setMembers((prev) => prev.filter((m) => m.id !== memberId))
   }
 

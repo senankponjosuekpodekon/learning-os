@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
 import { useParams } from "next/navigation"
@@ -55,7 +55,7 @@ export default function AdminCompanyOffersPage() {
   const [candidateOfferId, setCandidateOfferId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const res = await fetch(`${apiUrl}/api/admin/companies/${id}/offers`, { credentials: "include" })
+    const res = await apiFetch(`/api/admin/companies/${id}/offers`)
     if (res.ok) {
       const data = await res.json()
       setOffers(data.offers ?? [])
@@ -66,7 +66,7 @@ export default function AdminCompanyOffersPage() {
 
   useEffect(() => {
     let mounted = true
-    fetch(`${apiUrl}/api/admin/companies/${id}/offers`, { credentials: "include" })
+    apiFetch(`/api/admin/companies/${id}/offers`)
       .then((res) => res.json())
       .then((data) => {
         if (!mounted) return
@@ -81,10 +81,8 @@ export default function AdminCompanyOffersPage() {
     e.preventDefault()
     if (!form.title || !form.description) return
     setSaving(true)
-    const res = await fetch(`${apiUrl}/api/admin/companies/${id}/offers`, {
+    const res = await apiFetch(`/api/admin/companies/${id}/offers`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify({
         ...form,
         durationMonths: form.durationMonths ? Number(form.durationMonths) : null,
@@ -101,14 +99,14 @@ export default function AdminCompanyOffersPage() {
 
   const handleDelete = async (offerId: string) => {
     if (!confirm("Supprimer cette offre ?")) return
-    const res = await fetch(`${apiUrl}/api/admin/offers/${offerId}`, { method: "DELETE", credentials: "include" })
+    const res = await apiFetch(`/api/admin/offers/${offerId}`, { method: "DELETE" })
     if (res.ok) await load()
   }
 
   const loadCandidates = async (offerId: string) => {
     setCandidateOfferId(offerId)
     setCandidates(null)
-    const res = await fetch(`${apiUrl}/api/admin/offers/${offerId}/candidates`, { credentials: "include" })
+    const res = await apiFetch(`/api/admin/offers/${offerId}/candidates`)
     if (res.ok) {
       const data = await res.json()
       setCandidates(data.candidates ?? [])

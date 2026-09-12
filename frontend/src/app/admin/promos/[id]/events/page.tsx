@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
 import { useParams } from "next/navigation"
@@ -30,7 +30,7 @@ export default function PromoEventsPage() {
   const [saving, setSaving] = useState(false)
 
   const loadEvents = useCallback(async () => {
-    const res = await fetch(`${apiUrl}/api/admin/promos/${promoId}/events`, { credentials: "include" })
+    const res = await apiFetch(`/api/admin/promos/${promoId}/events`)
     if (res.ok) {
       const data = await res.json()
       setEvents(data.events ?? [])
@@ -47,10 +47,8 @@ export default function PromoEventsPage() {
     e.preventDefault()
     if (!form.title || !form.scheduledAt) return
     setSaving(true)
-    const res = await fetch(`${apiUrl}/api/admin/promos/${promoId}/events`, {
+    const res = await apiFetch(`/api/admin/promos/${promoId}/events`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify(form),
     })
     if (res.ok) {
@@ -62,7 +60,7 @@ export default function PromoEventsPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Supprimer cet événement ?")) return
-    const res = await fetch(`${apiUrl}/api/admin/promos/${promoId}/events/${id}`, { method: "DELETE", credentials: "include" })
+    const res = await apiFetch(`/api/admin/promos/${promoId}/events/${id}`, { method: "DELETE" })
     if (res.ok) await loadEvents()
   }
 

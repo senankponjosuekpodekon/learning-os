@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
@@ -58,10 +58,8 @@ function UserRow({ user, companies, currentUserId }: { user: User; companies: Co
 
   const submitRole = (newRole: Role, newCompanyId: string | null) => {
     startTransition(async () => {
-      const res = await fetch(`${apiUrl}/api/admin/users/${user.id}/role`, {
+      const res = await apiFetch(`/api/admin/users/${user.id}/role`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ role: newRole, companyId: newCompanyId }),
       })
       if (res.ok) {
@@ -87,10 +85,8 @@ function UserRow({ user, companies, currentUserId }: { user: User; companies: Co
 
   const toggleActive = () => {
     startTransition(async () => {
-      const res = await fetch(`${apiUrl}/api/admin/users/${user.id}/role`, {
+      const res = await apiFetch(`/api/admin/users/${user.id}/role`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ isActive: !active }),
       })
       if (res.ok) setActive(!active)

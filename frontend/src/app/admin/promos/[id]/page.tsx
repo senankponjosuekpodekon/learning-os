@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect, notFound } from "next/navigation"
 import PromoAdminClient from "./PromoAdminClient"
@@ -26,10 +26,7 @@ export default async function AdminPromoDetailPage({
   let allUsers: User[] = []
 
   if (id !== "new") {
-    const res = await fetch(`${apiUrl}/api/admin/promos/${id}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    })
+    const res = await apiFetchServer(`/api/admin/promos/${id}`, token)
     if (res.status === 404) notFound()
     if (res.status === 403) redirect("/dashboard")
     if (!res.ok) redirect("/auth/login")
@@ -39,8 +36,8 @@ export default async function AdminPromoDetailPage({
     allUsers = data.allUsers
   } else {
     const [tracksRes, usersRes] = await Promise.all([
-      fetch(`${apiUrl}/api/admin/tracks`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }),
-      fetch(`${apiUrl}/api/admin/users`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }),
+      apiFetchServer("/api/admin/tracks", token),
+      apiFetchServer("/api/admin/users", token),
     ])
     if (tracksRes.status === 403) redirect("/dashboard")
     if (!tracksRes.ok) redirect("/auth/login")
