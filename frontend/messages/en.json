@@ -132,6 +132,8 @@
     "domains_cta": "Browse domains"
   },
   "pricing": {
+    "metadata_title": "Pricing | Learning OS",
+    "metadata_description": "Simple and transparent subscription to Learning OS: unlimited access to tracks, automatic grading, community and certificate.",
     "badge": "Full platform access",
     "title": "Simple, transparent",
     "subtitle": "One subscription, all tracks, all AI.",
@@ -1334,10 +1336,22 @@
     "forgot": "Forgot password?",
     "submit": "Log in",
     "google": "Continue with Google",
+    "or": "or",
     "no_account": "No account yet?",
     "register": "Start for free",
+    "email_placeholder": "thomas@email.com",
+    "password_placeholder": "••••••••",
     "error": "Invalid email or password.",
-    "network_error": "Unable to reach the server. Check your connection."
+    "network_error": "Unable to reach the server. Check your connection.",
+    "testimonial_quote": "I doubled my salary in 10 months thanks to Learning OS. The Grader forced me to truly understand, not just copy.",
+    "testimonial_name": "Thomas D.",
+    "testimonial_role": "Sales → Full Stack Developer · March 2026 cohort",
+    "stat_1_value": "94%",
+    "stat_1_label": "Placement rate",
+    "stat_2_value": "+35%",
+    "stat_2_label": "Average salary",
+    "stat_3_value": "4.8/5",
+    "stat_3_label": "Satisfaction"
   },
   "dashboard": {
     "welcome": "Hello, {name}",

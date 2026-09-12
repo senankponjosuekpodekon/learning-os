@@ -85,16 +85,15 @@ export default function LoginPage() {
 
         <div className="relative z-10">
           <blockquote className="text-2xl font-medium text-white leading-relaxed mb-6">
-            &ldquo;J&apos;ai doublé mon salaire en 10 mois grâce à Learning OS.
-            La Moulinette m&apos;a forcé à vraiment comprendre, pas juste copier.&rdquo;
+            &ldquo;{t("testimonial_quote")}&rdquo;
           </blockquote>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white"
-              style={{ background: "var(--primary)" }}>T</div>
+              style={{ background: "var(--primary)" }}>{t("testimonial_name")?.[0] ?? "T"}</div>
             <div>
-              <div className="text-white font-medium text-sm">Thomas D.</div>
+              <div className="text-white font-medium text-sm">{t("testimonial_name")}</div>
               <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-                Vendeur → Développeur Full Stack · Promo Mars 2026
+                {t("testimonial_role")}
               </div>
             </div>
           </div>
@@ -102,16 +101,16 @@ export default function LoginPage() {
 
         <div className="flex gap-8 relative z-10">
           {[
-            { value: "94%", label: "Taux d'insertion", icon: TrendingUp },
-            { value: "+35%", label: "Salaire moyen", icon: Award },
-            { value: "4.8/5", label: "Satisfaction", icon: Users },
+            { value: "stat_1_value", label: "stat_1_label", icon: TrendingUp },
+            { value: "stat_2_value", label: "stat_2_label", icon: Award },
+            { value: "stat_3_value", label: "stat_3_label", icon: Users },
           ].map((stat) => (
             <div key={stat.label}>
               <div className="flex items-center gap-2 text-xl font-bold" style={{ color: "var(--primary)" }}>
                 <stat.icon className="w-4 h-4" />
-                {stat.value}
+                {t(stat.value)}
               </div>
-              <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{stat.label}</div>
+              <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t(stat.label)}</div>
             </div>
           ))}
         </div>
@@ -152,7 +151,7 @@ export default function LoginPage() {
 
           <div className="flex items-center gap-3 mb-4">
             <div className="flex-1 h-px" style={{ background: "var(--border)" }} />
-            <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t("or") ?? "ou"}</span>
+            <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t("or")}</span>
             <div className="flex-1 h-px" style={{ background: "var(--border)" }} />
           </div>
 
@@ -164,7 +163,7 @@ export default function LoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="thomas@email.com"
+                placeholder={t("email_placeholder")}
                 required
                 className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-colors"
                 style={{
@@ -191,7 +190,7 @@ export default function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder={t("password_placeholder")}
                   required
                   className="w-full rounded-xl px-4 py-3 pr-11 text-sm outline-none transition-colors"
                   style={{

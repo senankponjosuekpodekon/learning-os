@@ -132,6 +132,8 @@
     "domains_cta": "Voir les domaines"
   },
   "pricing": {
+    "metadata_title": "Tarifs | Learning OS",
+    "metadata_description": "Abonnement simple et transparent à Learning OS : accès illimité aux parcours, correction automatique, communauté et certificat.",
     "badge": "Accès complet à la plateforme",
     "title": "Simple, transparent",
     "subtitle": "Un seul abonnement, tous les parcours, toute l'IA.",
@@ -1334,10 +1336,22 @@
     "forgot": "Mot de passe oublié ?",
     "submit": "Se connecter",
     "google": "Continuer avec Google",
+    "or": "ou",
     "no_account": "Pas encore de compte ?",
     "register": "Commencer gratuitement",
+    "email_placeholder": "thomas@email.com",
+    "password_placeholder": "••••••••",
     "error": "Email ou mot de passe incorrect.",
-    "network_error": "Impossible de contacter le serveur. Vérifie ta connexion."
+    "network_error": "Impossible de contacter le serveur. Vérifie ta connexion.",
+    "testimonial_quote": "J'ai doublé mon salaire en 10 mois grâce à Learning OS. La Moulinette m'a forcé à vraiment comprendre, pas juste copier.",
+    "testimonial_name": "Thomas D.",
+    "testimonial_role": "Vendeur → Développeur Full Stack · Promo Mars 2026",
+    "stat_1_value": "94%",
+    "stat_1_label": "Taux d'insertion",
+    "stat_2_value": "+35%",
+    "stat_2_label": "Salaire moyen",
+    "stat_3_value": "4.8/5",
+    "stat_3_label": "Satisfaction"
   },
   "dashboard": {
     "welcome": "Bonjour, {name}",

@@ -1,12 +1,17 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { getTranslations } from "next-intl/server"
+import { getLocale, getTranslations } from "next-intl/server"
 import { CheckCircle2, Zap, Shield, Award, ChevronRight } from "lucide-react"
 import { CheckoutButton } from "@/components/checkout-button"
 
-export const metadata: Metadata = {
-  title: "Tarifs",
-  description: "Abonnement simple et transparent à Learning OS : accès illimité aux parcours, correction automatique, communauté et certificat.",
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("pricing")
+  const locale = await getLocale()
+  return {
+    title: t("metadata_title"),
+    description: t("metadata_description"),
+    alternates: { canonical: `/${locale}/pricing` },
+  }
 }
 
 const featureKeys = [
