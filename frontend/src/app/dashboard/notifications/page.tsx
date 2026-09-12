@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch, apiUrl } from "@/lib/api"
 import { useAppStore } from "@/lib/store"
 import type { Notif } from "@/lib/store"
 
@@ -38,7 +38,7 @@ export default function NotificationsPage() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`${apiUrl}/api/notifications`, { credentials: "include", cache: "no-store" })
+      const res = await apiFetch("/api/notifications", { cache: "no-store" })
       if (res.ok) {
         const data = (await res.json()) as { notifications: Notif[] }
         setNotifications(data.notifications)
@@ -51,7 +51,7 @@ export default function NotificationsPage() {
   useEffect(() => {
     load()
 
-    const es = new EventSource(`${apiUrl}/api/notifications/stream`, { withCredentials: true })
+    const es = new EventSource(apiUrl("/api/notifications/stream"), { withCredentials: true })
     es.onmessage = (msg) => {
       try {
         const event = JSON.parse(msg.data) as { type: string; notifications?: Notif[] }
@@ -69,7 +69,7 @@ export default function NotificationsPage() {
   }, [load, notifs, setNotifications])
 
   const markAllRead = async () => {
-    await fetch(`${apiUrl}/api/notifications`, { method: "PATCH", credentials: "include" })
+    await apiFetch("/api/notifications", { method: "PATCH" })
     storeMarkAllRead()
   }
 
