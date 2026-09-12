@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
-import { API_URL } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 const PING_INTERVAL_MS = 5 * 60 * 1000 // 5 min
 
@@ -9,12 +9,11 @@ export default function KeepAlive() {
   useEffect(() => {
     const ping = async () => {
       try {
-        await fetch(`${API_URL}/api/health`, {
+        await apiFetch("/api/health", {
           method: "GET",
-          credentials: "include",
           cache: "no-store",
           keepalive: true,
-        })
+        } as RequestInit)
       } catch {
         // ignore : keep-alive n'est pas critique
       }

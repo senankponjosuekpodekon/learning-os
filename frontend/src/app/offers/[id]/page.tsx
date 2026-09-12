@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import { cookies } from "next/headers"
 import { notFound } from "next/navigation"
 import Link from "next/link"
@@ -22,7 +22,7 @@ type Offer = {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
-  const res = await fetch(`${apiUrl}/api/offers/${id}`, { cache: "no-store" })
+  const res = await apiFetch(`/api/offers/${id}`, { cache: "no-store" })
   if (!res.ok) {
     return { title: "Offre introuvable | Learning OS" }
   }
@@ -37,7 +37,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
   const { id } = await params
   const token = (await cookies()).get("auth-token")?.value
 
-  const res = await fetch(`${apiUrl}/api/offers/${id}`, {
+  const res = await apiFetch(`/api/offers/${id}`, {
     headers: token ? { Cookie: `auth-token=${token}` } : {},
     cache: "no-store",
   })

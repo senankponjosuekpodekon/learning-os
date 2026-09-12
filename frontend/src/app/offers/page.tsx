@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import Link from "next/link"
 import { Building2, MapPin, Clock, GraduationCap } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
@@ -22,7 +22,7 @@ type Offer = {
 }
 
 export default async function OffersPage() {
-  const res = await fetch(`${apiUrl}/api/offers`, { cache: "no-store" })
+  const res = await apiFetch("/api/offers", { cache: "no-store" })
   const data = (await res.json()) as { offers: Offer[] }
   const offers = data.offers
 
