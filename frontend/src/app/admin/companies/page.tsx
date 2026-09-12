@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
 import Link from "next/link"
@@ -12,7 +12,7 @@ export default function AdminCompaniesPage() {
   const [saving, setSaving] = useState(false)
 
   const loadCompanies = useCallback(async () => {
-    const res = await fetch(`${apiUrl}/api/admin/companies`, { credentials: "include" })
+    const res = await apiFetch("/api/admin/companies")
     if (res.ok) {
       const data = await res.json()
       setCompanies(data.companies ?? [])
@@ -29,10 +29,8 @@ export default function AdminCompaniesPage() {
     e.preventDefault()
     if (!form.name) return
     setSaving(true)
-    const res = await fetch(`${apiUrl}/api/admin/companies`, {
+    const res = await apiFetch("/api/admin/companies", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify(form),
     })
     if (res.ok) {
@@ -44,7 +42,7 @@ export default function AdminCompaniesPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Supprimer cette entreprise ?")) return
-    const res = await fetch(`${apiUrl}/api/admin/companies/${id}`, { method: "DELETE", credentials: "include" })
+    const res = await apiFetch(`/api/admin/companies/${id}`, { method: "DELETE" })
     if (res.ok) await loadCompanies()
   }
 
