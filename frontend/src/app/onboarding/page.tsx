@@ -1,16 +1,19 @@
-import type { Metadata } from "next"
+import { getTranslations } from "next-intl/server"
 import OnboardingWizard from "./OnboardingWizard"
 
-export const metadata: Metadata = {
-  title: "Onboarding | Learning OS",
-  description: "Personnalise ton parcours Learning OS en définissant objectifs, disponibilités et expérience avant le test d'entrée.",
-  openGraph: {
-    title: "Onboarding Learning OS",
-    description: "Réponds à 3 étapes pour calibrer ton parcours et accéder au test d'entrée.",
-    type: "website",
-    locale: "fr_FR",
-    url: "https://learning-os.com/onboarding",
-  },
+export async function generateMetadata() {
+  const t = await getTranslations("onboarding")
+  return {
+    title: t("metadata_title"),
+    description: t("metadata_description"),
+    openGraph: {
+      title: t("og_title"),
+      description: t("og_description"),
+      type: "website",
+      locale: "fr_FR",
+      url: "https://learning-os.com/onboarding",
+    },
+  }
 }
 
 export default function OnboardingPage() {
