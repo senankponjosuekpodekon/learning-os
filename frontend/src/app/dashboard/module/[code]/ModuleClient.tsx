@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch, apiUrl } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useState, useRef } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -70,10 +71,13 @@ type Props = {
   userId: string
 }
 
-const levelLabel: Record<string, string> = {
-  BEGINNER: "Débutant",
-  INTERMEDIATE: "Intermédiaire",
-  ADVANCED: "Avancé",
+function getLevelLabel(t: ReturnType<typeof useTranslations>, level: string) {
+  const map: Record<string, string> = {
+    BEGINNER: t("level_beginner"),
+    INTERMEDIATE: t("level_intermediate"),
+    ADVANCED: t("level_advanced"),
+  }
+  return map[level] ?? level
 }
 
 function isSubmissionResult(value: unknown): value is SubmissionResult {
@@ -91,12 +95,15 @@ function isSubmissionResult(value: unknown): value is SubmissionResult {
   )
 }
 
-const statusConfig: Record<string, { label: string; color: string; bg: string }> = {
-  LOCKED: { label: "Bloqué", color: "var(--foreground-muted)", bg: "var(--surface-2)" },
-  AVAILABLE: { label: "Disponible", color: "var(--info)", bg: "rgba(59,130,246,0.1)" },
-  IN_PROGRESS: { label: "En cours", color: "var(--primary)", bg: "rgba(99,102,241,0.1)" },
-  COMPLETED: { label: "Validé", color: "var(--success)", bg: "rgba(16,185,129,0.1)" },
-  FAILED: { label: "Échoué", color: "var(--error)", bg: "rgba(239,68,68,0.1)" },
+function getStatusConfig(t: ReturnType<typeof useTranslations>, status: string) {
+  const config: Record<string, { label: string; color: string; bg: string }> = {
+    LOCKED: { label: t("status_locked"), color: "var(--foreground-muted)", bg: "var(--surface-2)" },
+    AVAILABLE: { label: t("status_available"), color: "var(--info)", bg: "rgba(59,130,246,0.1)" },
+    IN_PROGRESS: { label: t("status_in_progress"), color: "var(--primary)", bg: "rgba(99,102,241,0.1)" },
+    COMPLETED: { label: t("status_completed"), color: "var(--success)", bg: "rgba(16,185,129,0.1)" },
+    FAILED: { label: t("status_failed"), color: "var(--error)", bg: "rgba(239,68,68,0.1)" },
+  }
+  return config[status] ?? config.LOCKED
 }
 
 type CheckResult = { name: string; passed: boolean; feedback: string; points: number }
@@ -135,6 +142,7 @@ const LIVE_TONE_STYLES: Record<LiveFeedItem["tone"], { bg: string; color: string
 }
 
 export default function ModuleClient({ module, progress, submissions }: Props) {
+  const t = useTranslations("module")
   const router = useRouter()
   const [githubUrl, setGithubUrl] = useState("")
   const [content, setContent] = useState("")
@@ -145,7 +153,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
   const esRef = useRef<EventSource | null>(null)
 
   const status = progress?.status ?? "LOCKED"
-  const cfg = statusConfig[status] ?? statusConfig.LOCKED
+  const cfg = getStatusConfig(t, status)
 
   const pushFeed = (label: string, tone: LiveFeedItem["tone"] = "muted") => {
     setLiveFeed((prev) => [...prev, { id: `${Date.now()}-${Math.random()}`, label, tone }])
@@ -154,7 +162,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!githubUrl.trim()) {
-      setError("Ajoute un lien GitHub.")
+      setError(t("github_required"))
       return
     }
     setIsSubmitting(true)
@@ -188,33 +196,33 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
         }
         switch (event.type) {
           case "CONNECTED":
-            pushFeed("Connexion au correcteur…", "info")
+            pushFeed(t("grader_connection"), "info")
             break
           case "START":
-            pushFeed(event.message ?? "Correction lancée", "info")
+            pushFeed(event.message ?? t("grader_started"), "info")
             break
           case "CHECK_START":
-            pushFeed(`Vérification : ${event.name}`, "info")
+            pushFeed(`${t("grader_check")} : ${event.name}`, "info")
             break
           case "CHECK_RESULT":
             pushFeed(`${event.name} — ${event.passed ? "✓" : "✗"} ${event.feedback ?? ""}`, event.passed ? "success" : "error")
             break
           case "SCRIPT_START":
-            pushFeed(`Script : ${event.name}`, "info")
+            pushFeed(`${t("grader_script")} : ${event.name}`, "info")
             break
           case "SCRIPT_RESULT":
-            pushFeed(`Script ${event.name} — ${event.passed ? "✓" : "✗"}`, event.passed ? "success" : "error")
+            pushFeed(`${t("grader_script")} ${event.name} — ${event.passed ? "✓" : "✗"}`, event.passed ? "success" : "error")
             break
           case "AI_REVIEW":
-            pushFeed("Analyse IA du dépôt…", "warning")
+            pushFeed(t("ai_review_loading"), "warning")
             break
           case "COMPLETE":
             completed = true
-            pushFeed(`Terminé — ${event.score}/20`, event.passed ? "success" : "error")
+            pushFeed(`${t("grader_done")} — ${event.score}/20`, event.passed ? "success" : "error")
             if (isSubmissionResult(event)) {
               setResult(event)
             } else {
-              setError("Résultat de correction incomplet.")
+              setError(t("grader_result_incomplete"))
             }
             setIsSubmitting(false)
             router.refresh()
@@ -222,8 +230,8 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
             break
           case "ERROR":
             completed = true
-            pushFeed(event.message ?? "Erreur de correction", "error")
-            setError(event.message ?? "Erreur de correction.")
+            pushFeed(event.message ?? t("grader_error"), "error")
+            setError(event.message ?? t("grader_error"))
             setIsSubmitting(false)
             esRef.current?.close()
             break
@@ -241,12 +249,12 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
         es.close()
         if (completed) return
         if (reconnectAttempts >= maxReconnects) {
-          setError("Connexion au correcteur perdue. Rafraîchis la page.")
+          setError(t("connection_lost"))
           setIsSubmitting(false)
           return
         }
         reconnectAttempts += 1
-        pushFeed(`Reconnexion… (tentative ${reconnectAttempts}/${maxReconnects})`, "warning")
+        pushFeed(`${t("reconnecting")} (${t("attempt")} ${reconnectAttempts}/${maxReconnects})`, "warning")
         setTimeout(connect, 1000 * reconnectAttempts)
       }
     }
@@ -260,18 +268,18 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
-        throw new Error(data?.error ?? "Erreur lors de la soumission.")
+        throw new Error(data?.error ?? t("submit_error"))
       }
       const data = (await res.json()) as { success: boolean; requestId: string; status: string; message?: string }
       if (!data.success) {
-        throw new Error(data.message ?? "Erreur lors de la soumission.")
+        throw new Error(data.message ?? t("submit_error"))
       }
-      pushFeed(data.message ?? "Soumission acceptée. Correction en cours…", "info")
+      pushFeed(data.message ?? t("accepted"), "info")
       setGithubUrl("")
-    setContent("")
+      setContent("")
     } catch (err) {
       if (esRef.current) esRef.current.close()
-      setError(err instanceof Error ? err.message : "Erreur inconnue.")
+      setError(err instanceof Error ? err.message : t("unknown_error"))
       setIsSubmitting(false)
     }
   }
@@ -285,7 +293,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
         style={{ color: "var(--foreground-muted)" }}
       >
         <ChevronLeft className="w-4 h-4" />
-        Mon parcours
+        {t("back_to_track")}
       </Link>
 
       <div className="border rounded-2xl p-6 mb-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
@@ -296,7 +304,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
                 {module.code}
               </span>
               <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                {levelLabel[module.level] ?? module.level}
+                {getLevelLabel(t, module.level)}
               </span>
               <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: cfg.bg, color: cfg.color }}>
                 {cfg.label}
@@ -308,11 +316,11 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
             </p>
           </div>
           <div className="text-right flex-shrink-0">
-            <div className="text-xs mb-0.5" style={{ color: "var(--foreground-muted)" }}>Durée</div>
-            <div className="text-lg font-bold">{module.durationDays}j</div>
+            <div className="text-xs mb-0.5" style={{ color: "var(--foreground-muted)" }}>{t("duration")}</div>
+            <div className="text-lg font-bold">{module.durationDays}{t("days_short")}</div>
             {module.gpaWeight > 1 && (
               <div className="text-xs mt-1 flex items-center justify-end gap-0.5" style={{ color: "var(--warning)" }}>
-                <Star className="w-3 h-3" /> coef. {module.gpaWeight}
+                <Star className="w-3 h-3" /> {t("coefficient")} {module.gpaWeight}
               </div>
             )}
           </div>
@@ -335,7 +343,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
         {progress?.deadline && (
           <div className="mt-4 flex items-center gap-1.5 text-xs" style={{ color: "var(--warning)" }}>
             <Clock className="w-3.5 h-3.5" />
-            Deadline : {new Date(progress.deadline).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+            {t("deadline")} : {new Date(progress.deadline).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
           </div>
         )}
       </div>
@@ -345,11 +353,11 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
         <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <div className="px-5 py-4 border-b flex items-center gap-2 text-sm font-semibold" style={{ borderColor: "var(--border)" }}>
             <Dumbbell className="w-4 h-4" style={{ color: "var(--primary)" }} />
-            Exercices ({module.exercises.length})
+            {t("exercises")} ({module.exercises.length})
           </div>
           {module.exercises.length === 0 ? (
             <div className="px-5 py-8 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
-              Aucun exercice publié pour le moment.
+              {t("exercises_empty")}
             </div>
           ) : (
             <div className="divide-y" style={{ borderColor: "var(--border)" }}>
@@ -362,7 +370,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
                     <span className="text-sm font-medium">{ex.title}</span>
                     {ex.isDefi && (
                       <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.1)", color: "var(--warning)" }}>
-                        Défi
+                        {t("defi")}
                       </span>
                     )}
                   </div>
@@ -378,27 +386,27 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
           <form onSubmit={submit} className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold mb-4">
               <Upload className="w-4 h-4" style={{ color: "var(--primary)" }} />
-              Soumettre mon travail
+              {t("submit_work")}
             </div>
 
             {error && <ErrorAlert message={error} className="text-xs mb-3" />}
 
-            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Lien GitHub / dépôt</label>
+            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("github_label")}</label>
             <input
               type="url"
               value={githubUrl}
               onChange={(e) => setGithubUrl(e.target.value)}
-              placeholder="https://github.com/..."
+              placeholder={t("github_placeholder")}
               className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border mb-3"
               style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
             />
 
-            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Notes / explications</label>
+            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("notes_label")}</label>
             <textarea
               rows={4}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Explique ton approche, tes choix, les difficultés rencontrées..."
+              placeholder={t("notes_placeholder")}
               className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border resize-none mb-4"
               style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
             />
@@ -410,7 +418,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
               style={{ background: "var(--primary)" }}
             >
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              Soumettre
+              {t("submit")}
             </button>
           </form>
 
@@ -419,7 +427,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
             <div className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
               <div className="flex items-center gap-2 text-sm font-semibold mb-4">
                 <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--primary)" }} />
-                Correction en cours…
+                {t("running")}
               </div>
               <div className="space-y-2">
                 {liveFeed.map((item) => {
@@ -438,13 +446,13 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
           {result && (
             <div className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: result.passed ? "rgba(16,185,129,0.3)" : "rgba(239,68,68,0.3)" }}>
               <div className="flex items-center justify-between mb-3">
-                <div className="text-sm font-semibold">Résultat de la correction</div>
+                <div className="text-sm font-semibold">{t("result_title")}</div>
                 <div className="flex items-center gap-2">
                   <span className="text-2xl font-bold" style={{ color: result.passed ? "var(--success)" : "var(--error)" }}>
                     {result.score.toFixed(1)}/20
                   </span>
                   <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: result.passed ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)", color: result.passed ? "var(--success)" : "var(--error)" }}>
-                    {result.passed ? "Validé" : "Échoué"}
+                    {result.passed ? t("passed") : t("failed")}
                   </span>
                 </div>
               </div>
@@ -471,7 +479,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
               {result.scriptResults.length > 0 && (
                 <div className="mb-4">
                   <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: "var(--foreground-muted)" }}>
-                    Scripts Moulinette
+                    {t("moulinette_scripts")}
                   </div>
                   <div className="space-y-2">
                     {result.scriptResults.map((s) => (
@@ -479,7 +487,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-medium">{s.name}</span>
                           <span style={{ color: s.passed ? "var(--success)" : "var(--error)" }}>
-                            {s.passed ? "✓" : "✗"} {s.weight} pts
+                            {s.passed ? "✓" : "✗"} {s.weight} {t("points")}
                           </span>
                         </div>
                         {s.output && (
@@ -495,7 +503,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
               {result.aiReview && (
                 <div className="rounded-xl p-4" style={{ background: "rgba(99,102,241,0.05)", border: "1px solid rgba(99,102,241,0.15)" }}>
                   <div className="text-xs font-semibold mb-1.5" style={{ color: "var(--primary)" }}>
-                    Review IA
+                    {t("ai_review")}
                   </div>
                   <p className="text-sm whitespace-pre-line" style={{ color: "var(--foreground)" }}>{result.aiReview}</p>
                 </div>
@@ -507,12 +515,12 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
           <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="px-5 py-4 border-b flex items-center gap-2 text-sm font-semibold" style={{ borderColor: "var(--border)" }}>
               <BookOpen className="w-4 h-4" style={{ color: "var(--primary)" }} />
-              Mes soumissions
+              {t("submissions")}
             </div>
             {submissions.length === 0 ? (
               <EmptyState
-                title="Aucune soumission"
-                description="Tu n'as pas encore soumis de travail pour ce module."
+                title={t("no_submissions_title")}
+                description={t("no_submissions_description")}
                 icon={<BookOpen className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
               />
             ) : (
@@ -529,7 +537,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
                         </span>
                       ) : (
                         <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(99,102,241,0.1)", color: "var(--primary)" }}>
-                          En correction
+                          {t("in_correction")}
                         </span>
                       )}
                       {s.status === "PASSED" ? (
