@@ -1,25 +1,32 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import Link from "next/link"
 import { Trophy, BookOpen, Lock, CheckCircle, PlayCircle, AlertCircle, CheckCircle2, Clock, Star, ChevronRight } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 
-const statusConfig = {
-  VALIDATED: { label: "Validé", color: "var(--success)", bg: "rgba(16,185,129,0.1)", icon: CheckCircle2 },
-  COMPLETED: { label: "Validé", color: "var(--success)", bg: "rgba(16,185,129,0.1)", icon: CheckCircle2 },
-  IN_PROGRESS: { label: "En cours", color: "var(--primary)", bg: "rgba(99,102,241,0.1)", icon: PlayCircle },
-  SUBMITTED: { label: "Soumis", color: "var(--primary)", bg: "rgba(99,102,241,0.1)", icon: PlayCircle },
-  UNLOCKED: { label: "Débloqué", color: "var(--warning)", bg: "rgba(245,158,11,0.1)", icon: Clock },
-  AVAILABLE: { label: "Disponible", color: "var(--warning)", bg: "rgba(245,158,11,0.1)", icon: Clock },
-  FAILED: { label: "Échoué", color: "var(--error)", bg: "rgba(239,68,68,0.1)", icon: Clock },
-  LOCKED: { label: "Verrouillé", color: "var(--foreground-muted)", bg: "var(--surface-2)", icon: Lock },
+function getStatusConfig(t: (key: string) => string, status: string) {
+  const config: Record<string, { label: string; color: string; bg: string; icon: typeof CheckCircle2 }> = {
+    VALIDATED: { label: t("validated"), color: "var(--success)", bg: "rgba(16,185,129,0.1)", icon: CheckCircle2 },
+    COMPLETED: { label: t("completed"), color: "var(--success)", bg: "rgba(16,185,129,0.1)", icon: CheckCircle2 },
+    IN_PROGRESS: { label: t("in_progress"), color: "var(--primary)", bg: "rgba(99,102,241,0.1)", icon: PlayCircle },
+    SUBMITTED: { label: t("submitted"), color: "var(--primary)", bg: "rgba(99,102,241,0.1)", icon: PlayCircle },
+    UNLOCKED: { label: t("unlocked"), color: "var(--warning)", bg: "rgba(245,158,11,0.1)", icon: Clock },
+    AVAILABLE: { label: t("available"), color: "var(--warning)", bg: "rgba(245,158,11,0.1)", icon: Clock },
+    FAILED: { label: t("failed"), color: "var(--error)", bg: "rgba(239,68,68,0.1)", icon: Clock },
+    LOCKED: { label: t("locked"), color: "var(--foreground-muted)", bg: "var(--surface-2)", icon: Lock },
+  }
+  return config[status] ?? config.LOCKED
 }
 
-const levelLabel: Record<string, string> = {
-  BEGINNER: "Débutant",
-  INTERMEDIATE: "Intermédiaire",
-  ADVANCED: "Avancé",
+function getLevelLabel(t: (key: string) => string, level: string) {
+  const map: Record<string, string> = {
+    BEGINNER: t("beginner"),
+    INTERMEDIATE: t("intermediate"),
+    ADVANCED: t("advanced"),
+  }
+  return map[level] ?? level
 }
 
 type Enrollment = {
@@ -58,6 +65,7 @@ type Enrollment = {
 }
 
 export default async function TrackPage() {
+  const t = await getTranslations("track")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -71,13 +79,13 @@ export default async function TrackPage() {
     return (
       <div className="p-4 md:p-8">
         <EmptyState
-          title="Tu n&apos;es inscrit à aucun parcours"
-          description="Explore le catalogue et inscris-toi à un parcours pour commencer."
+          title={t("not_enrolled_title")}
+          description={t("not_enrolled_description")}
           icon={<BookOpen className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
           action={
             <Link href="/domains" className="inline-flex items-center gap-2 text-white px-5 py-3 rounded-xl text-sm font-medium"
               style={{ background: "var(--primary)" }}>
-              Voir les parcours
+              {t("view_tracks")}
             </Link>
           }
         />
@@ -103,12 +111,12 @@ export default async function TrackPage() {
             </div>
             <h1 className="text-xl font-bold mb-1">{track.name}</h1>
             <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-              Objectif : {track.targetJob} · {track.estimatedMonths} mois
+              {t("objective")} : {track.targetJob} · {track.estimatedMonths} {t("months")}
             </p>
           </div>
           {gpa && (
             <div className="text-right">
-              <div className="text-xs mb-0.5" style={{ color: "var(--foreground-muted)" }}>GPA actuel</div>
+              <div className="text-xs mb-0.5" style={{ color: "var(--foreground-muted)" }}>{t("current_gpa")}</div>
               <div className="text-2xl font-bold"
                 style={{ color: (gpa.currentGpa ?? 0) >= 14 ? "var(--success)" : (gpa.currentGpa ?? 0) >= 10 ? "var(--warning)" : "var(--error)" }}>
                 {gpa.currentGpa?.toFixed(1)}
@@ -122,7 +130,7 @@ export default async function TrackPage() {
             <div className="h-full rounded-full transition-all" style={{ width: `${progressPct}%`, background: "var(--primary)" }} />
           </div>
           <div className="text-sm font-medium flex-shrink-0">
-            {completedCount}/{totalModules} modules
+            {t("modules_count", { completed: completedCount, total: totalModules })}
             <span className="ml-1.5 text-xs" style={{ color: "var(--foreground-muted)" }}>({progressPct}%)</span>
           </div>
         </div>
@@ -156,7 +164,7 @@ export default async function TrackPage() {
                   )}
                 </div>
                 <div className="ml-auto text-xs" style={{ color: "var(--foreground-muted)" }}>
-                  {levelCompleted}/{levelModules.length} validés
+                  {t("level_validated", { completed: levelCompleted, total: levelModules.length })}
                 </div>
               </div>
 
@@ -165,7 +173,7 @@ export default async function TrackPage() {
                 {levelModules.map((mod) => {
                   const progress = progressMap.get(mod.id)
                   const status = progress?.status ?? "LOCKED"
-                  const cfg = statusConfig[status as keyof typeof statusConfig] ?? statusConfig.LOCKED
+                  const cfg = getStatusConfig(t, status)
                   const isClickable = status !== "LOCKED"
 
                   const Card = (
@@ -180,7 +188,7 @@ export default async function TrackPage() {
                             {mod.code}
                           </span>
                           <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                            {levelLabel[mod.level]}
+                            {getLevelLabel(t, mod.level)}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full"
@@ -199,12 +207,12 @@ export default async function TrackPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3 text-xs" style={{ color: "var(--foreground-muted)" }}>
                           <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3" />{mod.durationDays}j
+                            <Clock className="w-3 h-3" />{mod.durationDays}{t("days_short")}
                           </span>
-                          <span>{mod._count.exercises} exercice{mod._count.exercises > 1 ? "s" : ""}</span>
+                          <span>{mod._count.exercises === 1 ? t("exercise_one", { count: mod._count.exercises }) : t("exercise_other", { count: mod._count.exercises })}</span>
                           {mod.gpaWeight > 1 && (
                             <span className="flex items-center gap-0.5" style={{ color: "var(--warning)" }}>
-                              <Star className="w-3 h-3" />coef. {mod.gpaWeight}
+                              <Star className="w-3 h-3" />{t("coefficient")} {mod.gpaWeight}
                             </span>
                           )}
                         </div>
@@ -218,7 +226,7 @@ export default async function TrackPage() {
                         <div className="mt-3 pt-3 border-t flex items-center gap-1.5 text-xs"
                           style={{ borderColor: "var(--border)", color: "var(--warning)" }}>
                           <Clock className="w-3.5 h-3.5" />
-                          Deadline : {new Date(progress.deadline).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                          {t("deadline")} : {new Date(progress.deadline).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                         </div>
                       )}
                     </div>

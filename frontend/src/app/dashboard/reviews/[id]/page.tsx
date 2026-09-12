@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useEffect, useState, useCallback } from "react"
 import { useParams } from "next/navigation"
 import Link from "next/link"
@@ -20,6 +21,7 @@ type Review = {
 }
 
 export default function ReviewDetailPage() {
+  const t = useTranslations("reviews")
   const params = useParams()
   const id = params.id as string
 
@@ -63,14 +65,14 @@ export default function ReviewDetailPage() {
   }
 
   if (loading) return <LoadingSpinner />
-  if (!review) return <EmptyState title="Review introuvable" description="La review demandée n'existe pas ou a été supprimée." />
+  if (!review) return <EmptyState title={t("not_found_title")} description={t("not_found_description")} />
 
   const isCompleted = review.status === "COMPLETED"
 
   return (
     <div className="p-4 md:p-8 max-w-3xl mx-auto">
       <Link href="/dashboard/reviews" className="flex items-center gap-2 text-sm mb-4" style={{ color: "var(--foreground-muted)" }}>
-        <ArrowLeft className="w-4 h-4" /> Retour aux reviews
+        <ArrowLeft className="w-4 h-4" /> {t("back")}
       </Link>
 
       <div className="border rounded-2xl p-6 mb-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
@@ -80,7 +82,7 @@ export default function ReviewDetailPage() {
         {isCompleted ? (
           <div className="flex items-center gap-2 mb-4" style={{ color: "var(--success)" }}>
             <CheckCircle className="w-5 h-5" />
-            <span className="font-semibold">Review terminée</span>
+            <span className="font-semibold">{t("completed_label")}</span>
             {review.score !== null && (
               <span className="font-bold ml-2">{review.score.toFixed(1)}/20</span>
             )}
@@ -88,7 +90,7 @@ export default function ReviewDetailPage() {
         ) : (
           <div className="flex items-center gap-2 mb-4" style={{ color: "var(--primary)" }}>
             <Clock className="w-5 h-5" />
-            <span className="font-semibold">Review IA en cours</span>
+            <span className="font-semibold">{t("in_progress_label")}</span>
           </div>
         )}
 
@@ -110,7 +112,7 @@ export default function ReviewDetailPage() {
                 rows={4}
                 value={answers[q.id] ?? ""}
                 onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
-                placeholder="Ta réponse..."
+                placeholder={t("answer_placeholder")}
               />
             </div>
           ))}
@@ -120,7 +122,7 @@ export default function ReviewDetailPage() {
             className="flex items-center gap-2 text-sm text-white px-5 py-2.5 rounded-xl font-medium disabled:opacity-60"
             style={{ background: "var(--primary)" }}
           >
-            <Send className="w-4 h-4" /> {submitting ? "Correction..." : "Envoyer les réponses"}
+            <Send className="w-4 h-4" /> {submitting ? t("sending") : t("submit_answers")}
           </button>
         </form>
       )}
