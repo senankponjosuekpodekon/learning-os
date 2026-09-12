@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { CheckCircle2, Award, BookOpen, Star, Shield, ExternalLink } from "lucide-react"
@@ -34,7 +34,7 @@ type PublicProfile = {
 
 export async function generateMetadata({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = await params
-  const res = await fetch(`${apiUrl}/api/public/profile/${userId}`, { cache: "no-store" })
+  const res = await apiFetch(`/api/public/profile/${userId}`, { cache: "no-store" })
   if (!res.ok) return { title: "Profil introuvable | Learning OS" }
   const data = (await res.json()) as { user: PublicProfile }
   const name = data.user.name ?? data.user.email ?? "Apprenant"
@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: { params: Promise<{ userId: s
 export default async function PublicProfilePage({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = await params
 
-  const res = await fetch(`${apiUrl}/api/public/profile/${userId}`, { cache: "no-store" })
+  const res = await apiFetch(`/api/public/profile/${userId}`, { cache: "no-store" })
   if (!res.ok) notFound()
   const data = (await res.json()) as { user: PublicProfile }
   const user = data.user
