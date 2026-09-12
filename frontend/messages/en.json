@@ -48,8 +48,11 @@
     "network_error": "Unable to reach the server. Check your connection."
   },
   "dashboard": {
-    "welcome": "Hello",
+    "welcome": "Hello, {name}",
+    "welcome_no_name": "Hello",
     "deadline": "Deadline",
-    "no_enrollment": "You are not enrolled in a track yet."
+    "no_enrollment": "You are not enrolled in a track yet",
+    "no_enrollment_subtitle": "Choose your domain and start the placement test.",
+    "cta_tracks": "Browse tracks"
   }
 }

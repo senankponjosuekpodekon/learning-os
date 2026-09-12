@@ -48,8 +48,11 @@
     "network_error": "Impossible de contacter le serveur. Vérifie ta connexion."
   },
   "dashboard": {
-    "welcome": "Bonjour",
+    "welcome": "Bonjour, {name}",
+    "welcome_no_name": "Bonjour",
     "deadline": "Deadline",
-    "no_enrollment": "Tu n'es pas encore inscrit à un parcours."
+    "no_enrollment": "Tu n'es pas encore inscrit à un parcours",
+    "no_enrollment_subtitle": "Choisis ton domaine et commence le test de positionnement.",
+    "cta_tracks": "Voir les parcours"
   }
 }

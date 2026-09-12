@@ -1,4 +1,5 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetchServer } from "@/lib/api"
+import { getTranslations } from "next-intl/server"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
@@ -103,13 +104,11 @@ type DashboardUser = {
 }
 
 export default async function DashboardPage() {
+  const t = await getTranslations("dashboard")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
-  const res = await fetch(`${apiUrl}/api/dashboard`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const res = await apiFetchServer("/api/dashboard", token)
   if (!res.ok) redirect("/auth/login")
 
   const data = (await res.json()) as { user: DashboardUser }
@@ -127,19 +126,19 @@ export default async function DashboardPage() {
   )
   const completedCount = progresses.filter((p: Progress) => p.status === "COMPLETED").length
 
-  const firstName = user?.firstName ?? user?.name?.split(" ")[0] ?? "toi"
+  const firstName = user?.firstName ?? user?.name?.split(" ")[0] ?? ""
 
   return (
     <div className="p-4 md:p-8 max-w-6xl mx-auto">
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-2xl font-bold mb-1">
-          Bonjour, {firstName} 👋
+          {firstName ? t("welcome", { name: firstName }) : t("welcome_no_name")} 👋
         </h1>
         <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
           {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
           {" · "}
-          <span style={{ color: "var(--warning)" }}>Deadline : 22h42</span>
+          <span style={{ color: "var(--warning)" }}>{t("deadline")} : 22h42</span>
         </p>
       </div>
 
@@ -150,16 +149,16 @@ export default async function DashboardPage() {
           style={{ background: "var(--surface)", borderColor: "var(--border)" }}
         >
           <div className="text-4xl mb-4">🎯</div>
-          <h2 className="text-xl font-bold mb-2">Tu n&apos;es pas encore inscrit à un parcours</h2>
+          <h2 className="text-xl font-bold mb-2">{t("no_enrollment")}</h2>
           <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
-            Choisis ton domaine et commence le test de positionnement.
+            {t("no_enrollment_subtitle")}
           </p>
           <Link
             href="/domains"
             className="inline-flex items-center gap-2 text-white px-6 py-3 rounded-xl font-medium text-sm"
             style={{ background: "var(--primary)" }}
           >
-            Voir les parcours <ChevronRight className="w-4 h-4" />
+            {t("cta_tracks")} <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
       ) : (
