@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch, apiUrl } from "@/lib/api"
 
 import { useState, useRef } from "react"
 import Link from "next/link"
@@ -234,7 +234,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
     }
 
     const connect = () => {
-      const es = new EventSource(`${apiUrl}/api/submissions/live?requestId=${clientRequestId}`, { withCredentials: true })
+      const es = new EventSource(apiUrl(`/api/submissions/live?requestId=${clientRequestId}`), { withCredentials: true })
       esRef.current = es
       es.onmessage = handleMessage
       es.onerror = () => {
@@ -254,10 +254,8 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
     connect()
 
     try {
-      const res = await fetch(`${apiUrl}/api/submissions/create`, {
+      const res = await apiFetch("/api/submissions/create", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ moduleId: module.id, githubUrl, content: content || null, clientRequestId }),
       })
       if (!res.ok) {
