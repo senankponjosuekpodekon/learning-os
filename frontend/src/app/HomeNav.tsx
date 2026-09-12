@@ -83,7 +83,7 @@ export default function HomeNav() {
             onClick={() => setOpen(!open)}
             className="md:hidden w-8 h-8 flex items-center justify-center rounded-lg"
             style={{ background: "var(--surface-2)", color: "var(--foreground)" }}
-            aria-label="Menu"
+            aria-label={t("menu")}
           >
             {open ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>

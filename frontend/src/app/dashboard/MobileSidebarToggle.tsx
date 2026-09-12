@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState, useEffect, useLayoutEffect } from "react"
 import { Menu, X } from "lucide-react"
 import SidebarNav from "./SidebarNav"
@@ -15,6 +16,7 @@ export default function MobileSidebarToggle({
   name: string | null | undefined
   email: string | null | undefined
 }) {
+  const t = useTranslations("nav")
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
 
@@ -37,7 +39,7 @@ export default function MobileSidebarToggle({
         onClick={() => setOpen(true)}
         className="lg:hidden fixed top-3.5 left-4 z-50 w-7 h-7 flex items-center justify-center rounded-lg"
         style={{ background: "var(--surface-2)", color: "var(--foreground)" }}
-        aria-label="Ouvrir le menu"
+        aria-label={t("open_menu")}
       >
         <Menu className="w-4 h-4" />
       </button>
@@ -71,7 +73,7 @@ export default function MobileSidebarToggle({
             onClick={() => setOpen(false)}
             className="w-7 h-7 flex items-center justify-center rounded-lg"
             style={{ background: "var(--surface-2)", color: "var(--foreground-muted)" }}
-            aria-label="Fermer le menu"
+            aria-label={t("close_menu")}
           >
             <X className="w-4 h-4" />
           </button>

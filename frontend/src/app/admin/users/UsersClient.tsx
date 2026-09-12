@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { Shield, UserCheck, UserX, ChevronDown, Building2 } from "lucide-react"
@@ -8,12 +9,20 @@ import { Shield, UserCheck, UserX, ChevronDown, Building2 } from "lucide-react"
 const ROLES = ["LEARNER", "REVIEWER", "ADMIN", "SUPER_ADMIN", "RECRUITER"] as const
 type Role = typeof ROLES[number]
 
-const ROLE_LABELS: Record<Role, { label: string; color: string; bg: string }> = {
-  LEARNER: { label: "Apprenant", color: "var(--foreground-muted)", bg: "var(--surface-2)" },
-  REVIEWER: { label: "Reviewer", color: "#10b981", bg: "rgba(16,185,129,0.1)" },
-  ADMIN: { label: "Admin", color: "#6366f1", bg: "rgba(99,102,241,0.1)" },
-  SUPER_ADMIN: { label: "Super Admin", color: "#f59e0b", bg: "rgba(245,158,11,0.1)" },
-  RECRUITER: { label: "Recruteur", color: "#3b82f6", bg: "rgba(59,130,246,0.1)" },
+const ROLE_KEYS: Record<Role, string> = {
+  LEARNER: "role_learner",
+  REVIEWER: "role_reviewer",
+  ADMIN: "role_admin",
+  SUPER_ADMIN: "role_super_admin",
+  RECRUITER: "role_recruiter",
+}
+
+const ROLE_STYLES: Record<Role, { color: string; bg: string }> = {
+  LEARNER: { color: "var(--foreground-muted)", bg: "var(--surface-2)" },
+  REVIEWER: { color: "#10b981", bg: "rgba(16,185,129,0.1)" },
+  ADMIN: { color: "#6366f1", bg: "rgba(99,102,241,0.1)" },
+  SUPER_ADMIN: { color: "#f59e0b", bg: "rgba(245,158,11,0.1)" },
+  RECRUITER: { color: "#3b82f6", bg: "rgba(59,130,246,0.1)" },
 }
 
 export type User = {
@@ -33,17 +42,20 @@ export type User = {
 export type Company = { id: string; name: string }
 
 function RoleBadge({ role }: { role: string }) {
-  const cfg = ROLE_LABELS[role as Role] ?? ROLE_LABELS.LEARNER
+  const t = useTranslations("admin")
+  const cfg = ROLE_STYLES[role as Role] ?? ROLE_STYLES.LEARNER
+  const labelKey = ROLE_KEYS[role as Role] ?? ROLE_KEYS.LEARNER
   return (
     <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium"
       style={{ background: cfg.bg, color: cfg.color }}>
       {role === "ADMIN" || role === "SUPER_ADMIN" ? <Shield className="w-3 h-3" /> : role === "RECRUITER" ? <Building2 className="w-3 h-3" /> : null}
-      {cfg.label}
+      {t(labelKey)}
     </span>
   )
 }
 
 function UserRow({ user, companies, currentUserId }: { user: User; companies: Company[]; currentUserId: string }) {
+  const t = useTranslations("admin")
   const [role, setRole] = useState(user.role)
   const [companyId, setCompanyId] = useState(user.companyId ?? "")
   const [showCompanySelect, setShowCompanySelect] = useState(false)
@@ -68,7 +80,7 @@ function UserRow({ user, companies, currentUserId }: { user: User; companies: Co
         setShowCompanySelect(false)
       } else {
         const data = await res.json().catch(() => ({}))
-        alert(data.error ?? "Erreur lors du changement de rôle.")
+        alert(data.error ?? t("users_role_error"))
       }
     })
   }
@@ -106,7 +118,7 @@ function UserRow({ user, companies, currentUserId }: { user: User; companies: Co
 
       {/* Parcours */}
       <div className="col-span-2 text-xs truncate" style={{ color: "var(--foreground-muted)" }}>
-        {enrollment?.track.name ?? <span className="italic">Non inscrit</span>}
+        {enrollment?.track.name ?? <span className="italic">{t("users_not_enrolled")}</span>}
       </div>
 
       {/* GPA */}
@@ -134,7 +146,7 @@ function UserRow({ user, companies, currentUserId }: { user: User; companies: Co
           disabled={isSelf || isPending}
           className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-opacity disabled:opacity-50"
           style={{ background: "transparent" }}
-          title={isSelf ? "Tu ne peux pas modifier ton propre rôle" : undefined}
+          title={isSelf ? t("users_no_self_role") : undefined}
         >
           <RoleBadge role={role} />
           {!isSelf && <ChevronDown className="w-3 h-3" style={{ color: "var(--foreground-muted)" }} />}
@@ -159,7 +171,7 @@ function UserRow({ user, companies, currentUserId }: { user: User; companies: Co
               className="w-full px-2 py-1.5 rounded-lg text-xs outline-none border mb-2"
               style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
             >
-              <option value="">Choisir une entreprise</option>
+              <option value="">{t("users_select_company")}</option>
               {companies.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
@@ -170,7 +182,7 @@ function UserRow({ user, companies, currentUserId }: { user: User; companies: Co
               className="w-full text-xs text-white px-2 py-1.5 rounded-lg font-medium disabled:opacity-50"
               style={{ background: "var(--primary)" }}
             >
-              Valider
+              {t("users_validate")}
             </button>
           </div>
         )}
@@ -185,7 +197,7 @@ function UserRow({ user, companies, currentUserId }: { user: User; companies: Co
             color: active ? "var(--success)" : "var(--error)",
           }}>
           {active ? <UserCheck className="w-3.5 h-3.5" /> : <UserX className="w-3.5 h-3.5" />}
-          {active ? "Actif" : "Inactif"}
+          {active ? t("users_active") : t("users_inactive")}
         </button>
       </div>
 
@@ -194,7 +206,7 @@ function UserRow({ user, companies, currentUserId }: { user: User; companies: Co
         <Link href={`/profil/${user.id}`} target="_blank"
           className="text-xs px-2.5 py-1.5 rounded-lg border hover:opacity-80"
           style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
-          Profil
+          {t("users_profile")}
         </Link>
       </div>
     </div>
@@ -202,6 +214,7 @@ function UserRow({ user, companies, currentUserId }: { user: User; companies: Co
 }
 
 export default function UsersClient({ users, companies, currentUserId }: { users: User[]; companies: Company[]; currentUserId: string }) {
+  const t = useTranslations("admin")
   const [filterRole, setFilterRole] = useState<Role | "ALL">("ALL")
   const [filterActive, setFilterActive] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL")
 
@@ -224,7 +237,7 @@ export default function UsersClient({ users, companies, currentUserId }: { users
               background: filterRole === r ? "rgba(99,102,241,0.1)" : "transparent",
               color: filterRole === r ? "var(--primary)" : "var(--foreground-muted)",
             }}>
-            {r === "ALL" ? `Tous (${users.length})` : ROLE_LABELS[r as Role].label}
+            {r === "ALL" ? t("users_all_count", { count: users.length }) : t(ROLE_KEYS[r as Role])}
           </button>
         ))}
         <div className="ml-auto flex gap-2">
@@ -236,7 +249,7 @@ export default function UsersClient({ users, companies, currentUserId }: { users
                 background: filterActive === s ? "rgba(99,102,241,0.1)" : "transparent",
                 color: filterActive === s ? "var(--primary)" : "var(--foreground-muted)",
               }}>
-              {s === "ALL" ? "Tous statuts" : s === "ACTIVE" ? "Actifs" : "Inactifs"}
+              {s === "ALL" ? t("users_all_statuses") : s === "ACTIVE" ? t("users_active_plural") : t("users_inactive_plural")}
             </button>
           ))}
         </div>
@@ -246,19 +259,19 @@ export default function UsersClient({ users, companies, currentUserId }: { users
         {/* En-têtes */}
         <div className="grid grid-cols-12 gap-3 px-5 py-3 border-b text-xs font-semibold uppercase tracking-wider"
           style={{ borderColor: "var(--border)", color: "var(--foreground-muted)", background: "var(--surface-2)" }}>
-          <div className="col-span-3">Utilisateur</div>
-          <div className="col-span-2">Parcours</div>
-          <div className="col-span-1 text-center">GPA</div>
-          <div className="col-span-1 text-center">Sérieux</div>
-          <div className="col-span-2">Rôle</div>
-          <div className="col-span-1 text-center">Statut</div>
-          <div className="col-span-2 text-right">Actions</div>
+          <div className="col-span-3">{t("users_col_user")}</div>
+          <div className="col-span-2">{t("users_col_track")}</div>
+          <div className="col-span-1 text-center">{t("users_col_gpa")}</div>
+          <div className="col-span-1 text-center">{t("users_col_seriousness")}</div>
+          <div className="col-span-2">{t("users_col_role")}</div>
+          <div className="col-span-1 text-center">{t("users_col_status")}</div>
+          <div className="col-span-2 text-right">{t("users_col_actions")}</div>
         </div>
 
         <div className="divide-y" style={{ borderColor: "var(--border)" }}>
           {filtered.length === 0 ? (
             <div className="px-4 py-10 text-center text-sm" style={{ color: "var(--foreground-muted)" }}>
-              Aucun utilisateur.
+              {t("users_empty")}
             </div>
           ) : (
             filtered.map((u) => <UserRow key={u.id} user={u} companies={companies} currentUserId={currentUserId} />)
@@ -268,7 +281,7 @@ export default function UsersClient({ users, companies, currentUserId }: { users
       </div>
 
       <div className="mt-3 text-xs" style={{ color: "var(--foreground-muted)" }}>
-        {filtered.length} utilisateur{filtered.length > 1 ? "s" : ""} affichés sur {users.length}
+        {filtered.length > 1 ? t("users_shown_plural", { filtered: filtered.length, total: users.length }) : t("users_shown", { filtered: filtered.length, total: users.length })}
       </div>
     </>
   )

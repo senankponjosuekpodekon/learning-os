@@ -1,27 +1,29 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { LayoutDashboard, BookOpen, Users, FolderOpen, Sparkles, ArrowLeft, ClipboardList, LifeBuoy, Globe, Route, TrendingUp, Building, MessageSquare, FileCheck } from "lucide-react"
 
 const navItems = [
-  { href: "/admin", icon: LayoutDashboard, label: "Vue d'ensemble", exact: true },
-  { href: "/admin/users", icon: Users, label: "Apprenants", exact: false },
-  { href: "/admin/domains", icon: Globe, label: "Domaines", exact: false },
-  { href: "/admin/tracks", icon: Route, label: "Tracks", exact: false },
-  { href: "/admin/tracks/generate", icon: Sparkles, label: "Générer track IA", exact: true },
-  { href: "/admin/market-skills", icon: TrendingUp, label: "Marché skills", exact: false },
-  { href: "/admin/modules", icon: BookOpen, label: "Modules", exact: false },
-  { href: "/admin/modules/generate", icon: Sparkles, label: "Générer module IA", exact: true },
-  { href: "/admin/promos", icon: FolderOpen, label: "Promos", exact: false },
-  { href: "/admin/companies", icon: Building, label: "Entreprises", exact: false },
-  { href: "/admin/forum", icon: MessageSquare, label: "Forum", exact: false },
-  { href: "/admin/reviews", icon: FileCheck, label: "Reviews admin", exact: false },
-  { href: "/reviewer", icon: ClipboardList, label: "Reviews", exact: false },
-  { href: "/pedagogue", icon: LifeBuoy, label: "Support & Pédagogie", exact: false },
+  { href: "/admin", icon: LayoutDashboard, labelKey: "nav_overview", exact: true },
+  { href: "/admin/users", icon: Users, labelKey: "nav_learners", exact: false },
+  { href: "/admin/domains", icon: Globe, labelKey: "nav_domains", exact: false },
+  { href: "/admin/tracks", icon: Route, labelKey: "nav_tracks", exact: false },
+  { href: "/admin/tracks/generate", icon: Sparkles, labelKey: "nav_generate_track", exact: true },
+  { href: "/admin/market-skills", icon: TrendingUp, labelKey: "nav_market_skills", exact: false },
+  { href: "/admin/modules", icon: BookOpen, labelKey: "nav_modules", exact: false },
+  { href: "/admin/modules/generate", icon: Sparkles, labelKey: "nav_generate_module", exact: true },
+  { href: "/admin/promos", icon: FolderOpen, labelKey: "nav_promos", exact: false },
+  { href: "/admin/companies", icon: Building, labelKey: "nav_companies", exact: false },
+  { href: "/admin/forum", icon: MessageSquare, labelKey: "nav_forum", exact: false },
+  { href: "/admin/reviews", icon: FileCheck, labelKey: "nav_reviews", exact: false },
+  { href: "/reviewer", icon: ClipboardList, labelKey: "nav_reviews", exact: false },
+  { href: "/pedagogue", icon: LifeBuoy, labelKey: "nav_pedagogue", exact: false },
 ]
 
 export default function AdminSidebarNav() {
+  const t = useTranslations("admin")
   const pathname = usePathname()
 
   return (
@@ -41,7 +43,7 @@ export default function AdminSidebarNav() {
               }}
             >
               <item.icon className="w-4 h-4 flex-shrink-0" />
-              {item.label}
+              {t(item.labelKey)}
             </Link>
           )
         })}
@@ -49,7 +51,7 @@ export default function AdminSidebarNav() {
       <div className="p-3 border-t" style={{ borderColor: "var(--border)" }}>
         <Link href="/dashboard" className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg hover:opacity-80"
           style={{ color: "var(--foreground-muted)" }}>
-          <ArrowLeft className="w-3.5 h-3.5" /> Retour dashboard
+          <ArrowLeft className="w-3.5 h-3.5" /> {t("nav_back_to_dashboard")}
         </Link>
       </div>
     </>
