@@ -1,10 +1,12 @@
+import { getTranslations } from "next-intl/server"
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import ReviewerClient, { type ModuleRef, type Person, type Review } from "./ReviewerClient"
 
-export const metadata = {
-  title: "Espace Reviewer — Learning OS",
+export async function generateMetadata() {
+  const t = await getTranslations("reviewer")
+  return { title: `${t("title")} — Learning OS` }
 }
 
 export default async function ReviewerPage() {
