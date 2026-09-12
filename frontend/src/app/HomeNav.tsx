@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Menu, X, Bell } from "lucide-react"
 import { useAppStore } from "@/lib/store"
+import ThemeToggle from "@/components/ThemeToggle"
 
 const links = [
   { href: "/domains", label: "Parcours" },
@@ -81,6 +82,9 @@ export default function HomeNav() {
               </Link>
             </>
           )}
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
           <button
             onClick={() => setOpen(!open)}
             className="md:hidden w-8 h-8 flex items-center justify-center rounded-lg"

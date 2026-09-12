@@ -28,6 +28,21 @@
   --radius-xl:        1rem;
 }
 
+html[data-theme="light"] {
+  --background:       #F8FAFC;
+  --surface:          #FFFFFF;
+  --surface-2:        #F1F5F9;
+  --foreground:       #0F172A;
+  --foreground-muted: #475569;
+  --border:           #E2E8F0;
+  --primary:          #4F46E5;
+  --primary-dark:     #4338CA;
+  --primary-light:    #6366F1;
+  --success:          #059669;
+  --warning:          #D97706;
+  --error:            #DC2626;
+}
+
 @theme inline {
   --color-background:       var(--background);
   --color-surface:          var(--surface);
