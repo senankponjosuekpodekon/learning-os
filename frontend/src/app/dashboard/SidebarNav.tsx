@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
@@ -16,14 +17,14 @@ import {
 } from "lucide-react"
 
 const navItems = [
-  { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard", exact: true },
-  { href: "/dashboard/track", icon: Map, label: "Mon parcours", exact: false },
-  { href: "/dashboard/reviews", icon: BookOpen, label: "Reviews", exact: false },
-  { href: "/dashboard/leaderboard", icon: Trophy, label: "Classement", exact: false },
-  { href: "/dashboard/promo", icon: Users, label: "Ma promo", exact: false },
-  { href: "/dashboard/profile", icon: UserCircle, label: "Mon profil", exact: false },
-  { href: "/dashboard/notifications", icon: Bell, label: "Notifications", exact: false },
-  { href: "/dashboard/support", icon: LifeBuoy, label: "Support", exact: false },
+  { href: "/dashboard", icon: LayoutDashboard, labelKey: "dashboard", exact: true },
+  { href: "/dashboard/track", icon: Map, labelKey: "my_track", exact: false },
+  { href: "/dashboard/reviews", icon: BookOpen, labelKey: "reviews", exact: false },
+  { href: "/dashboard/leaderboard", icon: Trophy, labelKey: "leaderboard", exact: false },
+  { href: "/dashboard/promo", icon: Users, labelKey: "my_promo", exact: false },
+  { href: "/dashboard/profile", icon: UserCircle, labelKey: "my_profile", exact: false },
+  { href: "/dashboard/notifications", icon: Bell, labelKey: "notifications", exact: false },
+  { href: "/dashboard/support", icon: LifeBuoy, labelKey: "support", exact: false },
 ]
 
 export default function SidebarNav({
@@ -35,6 +36,7 @@ export default function SidebarNav({
   name: string | null | undefined
   email: string | null | undefined
 }) {
+  const t = useTranslations("nav")
   const pathname = usePathname()
   const router = useRouter()
 
@@ -63,7 +65,7 @@ export default function SidebarNav({
               }}
             >
               <item.icon className="w-4 h-4 flex-shrink-0" />
-              {item.label}
+              {t(item.labelKey)}
               {item.href === "/dashboard/notifications" && (
                 <span
                   className="ml-auto w-4 h-4 rounded-full text-xs flex items-center justify-center text-white"
@@ -105,7 +107,7 @@ export default function SidebarNav({
           style={{ color: "var(--foreground-muted)" }}
         >
           <LogOut className="w-3.5 h-3.5" />
-          Déconnexion
+          {t("logout")}
         </button>
       </div>
     </>

@@ -2,6 +2,13 @@
   "nav": {
     "home": "Accueil",
     "dashboard": "Dashboard",
+    "my_track": "Mon parcours",
+    "reviews": "Reviews",
+    "leaderboard": "Classement",
+    "my_promo": "Ma promo",
+    "my_profile": "Mon profil",
+    "notifications": "Notifications",
+    "support": "Support",
     "forum": "Forum",
     "internship": "Mon stage",
     "login": "Se connecter",

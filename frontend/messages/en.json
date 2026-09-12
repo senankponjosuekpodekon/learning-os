@@ -2,6 +2,13 @@
   "nav": {
     "home": "Home",
     "dashboard": "Dashboard",
+    "my_track": "My track",
+    "reviews": "Reviews",
+    "leaderboard": "Leaderboard",
+    "my_promo": "My promo",
+    "my_profile": "My profile",
+    "notifications": "Notifications",
+    "support": "Support",
     "forum": "Forum",
     "internship": "My internship",
     "login": "Log in",
@@ -9,7 +16,7 @@
     "account": "My account",
     "menu": "Menu",
     "tracks": "Tracks",
-    "approach": "Our approach",
+    "approach": "Approach",
     "pricing": "Pricing",
     "start": "Start"
   },
