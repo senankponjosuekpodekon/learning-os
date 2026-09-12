@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect, notFound } from "next/navigation"
 import ModuleForm from "./ModuleForm"
@@ -22,20 +22,14 @@ export default async function AdminModuleEditPage({
 
   const { id } = await params
 
-  const levelsRes = await fetch(`${apiUrl}/api/admin/levels`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const levelsRes = await apiFetchServer("/api/admin/levels", token)
   if (levelsRes.status === 403) redirect("/dashboard")
   if (!levelsRes.ok) redirect("/auth/login")
   const levelsData = (await levelsRes.json()) as { levels: Level[] }
 
   let module: Module | null = null
   if (id !== "new") {
-    const res = await fetch(`${apiUrl}/api/admin/modules/${id}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    })
+    const res = await apiFetchServer(`/api/admin/modules/${id}`, token)
     if (res.status === 404) notFound()
     if (!res.ok) redirect("/auth/login")
     const data = (await res.json()) as { module: Module }

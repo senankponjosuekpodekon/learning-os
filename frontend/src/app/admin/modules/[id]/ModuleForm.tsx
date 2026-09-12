@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -115,12 +115,10 @@ export default function ModuleForm({ module, levels }: { module: Module | null; 
     }
     setSaving(true)
     try {
-      const res = await fetch(
-        isNew ? `${apiUrl}/api/admin/modules` : `${apiUrl}/api/admin/modules/${module!.id}`,
+      const res = await apiFetch(
+        isNew ? "/api/admin/modules" : `/api/admin/modules/${module!.id}`,
         {
           method: isNew ? "POST" : "PATCH",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
           body: JSON.stringify({
             ...form,
             order: Number(form.order),
