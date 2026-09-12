@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import { notFound } from "next/navigation"
 import { CheckCircle2, AlertTriangle, ArrowLeft, ExternalLink } from "lucide-react"
 import Link from "next/link"
@@ -19,7 +19,7 @@ type VerifyData = {
 export default async function VerifyCertificatePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params
 
-  const res = await fetch(`${apiUrl}/api/certificate/verify/${code}`, { cache: "no-store" })
+  const res = await apiFetch(`/api/certificate/verify/${code}`, { cache: "no-store" })
   if (!res.ok) notFound()
   const data = (await res.json()) as VerifyData
   const certificate = data.certificate
