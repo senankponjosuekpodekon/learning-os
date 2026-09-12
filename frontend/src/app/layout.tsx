@@ -5,6 +5,7 @@ import ConditionalNav from "./ConditionalNav";
 import KeepAlive from "./KeepAlive";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import ThemeProvider from "@/components/ThemeProvider";
+import SkipToContent from "@/components/SkipToContent";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,10 +44,13 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <ThemeProvider>
+          <SkipToContent />
           <ServiceWorkerRegister />
           <KeepAlive />
           <ConditionalNav />
-          {children}
+          <main id="main-content" className="flex-1">
+            {children}
+          </main>
         </ThemeProvider>
       </body>
     </html>
