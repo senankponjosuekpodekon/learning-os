@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import type { MetadataRoute } from "next"
 import { unstable_noStore } from "next/cache"
 
@@ -20,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let tracks: { slug: string; updatedAt: string }[] = []
   try {
-    const res = await fetch(`${apiUrl}/api/catalog/tracks`, { cache: "no-store" })
+    const res = await apiFetch("/api/catalog/tracks", { cache: "no-store" })
     if (res.ok) {
       const data = (await res.json()) as { tracks?: { slug: string; updatedAt: string }[] }
       tracks = data.tracks ?? []
