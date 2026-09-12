@@ -272,6 +272,21 @@
     "delete_error": "Erreur lors de la suppression.",
     "confirm_delete": "Supprimer cet élément ?"
   },
+  "admin_companies": {
+    "title": "Entreprises partenaires",
+    "new_company": "Nouvelle entreprise",
+    "name_placeholder": "Nom *",
+    "website_placeholder": "Site web",
+    "description_placeholder": "Description",
+    "partner": "Partenaire",
+    "non_partner": "Non partenaire",
+    "saving": "Création...",
+    "save": "Créer",
+    "loading": "Chargement...",
+    "empty": "Aucune entreprise",
+    "offers": "Offres",
+    "confirm_delete": "Supprimer cette entreprise ?"
+  },
   "login": {
     "title": "Bon retour",
     "subtitle": "Connecte-toi pour reprendre ton parcours là où tu t'es arrêté.",

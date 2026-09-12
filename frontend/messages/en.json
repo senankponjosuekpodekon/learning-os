@@ -272,6 +272,21 @@
     "delete_error": "Error while deleting.",
     "confirm_delete": "Delete this item?"
   },
+  "admin_companies": {
+    "title": "Partner companies",
+    "new_company": "New company",
+    "name_placeholder": "Name *",
+    "website_placeholder": "Website",
+    "description_placeholder": "Description",
+    "partner": "Partner",
+    "non_partner": "Non partner",
+    "saving": "Creating...",
+    "save": "Create",
+    "loading": "Loading...",
+    "empty": "No companies",
+    "offers": "Offers",
+    "confirm_delete": "Delete this company?"
+  },
   "login": {
     "title": "Welcome back",
     "subtitle": "Log in to continue your journey.",
