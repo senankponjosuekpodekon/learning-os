@@ -38,7 +38,8 @@ export default function LoginPage() {
 
       const data = await res.json().catch(() => null)
       if (data?.token) {
-        document.cookie = `auth-token=${data.token}; path=/; Secure; SameSite=Lax`
+        const isHttps = window.location.protocol === "https:"
+        document.cookie = `auth-token=${data.token}; path=/; SameSite=Lax${isHttps ? "; Secure" : ""}`
       }
 
       if (data?.user) {

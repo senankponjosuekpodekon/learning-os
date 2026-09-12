@@ -78,8 +78,8 @@ export default function RecruiterDashboardPage() {
   useEffect(() => {
     let mounted = true
     Promise.all([
-      apiFetch("/api/recruiter/offers").then((res) => res.json()),
-      apiFetch("/api/recruiter/applications").then((res) => res.json()),
+      apiFetch("/api/recruiter/offers").then((res) => res.json()).catch(() => ({ offers: [] })),
+      apiFetch("/api/recruiter/applications").then((res) => res.json()).catch(() => ({ applications: [] })),
     ]).then(([offersData, appsData]) => {
       if (!mounted) return
       setOffers(offersData.offers ?? [])
@@ -151,7 +151,7 @@ export default function RecruiterDashboardPage() {
 
   return (
     <div className="max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-2">Espace recruteur</h1>
+      <h1 data-testid="recruiter-heading" className="text-2xl font-bold mb-2">Espace recruteur</h1>
       <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>Publie des offres et gère les candidatures de ta entreprise.</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">

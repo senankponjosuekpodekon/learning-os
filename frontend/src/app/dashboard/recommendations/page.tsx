@@ -21,7 +21,17 @@ export default async function RecommendationsPage() {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   })
-  if (!res.ok) redirect("/auth/login")
+
+  if (!res.ok) {
+    return (
+      <main className="p-4 md:p-8 max-w-3xl mx-auto">
+        <h1 className="text-2xl font-bold mb-2">Recommandations IA</h1>
+        <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
+          Aucune recommandation disponible pour le moment (pas d&apos;inscription active).
+        </p>
+      </main>
+    )
+  }
 
   const data = (await res.json()) as RecommendationData
 
