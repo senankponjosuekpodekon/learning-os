@@ -1,9 +1,11 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import AdminCatalogClient, { type FieldSpec, type ColumnSpec } from "../AdminCatalogClient"
 
 export default async function AdminMarketSkillsPage() {
+  const t = await getTranslations("admin_market_skills")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -20,31 +22,31 @@ export default async function AdminMarketSkillsPage() {
   const domainOptions = domainsData.domains.map((d) => ({ value: d.id, label: d.name }))
 
   const fields: FieldSpec[] = [
-    { key: "domainId", label: "Domaine", type: "select", required: true, options: domainOptions },
-    { key: "name", label: "Compétence", type: "text", required: true },
-    { key: "horizon", label: "Horizon", type: "select", options: [
-      { value: "NOW", label: "Maintenant" },
-      { value: "MONTHS_3_6", label: "3-6 mois" },
-      { value: "YEARS_1_2", label: "1-2 ans" },
-      { value: "DECLINING", label: "En déclin" },
+    { key: "domainId", label: t("domain"), type: "select", required: true, options: domainOptions },
+    { key: "name", label: t("name"), type: "text", required: true },
+    { key: "horizon", label: t("horizon"), type: "select", options: [
+      { value: "NOW", label: t("horizon_NOW") },
+      { value: "MONTHS_3_6", label: t("horizon_MONTHS_3_6") },
+      { value: "YEARS_1_2", label: t("horizon_YEARS_1_2") },
+      { value: "DECLINING", label: t("horizon_DECLINING") },
     ]},
-    { key: "demandScore", label: "Score demande (0-100)", type: "number", min: 0, max: 100 },
-    { key: "avgSalary", label: "Salaire moyen", type: "text" },
-    { key: "isActive", label: "Actif", type: "boolean" },
+    { key: "demandScore", label: t("demand_score"), type: "number", min: 0, max: 100 },
+    { key: "avgSalary", label: t("avg_salary"), type: "text" },
+    { key: "isActive", label: t("active"), type: "boolean" },
   ]
 
   const columns: ColumnSpec[] = [
-    { key: "name", label: "Compétence" },
-    { key: "domain", label: "Domaine", format: (v) => (v as { name?: string })?.name ?? "-" },
-    { key: "horizon", label: "Horizon" },
-    { key: "demandScore", label: "Demande" },
-    { key: "avgSalary", label: "Salaire" },
-    { key: "isActive", label: "Actif", format: (v) => (v ? "Oui" : "Non") },
+    { key: "name", label: t("name") },
+    { key: "domain", label: t("domain"), format: (v) => (v as { name?: string })?.name ?? "-" },
+    { key: "horizon", label: t("horizon") },
+    { key: "demandScore", label: t("demand_score") },
+    { key: "avgSalary", label: t("avg_salary") },
+    { key: "isActive", label: t("active"), format: (v) => (v ? "Oui" : "Non") },
   ]
 
   return (
     <AdminCatalogClient
-      title="Compétences du marché"
+      title={t("title")}
       endpoint="/api/admin/market-skills"
       fields={fields}
       columns={columns}

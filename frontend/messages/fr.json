@@ -160,6 +160,23 @@
     "status_COMPLETED": "Terminé",
     "status_CANCELLED": "Annulé"
   },
+  "admin_market_skills": {
+    "title": "Compétences du marché",
+    "subtitle": "Gérer les compétences du marché",
+    "domain": "Domaine",
+    "name": "Compétence",
+    "horizon": "Horizon",
+    "demand_score": "Score demande (0-100)",
+    "avg_salary": "Salaire moyen",
+    "active": "Actif",
+    "horizon_NOW": "Maintenant",
+    "horizon_MONTHS_3_6": "3-6 mois",
+    "horizon_YEARS_1_2": "1-2 ans",
+    "horizon_DECLINING": "En déclin",
+    "save_error": "Erreur lors de la sauvegarde.",
+    "delete_error": "Erreur lors de la suppression.",
+    "confirm_delete": "Supprimer cet élément ?"
+  },
   "login": {
     "title": "Bon retour",
     "subtitle": "Connecte-toi pour reprendre ton parcours là où tu t'es arrêté.",

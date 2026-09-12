@@ -160,6 +160,23 @@
     "status_COMPLETED": "Completed",
     "status_CANCELLED": "Cancelled"
   },
+  "admin_market_skills": {
+    "title": "Market skills",
+    "subtitle": "Manage market skills",
+    "domain": "Domain",
+    "name": "Skill",
+    "horizon": "Horizon",
+    "demand_score": "Demand score (0-100)",
+    "avg_salary": "Average salary",
+    "active": "Active",
+    "horizon_NOW": "Now",
+    "horizon_MONTHS_3_6": "3-6 months",
+    "horizon_YEARS_1_2": "1-2 years",
+    "horizon_DECLINING": "Declining",
+    "save_error": "Error while saving.",
+    "delete_error": "Error while deleting.",
+    "confirm_delete": "Delete this item?"
+  },
   "login": {
     "title": "Welcome back",
     "subtitle": "Log in to continue your journey.",
