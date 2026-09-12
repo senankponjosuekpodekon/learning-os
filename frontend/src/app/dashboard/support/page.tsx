@@ -1,10 +1,12 @@
+import { getTranslations } from "next-intl/server"
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import SupportClient, { type Ticket } from "./SupportClient"
 
-export const metadata = {
-  title: "Support — Learning OS",
+export async function generateMetadata() {
+  const t = await getTranslations("support")
+  return { title: `${t("title")} — Learning OS` }
 }
 
 export default async function SupportPage() {

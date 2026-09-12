@@ -140,6 +140,35 @@
     "response_from": "Response from",
     "team": "the team"
   },
+  "recommendations": {
+    "metadata_title": "AI Recommendations — Learning OS",
+    "title": "AI Recommendations",
+    "empty": "No recommendations available at the moment (no active enrollment).",
+    "track": "Track: {track} · {count} modules validated",
+    "advice_title": "AI tutor advice",
+    "in_progress": "Modules in progress",
+    "to_review": "Modules to review"
+  },
+  "scores": {
+    "metadata_title": "GPA & Seriousness — Learning OS",
+    "title": "GPA & Seriousness score",
+    "track_info": "Track: {track} — Internship GPA: {minGpaForStage} — Certificate GPA: {minGpaForCert}",
+    "gpa": "GPA",
+    "gpa_score": "{value}/20",
+    "gpa_details": "{passed} passed · {failed} failed · {total} modules",
+    "seriousness": "Seriousness",
+    "seriousness_score": "{value}/100",
+    "seriousness_details": "Regularity {regularity} · Punctuality {punctuality} · Quality {quality}",
+    "detail_title": "Seriousness details",
+    "participation": "Participation",
+    "presence": "Presence",
+    "deadlines": "Deadlines",
+    "consistency": "Consistency",
+    "engagement": "Engagement",
+    "history": "History",
+    "no_submission": "No submissions yet.",
+    "date_format": "{date}"
+  },
   "internship": {
     "title": "My internship",
     "no_internship": "You don't have a validated internship yet. Apply to available offers.",
