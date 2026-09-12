@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Building2, ExternalLink, MapPin, Briefcase } from "lucide-react"
@@ -32,7 +32,7 @@ type CompanyDetail = {
 
 export default async function CompanyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const res = await fetch(`${apiUrl}/api/companies/${id}`, { cache: "no-store" })
+  const res = await apiFetch(`/api/companies/${id}`, { cache: "no-store" })
   if (!res.ok) notFound()
 
   const data = (await res.json()) as CompanyDetail
