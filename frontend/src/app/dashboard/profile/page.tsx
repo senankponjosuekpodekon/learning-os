@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Award, Download, TrendingUp, CheckCircle2, Star, Calendar, ExternalLink } from "lucide-react"
 import { CopyButton } from "@/components/copy-button"
 import GenerateCertificateButton from "./GenerateCertificateButton"
+import UploadWidget from "@/components/UploadWidget"
 
 type ProfileUser = {
   id: string
@@ -328,6 +329,9 @@ export default async function ProfilePage() {
               </div>
             </div>
           )}
+
+          {/* Upload de documents */}
+          <UploadWidget />
 
           {/* Générer certificat si éligible */}
           {enrollment && gpa >= enrollment.track.minGpaForCert && user.certificates.length === 0 && (

@@ -29,6 +29,7 @@ import reviewsRouter from "./routes/reviews"
 import stripeRouter, { stripeWebhook } from "./routes/stripe"
 import submissionsRouter from "./routes/submissions"
 import supportRouter from "./routes/support"
+import uploadsRouter from "./routes/uploads"
 
 export const app = express()
 
@@ -76,6 +77,7 @@ app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), strip
 
 app.use(compression())
 app.use(express.json({ limit: "1mb" }))
+app.use("/uploads", express.static("uploads"))
 
 app.get("/health", async (_req, res) => {
   try {
@@ -120,3 +122,4 @@ app.use("/api/reviews", reviewsRouter)
 app.use("/api/stripe", stripeRouter)
 app.use("/api/submissions", submissionsRouter)
 app.use("/api/support", supportRouter)
+app.use("/api/uploads", uploadsRouter)
