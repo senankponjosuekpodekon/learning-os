@@ -17,7 +17,22 @@
     "title": "Apprends. Pratique. Embarque.",
     "subtitle": "La plateforme de reconversion professionnelle pilotée par l'IA.",
     "cta_start": "Commencer gratuitement",
-    "cta_dashboard": "Aller au dashboard"
+    "cta_dashboard": "Aller au dashboard",
+    "hero_badge": "Promos Septembre 2026 ouvertes",
+    "hero_title_line1": "Change de métier.",
+    "hero_title_line2": "Pas de diplôme requis.",
+    "hero_description": "Learning OS est la première plateforme de reconversion professionnelle avec correction automatique en temps réel, promo synchronisée, et certificat vérifiable par les employeurs.",
+    "cta_primary": "Voir les parcours",
+    "cta_secondary": "Comment ça marche",
+    "sectors_title": "Quel est ton secteur cible ?",
+    "sectors_subtitle": "Du digital à l'aéronautique — des parcours construits sur les besoins réels du marché.",
+    "features_title": "Ce qui nous différencie",
+    "features_subtitle": "Pas un MOOC. Pas un bootcamp classique. Un système de reconversion rigoureux.",
+    "cta_final_title": "Prêt à changer de vie ?",
+    "cta_final_subtitle": "Commence par le test de positionnement gratuit — 45 minutes pour savoir où tu en es et quel parcours te correspond.",
+    "cta_final_button": "Démarrer gratuitement",
+    "cta_final_legal": "Finançable CPF · OPCO · Sans engagement initial",
+    "footer_copyright": "© 2026 Learning OS. Tous droits réservés."
   },
   "login": {
     "title": "Bon retour",

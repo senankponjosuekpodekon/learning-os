@@ -17,7 +17,22 @@
     "title": "Learn. Practice. Get hired.",
     "subtitle": "The AI-powered career conversion platform.",
     "cta_start": "Start for free",
-    "cta_dashboard": "Go to dashboard"
+    "cta_dashboard": "Go to dashboard",
+    "hero_badge": "September 2026 cohorts open",
+    "hero_title_line1": "Change your career.",
+    "hero_title_line2": "No degree required.",
+    "hero_description": "Learning OS is the first career conversion platform with real-time automated grading, a synchronized cohort, and employer-verifiable certificates.",
+    "cta_primary": "Browse tracks",
+    "cta_secondary": "How it works",
+    "sectors_title": "What's your target sector?",
+    "sectors_subtitle": "From digital to aerospace — tracks built on real market needs.",
+    "features_title": "What makes us different",
+    "features_subtitle": "Not a MOOC. Not a typical bootcamp. A rigorous career conversion system.",
+    "cta_final_title": "Ready to change your life?",
+    "cta_final_subtitle": "Start with the free placement test — 45 minutes to know where you stand and which track fits you.",
+    "cta_final_button": "Start for free",
+    "cta_final_legal": "CPF / OPCO eligible · No upfront commitment",
+    "footer_copyright": "© 2026 Learning OS. All rights reserved."
   },
   "login": {
     "title": "Welcome back",

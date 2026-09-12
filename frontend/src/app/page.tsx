@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ArrowRight, BookOpen, Award, Users, TrendingUp, Zap, Shield } from "lucide-react"
+import { getTranslations } from "next-intl/server"
 import HomeNav from "./HomeNav"
 
 const sectors = [
@@ -51,7 +52,8 @@ const features = [
   },
 ]
 
-export default function HomePage() {
+export default async function HomePage() {
+  const t = await getTranslations("home")
   return (
     <div className="min-h-screen" style={{ background: "var(--background)", color: "var(--foreground)" }}>
       <HomeNav />
@@ -62,16 +64,14 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-6 py-28 md:py-40 text-center relative">
           <div className="inline-flex items-center gap-2 border rounded-full px-4 py-1.5 text-xs mb-8" style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
             <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: "var(--success)" }} />
-            Promos Septembre 2026 ouvertes
+            {t("hero_badge")}
           </div>
           <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
-            Change de métier.<br />
-            <span style={{ color: "var(--primary)" }}>Pas de diplôme requis.</span>
+            {t("hero_title_line1")}<br />
+            <span style={{ color: "var(--primary)" }}>{t("hero_title_line2")}</span>
           </h1>
           <p className="text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed" style={{ color: "var(--foreground-muted)" }}>
-            Learning OS est la première plateforme de reconversion professionnelle avec
-            correction automatique en temps réel, promo synchronisée, et certificat vérifiable
-            par les employeurs.
+            {t("hero_description")}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
@@ -79,14 +79,14 @@ export default function HomePage() {
               className="inline-flex items-center gap-2 text-white px-8 py-4 rounded-xl font-semibold text-base transition-opacity hover:opacity-90"
               style={{ background: "var(--primary)" }}
             >
-              Voir les parcours <ArrowRight className="w-4 h-4" />
+              {t("cta_primary")} <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/about"
               className="inline-flex items-center gap-2 border px-8 py-4 rounded-xl font-semibold text-base transition-colors hover:opacity-80"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
-              Comment ça marche
+              {t("cta_secondary")}
             </Link>
           </div>
         </div>
@@ -107,9 +107,9 @@ export default function HomePage() {
       {/* Secteurs */}
       <section className="max-w-7xl mx-auto px-6 py-24">
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Quel est ton secteur cible ?</h2>
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">{t("sectors_title")}</h2>
           <p className="text-lg max-w-xl mx-auto" style={{ color: "var(--foreground-muted)" }}>
-            Du digital à l&apos;aéronautique — des parcours construits sur les besoins réels du marché.
+            {t("sectors_subtitle")}
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -135,9 +135,9 @@ export default function HomePage() {
       <section className="border-y" style={{ borderColor: "var(--border)", background: "rgba(26,26,46,0.3)" }}>
         <div className="max-w-7xl mx-auto px-6 py-24">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Ce qui nous différencie</h2>
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">{t("features_title")}</h2>
             <p className="text-lg max-w-xl mx-auto" style={{ color: "var(--foreground-muted)" }}>
-              Pas un MOOC. Pas un bootcamp classique. Un système de reconversion rigoureux.
+              {t("features_subtitle")}
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -157,20 +157,19 @@ export default function HomePage() {
       {/* CTA Final */}
       <section className="max-w-7xl mx-auto px-6 py-24 text-center">
         <div className="border rounded-2xl p-12 md:p-16" style={{ background: "linear-gradient(135deg, rgba(99,102,241,0.15), rgba(14,165,233,0.08))", borderColor: "rgba(99,102,241,0.2)" }}>
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Prêt à changer de vie ?</h2>
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">{t("cta_final_title")}</h2>
           <p className="text-lg mb-8 max-w-lg mx-auto" style={{ color: "var(--foreground-muted)" }}>
-            Commence par le test de positionnement gratuit — 45 minutes pour savoir où tu en es
-            et quel parcours te correspond.
+            {t("cta_final_subtitle")}
           </p>
           <Link
             href="/domains"
             className="inline-flex items-center gap-2 text-white px-10 py-4 rounded-xl font-semibold text-base transition-opacity hover:opacity-90"
             style={{ background: "var(--primary)" }}
           >
-            Démarrer gratuitement <ArrowRight className="w-4 h-4" />
+            {t("cta_final_button")} <ArrowRight className="w-4 h-4" />
           </Link>
           <p className="text-xs mt-4" style={{ color: "var(--foreground-muted)" }}>
-            Finançable CPF · OPCO · Sans engagement initial
+            {t("cta_final_legal")}
           </p>
         </div>
       </section>
@@ -184,7 +183,7 @@ export default function HomePage() {
             </div>
             <span className="font-semibold">Learning OS</span>
           </div>
-          <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>© 2026 Learning OS. Tous droits réservés.</p>
+          <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>{t("footer_copyright")}</p>
           <div className="flex gap-6 text-sm" style={{ color: "var(--foreground-muted)" }}>
             <Link href="/legal" className="hover:text-white transition-colors">Mentions légales</Link>
             <Link href="/privacy" className="hover:text-white transition-colors">Confidentialité</Link>
