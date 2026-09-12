@@ -231,6 +231,25 @@
     "delete_error": "Erreur lors de la suppression.",
     "confirm_delete": "Supprimer cet élément ?"
   },
+  "admin_modules": {
+    "title": "Modules",
+    "subtitle": "{count} module au total",
+    "subtitle_plural": "{count} modules au total",
+    "new_module": "Nouveau module",
+    "column_code": "#",
+    "column_module": "Module",
+    "column_domain": "Domaine",
+    "column_exercises": "Exercices",
+    "column_submissions": "Soumissions",
+    "column_status": "Statut",
+    "column_actions": "Actions",
+    "published": "Publié",
+    "draft": "Brouillon",
+    "edit": "Modifier",
+    "save_error": "Erreur lors de la sauvegarde.",
+    "delete_error": "Erreur lors de la suppression.",
+    "confirm_delete": "Supprimer cet élément ?"
+  },
   "login": {
     "title": "Bon retour",
     "subtitle": "Connecte-toi pour reprendre ton parcours là où tu t'es arrêté.",

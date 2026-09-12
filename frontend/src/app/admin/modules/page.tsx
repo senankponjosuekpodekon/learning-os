@@ -1,6 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import Link from "next/link"
 import { Plus, CheckCircle2, Clock, Edit3 } from "lucide-react"
 
@@ -17,6 +18,7 @@ type Module = {
 }
 
 export default async function AdminModulesPage() {
+  const t = await getTranslations("admin_modules")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -31,9 +33,9 @@ export default async function AdminModulesPage() {
     <div className="p-4 md:p-8 max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold mb-1">Modules</h1>
+          <h1 className="text-2xl font-bold mb-1">{t("title")}</h1>
           <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-            {modules.length} module{modules.length > 1 ? "s" : ""} au total
+            {modules.length <= 1 ? t("subtitle", { count: modules.length }) : t("subtitle_plural", { count: modules.length })}
           </p>
         </div>
         <Link
@@ -41,20 +43,20 @@ export default async function AdminModulesPage() {
           className="flex items-center gap-2 text-white text-sm font-medium px-4 py-2.5 rounded-xl"
           style={{ background: "var(--primary)" }}
         >
-          <Plus className="w-4 h-4" /> Nouveau module
+          <Plus className="w-4 h-4" /> {t("new_module")}
         </Link>
       </div>
 
       <div className="overflow-x-auto"><div className="border rounded-2xl overflow-hidden min-w-[640px]" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <div className="px-4 py-3 border-b grid grid-cols-12 gap-4 text-xs font-medium uppercase tracking-wider"
           style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
-          <div className="col-span-1">#</div>
-          <div className="col-span-4">Module</div>
-          <div className="col-span-2">Domaine</div>
-          <div className="col-span-1 text-center">Exercices</div>
-          <div className="col-span-1 text-center">Soumissions</div>
-          <div className="col-span-1 text-center">Statut</div>
-          <div className="col-span-2 text-right">Actions</div>
+          <div className="col-span-1">{t("column_code")}</div>
+          <div className="col-span-4">{t("column_module")}</div>
+          <div className="col-span-2">{t("column_domain")}</div>
+          <div className="col-span-1 text-center">{t("column_exercises")}</div>
+          <div className="col-span-1 text-center">{t("column_submissions")}</div>
+          <div className="col-span-1 text-center">{t("column_status")}</div>
+          <div className="col-span-2 text-right">{t("column_actions")}</div>
         </div>
 
         <div className="divide-y" style={{ borderColor: "var(--border)" }}>
@@ -83,11 +85,11 @@ export default async function AdminModulesPage() {
               <div className="col-span-1 flex justify-center">
                 {mod.isPublished ? (
                   <div className="flex items-center gap-1 text-xs" style={{ color: "var(--success)" }}>
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Publié
+                    <CheckCircle2 className="w-3.5 h-3.5" /> {t("published")}
                   </div>
                 ) : (
                   <div className="flex items-center gap-1 text-xs" style={{ color: "var(--foreground-muted)" }}>
-                    <Clock className="w-3.5 h-3.5" /> Brouillon
+                    <Clock className="w-3.5 h-3.5" /> {t("draft")}
                   </div>
                 )}
               </div>
@@ -97,7 +99,7 @@ export default async function AdminModulesPage() {
                   className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border transition-colors hover:opacity-80"
                   style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}
                 >
-                  <Edit3 className="w-3 h-3" /> Éditer
+                  <Edit3 className="w-3 h-3" /> {t("edit")}
                 </Link>
               </div>
             </div>

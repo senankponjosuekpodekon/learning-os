@@ -231,6 +231,25 @@
     "delete_error": "Error while deleting.",
     "confirm_delete": "Delete this item?"
   },
+  "admin_modules": {
+    "title": "Modules",
+    "subtitle": "{count} module in total",
+    "subtitle_plural": "{count} modules in total",
+    "new_module": "New module",
+    "column_code": "#",
+    "column_module": "Module",
+    "column_domain": "Domain",
+    "column_exercises": "Exercises",
+    "column_submissions": "Submissions",
+    "column_status": "Status",
+    "column_actions": "Actions",
+    "published": "Published",
+    "draft": "Draft",
+    "edit": "Edit",
+    "save_error": "Error while saving.",
+    "delete_error": "Error while deleting.",
+    "confirm_delete": "Delete this item?"
+  },
   "login": {
     "title": "Welcome back",
     "subtitle": "Log in to continue your journey.",
