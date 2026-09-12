@@ -1,13 +1,14 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import Link from "next/link"
 import { Plus, Users, Calendar, CheckCircle2, Clock, PlayCircle } from "lucide-react"
 
 const statusConfig = {
-  UPCOMING: { label: "À venir", color: "var(--foreground-muted)", bg: "var(--surface-2)", icon: Clock },
-  ACTIVE: { label: "Active", color: "var(--success)", bg: "rgba(16,185,129,0.1)", icon: PlayCircle },
-  COMPLETED: { label: "Terminée", color: "var(--primary)", bg: "rgba(99,102,241,0.1)", icon: CheckCircle2 },
+  UPCOMING: { color: "var(--foreground-muted)", bg: "var(--surface-2)", icon: Clock },
+  ACTIVE: { color: "var(--success)", bg: "rgba(16,185,129,0.1)", icon: PlayCircle },
+  COMPLETED: { color: "var(--primary)", bg: "rgba(99,102,241,0.1)", icon: CheckCircle2 },
 }
 
 type Promo = {
@@ -21,6 +22,7 @@ type Promo = {
 }
 
 export default async function AdminPromosPage() {
+  const t = await getTranslations("admin_promos")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -35,9 +37,9 @@ export default async function AdminPromosPage() {
     <div className="p-4 md:p-8 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold mb-1">Promotions</h1>
+          <h1 className="text-2xl font-bold mb-1">{t("title")}</h1>
           <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-            {promos.length} promo{promos.length > 1 ? "s" : ""}
+            {promos.length <= 1 ? t("subtitle", { count: promos.length }) : t("subtitle_plural", { count: promos.length })}
           </p>
         </div>
         <Link
@@ -45,7 +47,7 @@ export default async function AdminPromosPage() {
           className="flex items-center gap-2 text-white text-sm font-medium px-4 py-2.5 rounded-xl"
           style={{ background: "var(--primary)" }}
         >
-          <Plus className="w-4 h-4" /> Nouvelle promo
+          <Plus className="w-4 h-4" /> {t("new_promo")}
         </Link>
       </div>
 
@@ -65,7 +67,7 @@ export default async function AdminPromosPage() {
                   style={{ background: cfg.bg, color: cfg.color }}
                 >
                   <cfg.icon className="w-3 h-3" />
-                  {cfg.label}
+                  {t(`status_${promo.status as "UPCOMING" | "ACTIVE" | "COMPLETED"}`)}
                 </div>
                 <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
                   {new Date(promo.startDate).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })}
@@ -80,11 +82,11 @@ export default async function AdminPromosPage() {
               <div className="flex items-center gap-4 text-xs" style={{ color: "var(--foreground-muted)" }}>
                 <div className="flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" />
-                  {promo._count.members}/{promo.maxSize} membres
+                  {promo._count.members}/{promo.maxSize} {t("members")}
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5" />
-                  {promo._count.forumPosts} posts forum
+                  {promo._count.forumPosts} {t("posts")}
                 </div>
               </div>
 

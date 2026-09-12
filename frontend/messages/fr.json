@@ -250,6 +250,20 @@
     "delete_error": "Erreur lors de la suppression.",
     "confirm_delete": "Supprimer cet élément ?"
   },
+  "admin_promos": {
+    "title": "Promotions",
+    "subtitle": "{count} promo",
+    "subtitle_plural": "{count} promos",
+    "new_promo": "Nouvelle promo",
+    "status_UPCOMING": "À venir",
+    "status_ACTIVE": "Active",
+    "status_COMPLETED": "Terminée",
+    "members": "membres",
+    "posts": "posts",
+    "save_error": "Erreur lors de la sauvegarde.",
+    "delete_error": "Erreur lors de la suppression.",
+    "confirm_delete": "Supprimer cet élément ?"
+  },
   "login": {
     "title": "Bon retour",
     "subtitle": "Connecte-toi pour reprendre ton parcours là où tu t'es arrêté.",

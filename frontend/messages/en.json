@@ -250,6 +250,20 @@
     "delete_error": "Error while deleting.",
     "confirm_delete": "Delete this item?"
   },
+  "admin_promos": {
+    "title": "Promotions",
+    "subtitle": "{count} promo",
+    "subtitle_plural": "{count} promos",
+    "new_promo": "New promo",
+    "status_UPCOMING": "Upcoming",
+    "status_ACTIVE": "Active",
+    "status_COMPLETED": "Completed",
+    "members": "members",
+    "posts": "posts",
+    "save_error": "Error while saving.",
+    "delete_error": "Error while deleting.",
+    "confirm_delete": "Delete this item?"
+  },
   "login": {
     "title": "Welcome back",
     "subtitle": "Log in to continue your journey.",
