@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useEffect, useState, useCallback } from "react"
 import Link from "next/link"
 import { apiFetch } from "@/lib/api"
@@ -18,6 +19,7 @@ type Post = {
 }
 
 export default function ForumPage() {
+  const t = useTranslations("forum")
   const user = useAppStore((s) => s.user)
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
@@ -60,20 +62,24 @@ export default function ForumPage() {
     setSaving(false)
   }
 
-  const categories: Record<string, string> = { ANNOUNCEMENT: "Annonce", GENERAL: "Général", HELP: "Aide" }
+  const categories: Record<string, string> = {
+    ANNOUNCEMENT: t("categories.ANNOUNCEMENT"),
+    GENERAL: t("categories.GENERAL"),
+    HELP: t("categories.HELP"),
+  }
 
-  if (loading) return <div className="p-4 md:p-8">Chargement...</div>
+  if (loading) return <div className="p-4 md:p-8">{t("loading")}</div>
 
   return (
     <main className="p-4 md:p-8 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Forum de promo</h1>
+        <h1 className="text-2xl font-bold">{t("title")}</h1>
         <button
           onClick={() => setShowForm(!showForm)}
           className="flex items-center gap-2 text-sm text-white px-4 py-2 rounded-xl font-medium"
           style={{ background: "var(--primary)" }}
         >
-          <Plus className="w-4 h-4" /> Nouveau sujet
+          <Plus className="w-4 h-4" /> {t("new_thread")}
         </button>
       </div>
 
@@ -82,7 +88,7 @@ export default function ForumPage() {
           <input
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            placeholder="Titre du sujet"
+            placeholder={t("title_placeholder")}
             className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border mb-3"
             style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
           />
@@ -97,7 +103,7 @@ export default function ForumPage() {
           <textarea
             value={form.content}
             onChange={(e) => setForm({ ...form, content: e.target.value })}
-            placeholder="Écris ton message..."
+            placeholder={t("content_placeholder")}
             rows={4}
             className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border mb-3"
             style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
@@ -108,7 +114,7 @@ export default function ForumPage() {
             className="text-sm text-white px-5 py-2.5 rounded-xl font-medium disabled:opacity-60"
             style={{ background: "var(--primary)" }}
           >
-            {saving ? "Publication..." : "Publier"}
+            {saving ? t("saving") : t("publish")}
           </button>
         </form>
       )}
@@ -116,7 +122,7 @@ export default function ForumPage() {
       {posts.length === 0 ? (
         <div className="text-center py-12 border rounded-2xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <div className="font-medium">Aucun sujet</div>
+          <div className="font-medium">{t("empty")}</div>
         </div>
       ) : (
         <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
@@ -131,10 +137,10 @@ export default function ForumPage() {
                   <div>
                     <div className="font-medium text-sm flex items-center gap-2">
                       {post.isPinned && <Pin className="w-3.5 h-3.5" style={{ color: "var(--primary)" }} />}
-                      {post.title ?? "Sans titre"}
+                      {post.title ?? t("untitled")}
                     </div>
                     <div className="text-xs mt-1" style={{ color: "var(--foreground-muted)" }}>
-                      {post.user.firstName ?? post.user.name ?? "Anonyme"} · {new Date(post.createdAt).toLocaleDateString("fr-FR")} · {categories[post.category] ?? post.category}
+                      {post.user.firstName ?? post.user.name ?? t("anonymous")} · {new Date(post.createdAt).toLocaleDateString("fr-FR")} · {categories[post.category] ?? post.category}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 text-xs" style={{ color: "var(--foreground-muted)" }}>

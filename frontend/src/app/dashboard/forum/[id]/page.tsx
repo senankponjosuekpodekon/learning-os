@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useEffect, useState, useCallback } from "react"
 import { useParams } from "next/navigation"
 import { apiFetch } from "@/lib/api"
@@ -22,6 +23,7 @@ type Post = {
 }
 
 export default function ForumThreadPage() {
+  const t = useTranslations("forum")
   const { id } = useParams() as { id: string }
   const user = useAppStore((s) => s.user)
   const [thread, setThread] = useState<Post | null>(null)
@@ -59,7 +61,7 @@ export default function ForumThreadPage() {
   }
 
   async function deletePost(postId: string) {
-    if (!confirm("Supprimer ce message ?")) return
+    if (!confirm(t("delete_confirm"))) return
     const res = await apiFetch(`/api/forum/${postId}`, { method: "DELETE" })
     if (res.ok) {
       if (postId === id) {
@@ -72,13 +74,13 @@ export default function ForumThreadPage() {
 
   const canDelete = (post: Post) => user?.id === post.user.id || ["ADMIN", "SUPER_ADMIN", "PEDAGOGUE"].includes(user?.role ?? "")
 
-  if (loading) return <div className="p-4 md:p-8">Chargement...</div>
-  if (!thread) return <div className="p-4 md:p-8">Sujet introuvable.</div>
+  if (loading) return <div className="p-4 md:p-8">{t("loading_thread")}</div>
+  if (!thread) return <div className="p-4 md:p-8">{t("not_found")}</div>
 
   return (
     <main className="p-4 md:p-8 max-w-3xl mx-auto">
       <Link href="/dashboard/forum" className="flex items-center gap-1 text-sm mb-4 hover:underline" style={{ color: "var(--primary)" }}>
-        <ArrowLeft className="w-4 h-4" /> Retour au forum
+        <ArrowLeft className="w-4 h-4" /> {t("back_to_forum")}
       </Link>
 
       <div className="border rounded-2xl p-5 mb-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
@@ -86,10 +88,10 @@ export default function ForumThreadPage() {
           <div>
             <div className="font-medium text-lg flex items-center gap-2">
               {thread.isPinned && <Pin className="w-4 h-4" style={{ color: "var(--primary)" }} />}
-              {thread.title ?? "Sujet"}
+              {thread.title ?? t("subject")}
             </div>
             <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-              {thread.user.firstName ?? thread.user.name ?? "Anonyme"} · {new Date(thread.createdAt).toLocaleDateString("fr-FR")}
+              {thread.user.firstName ?? thread.user.name ?? t("anonymous")} · {new Date(thread.createdAt).toLocaleDateString("fr-FR")}
             </div>
           </div>
           {canDelete(thread) && (
@@ -106,7 +108,7 @@ export default function ForumThreadPage() {
           <div key={r.id} className="border rounded-2xl p-4 ml-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="flex items-center justify-between gap-2 mb-2">
               <div>
-                <div className="font-medium text-sm">{r.user.firstName ?? r.user.name ?? "Anonyme"}</div>
+                <div className="font-medium text-sm">{r.user.firstName ?? r.user.name ?? t("anonymous")}</div>
                 <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{new Date(r.createdAt).toLocaleDateString("fr-FR")}</div>
               </div>
               {canDelete(r) && (
@@ -121,12 +123,12 @@ export default function ForumThreadPage() {
       </div>
 
       <form onSubmit={submitReply} className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-        <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MessageSquare className="w-4 h-4" /> Répondre</h3>
+        <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><MessageSquare className="w-4 h-4" /> {t("reply_title")}</h3>
         <textarea
           value={reply}
           onChange={(e) => setReply(e.target.value)}
           rows={4}
-          placeholder="Écris ta réponse..."
+          placeholder={t("reply_placeholder")}
           className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border mb-3"
           style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
         />
@@ -136,7 +138,7 @@ export default function ForumThreadPage() {
           className="text-sm text-white px-5 py-2.5 rounded-xl font-medium disabled:opacity-60"
           style={{ background: "var(--primary)" }}
         >
-          {saving ? "Envoi..." : "Répondre"}
+          {saving ? t("sending") : t("reply_verb")}
         </button>
       </form>
     </main>

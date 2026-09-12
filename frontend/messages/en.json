@@ -345,6 +345,33 @@
     "gpa_label": "GPA {score}",
     "event_organizer": "Organizer"
   },
+  "forum": {
+    "title": "Promo forum",
+    "loading": "Loading...",
+    "new_thread": "New thread",
+    "title_placeholder": "Thread title",
+    "content_placeholder": "Write your message...",
+    "saving": "Publishing...",
+    "publish": "Publish",
+    "empty": "No topics",
+    "untitled": "Untitled",
+    "anonymous": "Anonymous",
+    "replies": "replies",
+    "loading_thread": "Loading...",
+    "not_found": "Thread not found.",
+    "back_to_forum": "Back to forum",
+    "subject": "Thread",
+    "delete_confirm": "Delete this message?",
+    "reply_title": "Reply",
+    "reply_placeholder": "Write your reply...",
+    "sending": "Sending...",
+    "reply_verb": "Reply",
+    "categories": {
+      "ANNOUNCEMENT": "Announcement",
+      "GENERAL": "General",
+      "HELP": "Help"
+    }
+  },
   "leaderboard": {
     "title": "Promo leaderboard",
     "empty_title": "No promo found",

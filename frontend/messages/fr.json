@@ -345,6 +345,33 @@
     "gpa_label": "GPA {score}",
     "event_organizer": "Organisateur"
   },
+  "forum": {
+    "title": "Forum de promo",
+    "loading": "Chargement...",
+    "new_thread": "Nouveau sujet",
+    "title_placeholder": "Titre du sujet",
+    "content_placeholder": "Écris ton message...",
+    "saving": "Publication...",
+    "publish": "Publier",
+    "empty": "Aucun sujet",
+    "untitled": "Sans titre",
+    "anonymous": "Anonyme",
+    "replies": "réponses",
+    "loading_thread": "Chargement...",
+    "not_found": "Sujet introuvable.",
+    "back_to_forum": "Retour au forum",
+    "subject": "Sujet",
+    "delete_confirm": "Supprimer ce message ?",
+    "reply_title": "Répondre",
+    "reply_placeholder": "Écris ta réponse...",
+    "sending": "Envoi...",
+    "reply_verb": "Répondre",
+    "categories": {
+      "ANNOUNCEMENT": "Annonce",
+      "GENERAL": "Général",
+      "HELP": "Aide"
+    }
+  },
   "leaderboard": {
     "title": "Classement de promo",
     "empty_title": "Aucune promo trouvée",
