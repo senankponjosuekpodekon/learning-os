@@ -681,6 +681,28 @@
     "delete_event_confirm": "Supprimer cet événement ?",
     "delete_member_confirm": "Supprimer ce membre ?"
   },
+  "public_profile": {
+    "not_found_title": "Profil introuvable | Learning OS",
+    "metadata_title": "{name} — Profil Learning OS",
+    "metadata_description_with_track": "Profil vérifié de {name} sur le parcours {track} avec un GPA de {gpa}/20 — Learning OS.",
+    "metadata_description_without_track": "Profil public vérifié de {name} sur Learning OS.",
+    "learner_fallback": "Apprenant",
+    "gpa": "GPA / 20",
+    "modules_validated": "{count} module validé",
+    "modules_validated_plural": "{count} modules validés",
+    "seriousness_score": "Score sérieux",
+    "out_of": "/ 100",
+    "skills": "Compétences acquises",
+    "modules": "Modules validés",
+    "certificates": "Certificats",
+    "track_completed": "Parcours validé",
+    "final_gpa": "GPA final : {gpa}/20",
+    "issued_on": "Émis le {date}",
+    "pdf": "PDF",
+    "verify": "Vérifier",
+    "code": "Code :",
+    "verified_badge": "Profil vérifié par Learning OS — données issues de la plateforme en temps réel"
+  },
   "contact_page": {
     "metadata_title": "Contact",
     "metadata_description": "Contactez l'équipe Learning OS pour toute question, partenariat ou support.",

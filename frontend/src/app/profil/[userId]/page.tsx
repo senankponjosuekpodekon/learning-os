@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { apiFetch } from "@/lib/api"
 import { notFound } from "next/navigation"
 import Link from "next/link"
@@ -33,24 +34,26 @@ type PublicProfile = {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ userId: string }> }) {
+  const t = await getTranslations("public_profile")
   const { userId } = await params
   const res = await apiFetch(`/api/public/profile/${userId}`, { cache: "no-store" })
-  if (!res.ok) return { title: "Profil introuvable | Learning OS" }
+  if (!res.ok) return { title: t("not_found_title") }
   const data = (await res.json()) as { user: PublicProfile }
-  const name = data.user.name ?? data.user.email ?? "Apprenant"
+  const name = data.user.name ?? data.user.email ?? t("learner_fallback")
   const enrollment = data.user.enrollments[0]
   const trackName = enrollment?.track.name ?? ""
   const gpa = enrollment?.gpa?.currentGpa ?? 0
   const description = trackName
-    ? `Profil vérifié de ${name} sur le parcours ${trackName} avec un GPA de ${gpa.toFixed(1)}/20 — Learning OS.`
-    : `Profil public vérifié de ${name} sur Learning OS.`
+    ? t("metadata_description_with_track", { name, track: trackName, gpa: gpa.toFixed(1) })
+    : t("metadata_description_without_track", { name })
   return {
-    title: `${name} — Profil Learning OS`,
+    title: t("metadata_title", { name }),
     description,
   }
 }
 
 export default async function PublicProfilePage({ params }: { params: Promise<{ userId: string }> }) {
+  const t = await getTranslations("public_profile")
   const { userId } = await params
 
   const res = await apiFetch(`/api/public/profile/${userId}`, { cache: "no-store" })
@@ -78,7 +81,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             {(user.firstName?.[0] ?? user.name?.[0] ?? "?").toUpperCase()}
           </div>
           <h1 className="text-2xl font-bold mb-1">
-            {user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.name ?? "Apprenant"}
+            {user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.name ?? t("learner_fallback")}
           </h1>
           {user.currentJob && (
             <p className="text-sm mb-2" style={{ color: "var(--foreground-muted)" }}>{user.currentJob}</p>
@@ -103,9 +106,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               <div className="text-4xl font-bold mb-1" style={{ color: gpaColor }}>
                 {gpa.toFixed(1)}
               </div>
-              <div className="text-sm font-medium">GPA / 20</div>
+              <div className="text-sm font-medium">{t("gpa")}</div>
               <div className="text-xs mt-1" style={{ color: "var(--foreground-muted)" }}>
-                {completedModules.length} module{completedModules.length > 1 ? "s" : ""} validé{completedModules.length > 1 ? "s" : ""}
+                {t("modules_validated", { count: completedModules.length })}
               </div>
             </div>
             <div className="border rounded-2xl p-4 md:p-6 text-center"
@@ -113,8 +116,8 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               <div className="text-4xl font-bold mb-1" style={{ color: seriousness >= 80 ? "var(--success)" : seriousness >= 60 ? "var(--warning)" : "var(--error)" }}>
                 {seriousness}
               </div>
-              <div className="text-sm font-medium">Score sérieux</div>
-              <div className="text-xs mt-1" style={{ color: "var(--foreground-muted)" }}>/ 100</div>
+              <div className="text-sm font-medium">{t("seriousness_score")}</div>
+              <div className="text-xs mt-1" style={{ color: "var(--foreground-muted)" }}>{t("out_of")}</div>
             </div>
           </div>
         )}
@@ -125,7 +128,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <h2 className="font-semibold mb-4 flex items-center gap-2">
               <Star className="w-4 h-4" style={{ color: "var(--primary)" }} />
-              Compétences acquises
+              {t("skills")}
             </h2>
             <div className="flex flex-wrap gap-2">
               {uniqueSkills.map((skill) => (
@@ -146,7 +149,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             <div className="px-4 md:px-6 py-4 border-b font-semibold flex items-center gap-2"
               style={{ borderColor: "var(--border)" }}>
               <BookOpen className="w-4 h-4" style={{ color: "var(--primary)" }} />
-              Modules validés
+              {t("modules")}
             </div>
             <div className="divide-y" style={{ borderColor: "var(--border)" }}>
               {completedModules.map((mp) => (
@@ -179,16 +182,16 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             style={{ background: "rgba(99,102,241,0.04)", borderColor: "rgba(99,102,241,0.2)" }}>
             <h2 className="font-semibold mb-4 flex items-center gap-2">
               <Award className="w-4 h-4" style={{ color: "var(--primary)" }} />
-              Certificats
+              {t("certificates")}
             </h2>
             <div className="space-y-3">
               {user.certificates.map((cert) => (
                 <div key={cert.id} className="space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="text-sm font-medium">Parcours validé</div>
+                      <div className="text-sm font-medium">{t("track_completed")}</div>
                       <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
-                        GPA final : {cert.finalGpa.toFixed(1)}/20 · Émis le {new Date(cert.issuedAt).toLocaleDateString("fr-FR")}
+                        {t("final_gpa", { gpa: cert.finalGpa.toFixed(1) })} · {t("issued_on", { date: new Date(cert.issuedAt).toLocaleDateString("fr-FR") })}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -199,7 +202,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                         className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border transition-colors hover:opacity-80"
                         style={{ borderColor: "var(--primary)", color: "var(--primary)" }}
                       >
-                        <ExternalLink className="w-3 h-3" /> PDF
+                        <ExternalLink className="w-3 h-3" /> {t("pdf")}
                       </a>
                       <Link
                         href={`/verify/${cert.verificationCode}`}
@@ -207,13 +210,13 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                         className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border transition-colors hover:opacity-80"
                         style={{ borderColor: "var(--border)", color: "var(--foreground)" }}
                       >
-                        <Shield className="w-3 h-3" /> Vérifier
+                        <Shield className="w-3 h-3" /> {t("verify")}
                       </Link>
                       <CopyButton value={cert.verificationCode} />
                     </div>
                   </div>
                   <div className="text-[11px]" style={{ color: "var(--foreground-muted)" }}>
-                    Code : <span className="font-mono">{cert.verificationCode}</span>
+                    {t("code")} <span className="font-mono">{cert.verificationCode}</span>
                   </div>
                 </div>
               ))}
@@ -225,7 +228,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
         <div className="flex items-center gap-3 text-xs px-5 py-3 rounded-xl"
           style={{ background: "var(--surface-2)", color: "var(--foreground-muted)" }}>
           <Shield className="w-4 h-4 flex-shrink-0" style={{ color: "var(--success)" }} />
-          Profil vérifié par Learning OS — données issues de la plateforme en temps réel
+          {t("verified_badge")}
         </div>
 
         <div className="text-center">
