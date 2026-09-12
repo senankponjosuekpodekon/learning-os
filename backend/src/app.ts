@@ -4,6 +4,9 @@ import session from "express-session"
 import cors from "cors"
 import helmet from "helmet"
 import compression from "compression"
+import { db } from "./lib/db"
+import { redis } from "./lib/redis"
+import { logger } from "./lib/logger"
 import { passport } from "./lib/passport"
 import adminGenerateRouter from "./routes/adminGenerate"
 import adminRouter from "./routes/admin"
@@ -73,12 +76,26 @@ app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), strip
 app.use(compression())
 app.use(express.json({ limit: "1mb" }))
 
-app.get("/health", (_req, res) => {
-  res.json({ ok: true, timestamp: new Date().toISOString() })
+app.get("/health", async (_req, res) => {
+  try {
+    const dbOk = await db.$queryRaw`SELECT 1 as health`.then(() => true)
+    const redisOk = redis ? await redis.ping().then(() => true).catch(() => false) : null
+    res.json({ ok: true, db: dbOk, redis: redisOk, timestamp: new Date().toISOString() })
+  } catch (err) {
+    logger.error("[HEALTH]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(503).json({ ok: false, db: false, redis: false, timestamp: new Date().toISOString() })
+  }
 })
 
-app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, timestamp: new Date().toISOString() })
+app.get("/api/health", async (_req, res) => {
+  try {
+    const dbOk = await db.$queryRaw`SELECT 1 as health`.then(() => true)
+    const redisOk = redis ? await redis.ping().then(() => true).catch(() => false) : null
+    res.json({ ok: true, db: dbOk, redis: redisOk, timestamp: new Date().toISOString() })
+  } catch (err) {
+    logger.error("[API_HEALTH]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(503).json({ ok: false, db: false, redis: false, timestamp: new Date().toISOString() })
+  }
 })
 
 app.use("/api/admin", adminRouter)
