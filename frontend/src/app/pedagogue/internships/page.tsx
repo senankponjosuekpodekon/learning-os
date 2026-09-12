@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useEffect, useState, useCallback } from "react"
 import { apiFetch } from "@/lib/api"
 
@@ -18,6 +19,7 @@ type Internship = {
 }
 
 export default function PedagogueInternshipsPage() {
+  const t = useTranslations("pedagogue")
   const [internships, setInternships] = useState<Internship[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -38,21 +40,21 @@ export default function PedagogueInternshipsPage() {
   }
 
   const statusLabels: Record<string, string> = {
-    PENDING: "En attente",
-    ONGOING: "En cours",
-    COMPLETED: "Terminé",
-    CANCELLED: "Annulé",
+    PENDING: t("status_PENDING"),
+    ONGOING: t("status_ONGOING"),
+    COMPLETED: t("status_COMPLETED"),
+    CANCELLED: t("status_CANCELLED"),
   }
 
-  if (loading) return <div className="p-4 md:p-8">Chargement...</div>
+  if (loading) return <div className="p-4 md:p-8">{t("internships_loading")}</div>
 
   return (
     <main className="p-4 md:p-8 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Validation des stages</h1>
+      <h1 className="text-2xl font-bold mb-6">{t("internships_title")}</h1>
 
       {internships.length === 0 ? (
         <div className="text-center py-12 border rounded-2xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          Aucun stage à valider.
+          {t("internships_empty")}
         </div>
       ) : (
         <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
@@ -64,12 +66,12 @@ export default function PedagogueInternshipsPage() {
                     {i.user.firstName ?? i.user.name ?? i.user.email} — {i.company.name}
                   </div>
                   <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                    {i.jobOffer?.title ?? "Stage"} · {statusLabels[i.status] ?? i.status}
-                    {i.supervisorName && ` · Tuteur : ${i.supervisorName}`}
+                    {i.jobOffer?.title ?? t("internship_default")} · {statusLabels[i.status] ?? i.status}
+                    {i.supervisorName && ` · ${t("tutor", { name: i.supervisorName })}`}
                   </div>
                   {i.agreementUrl && (
                     <a href={i.agreementUrl} target="_blank" rel="noreferrer" className="text-xs hover:underline" style={{ color: "var(--primary)" }}>
-                      Voir la convention
+                      {t("view_agreement")}
                     </a>
                   )}
                 </div>
@@ -80,7 +82,7 @@ export default function PedagogueInternshipsPage() {
                       className="text-xs text-white px-3 py-1.5 rounded-lg font-medium"
                       style={{ background: "var(--success)" }}
                     >
-                      Valider
+                      {t("validate")}
                     </button>
                   )}
                 </div>

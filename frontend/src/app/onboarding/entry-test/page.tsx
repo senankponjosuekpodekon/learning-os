@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, ArrowLeft, Clock, CheckCircle2, Brain, Zap, Eye, Heart } from "lucide-react"
@@ -207,6 +208,7 @@ const SECTIONS = [
 type Answer = { sectionIdx: number; questionIdx: number; answerIdx: number }
 
 export default function EntryTestPage() {
+  const t = useTranslations("entry_test")
   const router = useRouter()
   const [phase, setPhase] = useState<"intro" | "test" | "result">("intro")
   const [sectionIdx, setSectionIdx] = useState(0)
@@ -271,10 +273,10 @@ export default function EntryTestPage() {
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        setSubmitError(data.error || "Impossible d'enregistrer les résultats.")
+        setSubmitError(data.error || t("save_error"))
       }
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Erreur réseau")
+      setSubmitError(err instanceof Error ? err.message : t("network_error"))
     } finally {
       setIsSubmitting(false)
       setPhase("result")
@@ -283,9 +285,9 @@ export default function EntryTestPage() {
 
   const getPlacement = () => {
     const avg = Object.values(scores).reduce((a, b) => a + b, 0) / Object.values(scores).length
-    if (avg >= 80) return { level: "ADVANCED", label: "Avancé", desc: "Tu peux accéder directement aux modules intermédiaires.", color: "var(--success)" }
-    if (avg >= 55) return { level: "INTERMEDIATE", label: "Intermédiaire", desc: "Tu démarres au niveau 2 de ton parcours.", color: "var(--warning)" }
-    return { level: "BEGINNER", label: "Débutant", desc: "Tu commences depuis les fondamentaux — idéal pour construire des bases solides.", color: "var(--primary)" }
+    if (avg >= 80) return { level: "ADVANCED", label: t("placement_advanced"), desc: t("placement_advanced_desc"), color: "var(--success)" }
+    if (avg >= 55) return { level: "INTERMEDIATE", label: t("placement_intermediate"), desc: t("placement_intermediate_desc"), color: "var(--warning)" }
+    return { level: "BEGINNER", label: t("placement_beginner"), desc: t("placement_beginner_desc"), color: "var(--primary)" }
   }
 
   if (phase === "intro") {
@@ -294,11 +296,9 @@ export default function EntryTestPage() {
         <div className="max-w-lg w-full">
           <div className="text-center mb-10">
             <div className="text-5xl mb-4">🎯</div>
-            <h1 className="text-2xl font-bold mb-3">Test de positionnement</h1>
+            <h1 className="text-2xl font-bold mb-3">{t("title")}</h1>
             <p className="text-sm leading-relaxed" style={{ color: "var(--foreground-muted)" }}>
-              Ce test de 20 questions (~15 min) évalue ton niveau de raisonnement, de résolution
-              de problèmes, d&apos;attention et ta motivation. Il nous permet de t&apos;orienter vers le bon
-              point de départ dans ton parcours.
+              {t("intro")}
             </p>
           </div>
 
@@ -314,7 +314,7 @@ export default function EntryTestPage() {
                 </div>
                 <div>
                   <div className="text-xs font-medium">{s.label}</div>
-                  <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{s.questions.length} questions</div>
+                  <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t("questions_count", { count: s.questions.length })}</div>
                 </div>
               </div>
             ))}
@@ -325,7 +325,7 @@ export default function EntryTestPage() {
             style={{ background: "rgba(99,102,241,0.08)", color: "var(--primary)" }}
           >
             <Clock className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-            Environ 15 minutes · Pas de bonne ou mauvaise réponse pour la motivation · Résultats immédiats
+            {t("time_note")}
           </div>
 
           <button
@@ -333,7 +333,7 @@ export default function EntryTestPage() {
             className="w-full flex items-center justify-center gap-2 py-4 rounded-xl font-semibold text-sm text-white"
             style={{ background: "var(--primary)" }}
           >
-            Commencer le test <ArrowRight className="w-4 h-4" />
+            {t("start")} <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -347,9 +347,9 @@ export default function EntryTestPage() {
         <div className="max-w-lg w-full">
           <div className="text-center mb-8">
             <CheckCircle2 className="w-14 h-14 mx-auto mb-4" style={{ color: "var(--success)" }} />
-            <h1 className="text-2xl font-bold mb-2">Test terminé !</h1>
+            <h1 className="text-2xl font-bold mb-2">{t("result_title")}</h1>
             <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-              Voici ton profil d&apos;entrée dans Learning OS
+              {t("result_subtitle")}
             </p>
           </div>
 
@@ -359,7 +359,7 @@ export default function EntryTestPage() {
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
             <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--foreground-muted)" }}>
-              Niveau de départ
+              {t("start_level")}
             </div>
             <div className="text-2xl font-bold mb-1" style={{ color: placement.color }}>{placement.label}</div>
             <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>{placement.desc}</p>
@@ -403,7 +403,7 @@ export default function EntryTestPage() {
             className="w-full flex items-center justify-center gap-2 py-4 rounded-xl font-semibold text-sm text-white"
             style={{ background: "var(--primary)" }}
           >
-            Accéder à mon parcours <ArrowRight className="w-4 h-4" />
+            {t("access_track")} <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -440,7 +440,7 @@ export default function EntryTestPage() {
             </div>
             <span className="text-sm font-medium">{section.label}</span>
             <span className="text-xs ml-auto" style={{ color: "var(--foreground-muted)" }}>
-              Question {questionIdx + 1}/{section.questions.length}
+              {t("question_counter", { current: questionIdx + 1, total: section.questions.length })}
             </span>
           </div>
 
@@ -486,7 +486,7 @@ export default function EntryTestPage() {
                 className="flex items-center gap-2 px-5 py-3 rounded-xl text-sm border"
                 style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}
               >
-                <ArrowLeft className="w-4 h-4" /> Précédent
+                <ArrowLeft className="w-4 h-4" /> {t("previous")}
               </button>
             )}
             <button
@@ -496,9 +496,8 @@ export default function EntryTestPage() {
               style={{ background: section.color }}
             >
               {sectionIdx === SECTIONS.length - 1 && questionIdx === section.questions.length - 1
-                ? isSubmitting ? "Calcul..." : "Voir mes résultats"
-                : "Suivant"
-              }
+                ? isSubmitting ? t("calculating") : t("view_results")
+                : t("next")}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
