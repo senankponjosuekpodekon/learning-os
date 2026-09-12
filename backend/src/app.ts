@@ -21,6 +21,7 @@ import internshipsRouter from "./routes/internships"
 import notificationsRouter from "./routes/notifications"
 import offersRouter from "./routes/offers"
 import pedagogueRouter from "./routes/pedagogue"
+import promoEventsRouter from "./routes/promo-events"
 import publicRouter from "./routes/public"
 import recruiterRouter from "./routes/recruiter"
 import reviewerRouter from "./routes/reviewer"
@@ -111,6 +112,7 @@ app.use("/api/internships", internshipsRouter)
 app.use("/api/notifications", notificationsRouter)
 app.use("/api/offers", offersRouter)
 app.use("/api/pedagogue", pedagogueRouter)
+app.use("/api/promo-events", promoEventsRouter)
 app.use("/api/public", publicRouter)
 app.use("/api/recruiter", recruiterRouter)
 app.use("/api/reviewer", reviewerRouter)

@@ -150,6 +150,72 @@ const offerUpdateSchema = z.object({
   status: z.string().optional(),
 })
 
+router.get("/matches", async (req, res) => {
+  try {
+    const ctx = await getRecruiterContext(req.user!.userId)
+    if (!ctx) {
+      res.status(403).json({ error: "Non autorisé." })
+      return
+    }
+    const offerId = req.query.offerId as string | undefined
+    if (!offerId) {
+      res.status(400).json({ error: "offerId requis." })
+      return
+    }
+
+    const offer = await db.jobOffer.findFirst({
+      where: { id: offerId, ...(ctx.isAdmin ? {} : { companyId: ctx.companyId }) },
+      include: { company: { select: { name: true } } },
+    })
+    if (!offer) {
+      res.status(404).json({ error: "Offre introuvable." })
+      return
+    }
+
+    const minGpa = offer.minGpa ?? 0
+    const minSeriousness = offer.minSeriousness ?? 0
+
+    const enrollments = await db.enrollment.findMany({
+      where: { isActive: true },
+      include: {
+        user: { select: { id: true, name: true, firstName: true, lastName: true, email: true } },
+        track: { select: { name: true } },
+      },
+      take: 500,
+    })
+
+    const enrollmentIds = enrollments.map((e) => e.id)
+    const [gpas, seriousnessScores] = await Promise.all([
+      db.gPA.findMany({ where: { enrollmentId: { in: enrollmentIds } } }),
+      db.seriousnessScore.findMany({ where: { enrollmentId: { in: enrollmentIds } } }),
+    ])
+
+    const gpaByEnrollment = new Map((gpas as { enrollmentId: string; currentGpa: number }[]).map((g) => [g.enrollmentId, g]))
+    const seriousByEnrollment = new Map((seriousnessScores as { enrollmentId: string; total: number }[]).map((s) => [s.enrollmentId, s]))
+
+    const matches = enrollments
+      .map((e) => ({
+        enrollmentId: e.id,
+        user: e.user,
+        trackName: e.track.name,
+        gpa: gpaByEnrollment.get(e.id)?.currentGpa ?? 0,
+        seriousness: seriousByEnrollment.get(e.id)?.total ?? 0,
+      }))
+      .filter((m) => m.gpa >= minGpa && m.seriousness >= minSeriousness)
+      .map((m) => ({
+        ...m,
+        matchScore: Math.round((m.gpa + m.seriousness / 5) / 2),
+      }))
+      .sort((a, b) => b.matchScore - a.matchScore)
+      .slice(0, 50)
+
+    res.json({ offer, matches })
+  } catch (err) {
+    logger.error("[RECRUITER_MATCHES]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
 router.patch("/offers/:id", async (req, res) => {
   try {
     const ctx = await getRecruiterContext(req.user!.userId)

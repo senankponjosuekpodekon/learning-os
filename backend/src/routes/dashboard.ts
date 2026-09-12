@@ -344,4 +344,46 @@ router.get("/module/:code", authMiddleware, async (req, res) => {
   }
 })
 
+router.get("/scores", authMiddleware, async (req, res) => {
+  try {
+    const enrollment = await db.enrollment.findFirst({
+      where: { userId: req.user!.userId, isActive: true },
+      include: {
+        track: { select: { name: true, slug: true, minGpaForStage: true, minGpaForCert: true } },
+        gpa: true,
+        seriousnessScore: true,
+        moduleProgresses: {
+          where: { status: { in: ["COMPLETED", "VALIDATED", "FAILED"] } },
+          include: { module: { select: { code: true, title: true } } },
+          orderBy: { completedAt: "desc" },
+          take: 20,
+        },
+      },
+    })
+
+    if (!enrollment) {
+      res.status(404).json({ error: "Aucune inscription active." })
+      return
+    }
+
+    const submissions = await db.submission.findMany({
+      where: { userId: req.user!.userId, status: { in: ["PASSED", "FAILED", "LATE"] } },
+      orderBy: { submittedAt: "desc" },
+      take: 20,
+      include: { module: { select: { code: true, title: true } } },
+    })
+
+    res.json({
+      track: enrollment.track,
+      gpa: enrollment.gpa,
+      seriousnessScore: enrollment.seriousnessScore,
+      progress: enrollment.moduleProgresses,
+      submissions,
+    })
+  } catch (err) {
+    logger.error("[dashboard] scores failed", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur" })
+  }
+})
+
 export default router
