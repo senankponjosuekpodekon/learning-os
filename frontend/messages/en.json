@@ -300,6 +300,13 @@
     "time_hours_ago": "{count}h ago",
     "time_days_ago": "{count}d ago"
   },
+  "profile": {
+    "title": "My profile",
+    "member_since": "Member since {date}",
+    "public_profile": "View public profile",
+    "generate_error": "Error during generation.",
+    "network_error": "Network error."
+  },
   "login": {
     "title": "Welcome back",
     "subtitle": "Log in to continue your journey.",

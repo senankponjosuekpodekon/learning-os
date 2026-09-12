@@ -300,6 +300,13 @@
     "time_hours_ago": "il y a {count}h",
     "time_days_ago": "il y a {count}j"
   },
+  "profile": {
+    "title": "Mon profil",
+    "member_since": "Membre depuis {date}",
+    "public_profile": "Voir mon profil public",
+    "generate_error": "Erreur lors de la génération.",
+    "network_error": "Erreur réseau."
+  },
   "login": {
     "title": "Bon retour",
     "subtitle": "Connecte-toi pour reprendre ton parcours là où tu t'es arrêté.",

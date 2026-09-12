@@ -1,6 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import Link from "next/link"
 import { Award, Download, TrendingUp, CheckCircle2, Star, Calendar, ExternalLink } from "lucide-react"
 import { CopyButton } from "@/components/copy-button"
@@ -45,6 +46,7 @@ type ProfileUser = {
 }
 
 export default async function ProfilePage() {
+  const t = await getTranslations("profile")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -77,7 +79,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-8">Mon profil</h1>
+      <h1 className="text-2xl font-bold mb-8">{t("title")}</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Colonne gauche — identité */}
@@ -100,11 +102,11 @@ export default async function ProfilePage() {
             )}
             <div className="flex items-center justify-center gap-1 mt-4 text-xs" style={{ color: "var(--foreground-muted)" }}>
               <Calendar className="w-3.5 h-3.5" />
-              Membre depuis {memberSince}
+              {t("member_since", { date: memberSince })}
             </div>
             <Link href={`/profil/${user.id}`} target="_blank" className="mt-3 flex items-center justify-center gap-1.5 text-xs w-full py-2 rounded-lg border transition-colors hover:opacity-80" style={{ borderColor: "var(--primary)", color: "var(--primary)" }}>
               <ExternalLink className="w-3.5 h-3.5" />
-              Voir mon profil public
+              {t("public_profile")}
             </Link>
           </div>
 
