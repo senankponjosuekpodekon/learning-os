@@ -1,11 +1,14 @@
-import type { Metadata } from "next"
 import { apiFetch } from "@/lib/api"
+import { getTranslations } from "next-intl/server"
 import Link from "next/link"
 import { ArrowRight, Clock, TrendingUp, Users, ChevronRight } from "lucide-react"
 
-export const metadata: Metadata = {
-  title: "Domaines et parcours",
-  description: "Découvre les domaines professionnels couverts par Learning OS : développement, data, cybersécurité, cloud et bien plus.",
+export async function generateMetadata() {
+  const t = await getTranslations("domains_page")
+  return {
+    title: t("metadata_title"),
+    description: t("metadata_description"),
+  }
 }
 
 const sectorIcon: Record<string, string> = {
@@ -17,17 +20,21 @@ const sectorIcon: Record<string, string> = {
   LOGISTICS: "📦",
 }
 
-const trendConfig = {
-  GROWING: { label: "En forte demande", color: "var(--success)", bg: "rgba(16,185,129,0.1)" },
-  STABLE: { label: "Marché stable", color: "var(--info)", bg: "rgba(59,130,246,0.1)" },
-  EMERGING: { label: "Émergent", color: "var(--warning)", bg: "rgba(245,158,11,0.1)" },
-  DECLINING: { label: "En déclin", color: "var(--error)", bg: "rgba(239,68,68,0.1)" },
+function getTrendConfig(t: Awaited<ReturnType<typeof getTranslations>>) {
+  return {
+    GROWING: { label: t("trend_growing"), color: "var(--success)", bg: "rgba(16,185,129,0.1)" },
+    STABLE: { label: t("trend_stable"), color: "var(--info)", bg: "rgba(59,130,246,0.1)" },
+    EMERGING: { label: t("trend_emerging"), color: "var(--warning)", bg: "rgba(245,158,11,0.1)" },
+    DECLINING: { label: t("trend_declining"), color: "var(--error)", bg: "rgba(239,68,68,0.1)" },
+  }
 }
 
-const trackTypeLabel: Record<string, string> = {
-  FULL_RECONVERSION: "Reconversion",
-  SPECIALIZATION: "Spécialisation",
-  UPSKILLING: "Montée en compétences",
+function getTrackTypeLabel(t: Awaited<ReturnType<typeof getTranslations>>) {
+  return {
+    FULL_RECONVERSION: t("track_type_full_reconversion"),
+    SPECIALIZATION: t("track_type_specialization"),
+    UPSKILLING: t("track_type_upskilling"),
+  } as Record<string, string>
 }
 
 type Domain = {
@@ -51,6 +58,7 @@ type Domain = {
 }
 
 export default async function DomainsPage() {
+  const t = await getTranslations("domains_page")
   const res = await apiFetch("/api/catalog/domains", { cache: "no-store" })
   const data = (await res.json().catch(() => ({}))) as { domains?: Domain[] }
   const domains: Domain[] = data.domains ?? []
@@ -70,14 +78,14 @@ export default async function DomainsPage() {
           </Link>
           <div className="flex items-center gap-4">
             <Link href="/auth/login" className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-              Se connecter
+              {t("login")}
             </Link>
             <Link
               href="/auth/register"
               className="text-sm font-medium text-white px-4 py-2 rounded-lg"
               style={{ background: "var(--primary)" }}
             >
-              Commencer
+              {t("start")}
             </Link>
           </div>
         </div>
@@ -91,12 +99,11 @@ export default async function DomainsPage() {
             style={{ background: "rgba(99,102,241,0.1)", color: "var(--primary)" }}
           >
             <TrendingUp className="w-3.5 h-3.5" />
-            {totalTracks} parcours disponibles · Finançable CPF & OPCO
+            {t("tracks_count", { count: totalTracks })}
           </div>
-          <h1 className="text-3xl font-bold mb-3">Choisis ton domaine de reconversion</h1>
+          <h1 className="text-3xl font-bold mb-3">{t("title")}</h1>
           <p className="text-base max-w-xl mx-auto" style={{ color: "var(--foreground-muted)" }}>
-            Des parcours structurés par des professionnels, validés par la Moulinette,
-            certifiés à la complétion. Commence par le test de positionnement — gratuit.
+            {t("subtitle")}
           </p>
         </div>
 
@@ -104,10 +111,11 @@ export default async function DomainsPage() {
         <div className="space-y-12">
           {domains.length === 0 ? (
             <div className="text-center py-20" style={{ color: "var(--foreground-muted)" }}>
-              Aucun domaine publié pour le moment.
+              {t("empty")}
             </div>
           ) : (
             domains.map((domain) => {
+              const trendConfig = getTrendConfig(t)
               const trend = trendConfig[domain.trend as keyof typeof trendConfig] ?? trendConfig.STABLE
               return (
                 <section key={domain.id}>
@@ -136,7 +144,7 @@ export default async function DomainsPage() {
                       </div>
                     </div>
                     <div className="text-xs flex-shrink-0" style={{ color: "var(--foreground-muted)" }}>
-                      {domain.tracks.length} parcours
+                      {t("tracks", { count: domain.tracks.length })}
                     </div>
                   </div>
 
@@ -144,7 +152,7 @@ export default async function DomainsPage() {
                   {domain.marketSkills.length > 0 && (
                     <div className="flex flex-wrap gap-2 mb-5">
                       <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                        Compétences recherchées :
+                        {t("market_skills")}
                       </span>
                       {domain.marketSkills.map((sk) => (
                         <span
@@ -176,7 +184,7 @@ export default async function DomainsPage() {
                             className="text-xs px-2 py-0.5 rounded-full"
                             style={{ background: "rgba(99,102,241,0.1)", color: "var(--primary)" }}
                           >
-                            {trackTypeLabel[track.trackType] ?? track.trackType}
+                            {getTrackTypeLabel(t)[track.trackType] ?? track.trackType}
                           </span>
                           <ChevronRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: "var(--primary)" }} />
                         </div>
@@ -189,11 +197,11 @@ export default async function DomainsPage() {
                         <div className="flex items-center gap-4 text-xs" style={{ color: "var(--foreground-muted)" }}>
                           <div className="flex items-center gap-1">
                             <Clock className="w-3.5 h-3.5" />
-                            {track.estimatedMonths} mois
+                            {t("month", { count: track.estimatedMonths })}
                           </div>
                           <div className="flex items-center gap-1">
                             <Users className="w-3.5 h-3.5" />
-                            {track._count.levels} niveaux
+                            {t("levels", { count: track._count.levels })}
                           </div>
                           {track.averageSalary && (
                             <div className="flex items-center gap-1" style={{ color: "var(--success)" }}>
@@ -205,7 +213,7 @@ export default async function DomainsPage() {
 
                         <div className="mt-4 pt-3 border-t flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
                           <div className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>
-                            Métier visé :{" "}
+                            {t("target_job")}{" "}
                             <span style={{ color: "var(--foreground)" }}>{track.targetJob}</span>
                           </div>
                           <Link
@@ -213,7 +221,7 @@ export default async function DomainsPage() {
                             className="text-xs font-semibold inline-flex items-center gap-1"
                             style={{ color: "var(--primary)" }}
                           >
-                            Découvrir
+                            {t("discover")}
                             <ChevronRight className="w-3.5 h-3.5" style={{ color: "var(--primary)" }} />
                           </Link>
                         </div>
@@ -231,17 +239,16 @@ export default async function DomainsPage() {
           className="mt-16 border rounded-2xl p-10 text-center"
           style={{ background: "var(--surface)", borderColor: "var(--border)" }}
         >
-          <h2 className="text-xl font-bold mb-2">Tu ne sais pas encore par où commencer ?</h2>
+          <h2 className="text-xl font-bold mb-2">{t("cta_title")}</h2>
           <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
-            Passe le test de positionnement — 20 minutes, gratuit. On t&apos;oriente vers le bon parcours
-            selon ton profil, tes disponibilités et tes objectifs.
+            {t("cta_description")}
           </p>
           <Link
             href="/auth/register"
             className="inline-flex items-center gap-2 text-white px-6 py-3 rounded-xl font-medium text-sm"
             style={{ background: "var(--primary)" }}
           >
-            Commencer le test <ArrowRight className="w-4 h-4" />
+            {t("cta_button")} <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </div>
