@@ -140,6 +140,26 @@
     "response_from": "Response from",
     "team": "the team"
   },
+  "internship": {
+    "title": "My internship",
+    "no_internship": "You don't have a validated internship yet. Apply to available offers.",
+    "status": "Status",
+    "period": "Period",
+    "internship_default": "Internship",
+    "agreement": "Internship agreement",
+    "supervisor": "Company supervisor",
+    "supervisor_name_placeholder": "Supervisor name",
+    "supervisor_email_placeholder": "Supervisor email",
+    "agreement_pdf": "Signed agreement (PDF)",
+    "view_agreement": "View agreement",
+    "saving": "Saving...",
+    "save": "Send for validation",
+    "loading": "Loading...",
+    "status_PENDING": "Pending",
+    "status_ONGOING": "Ongoing",
+    "status_COMPLETED": "Completed",
+    "status_CANCELLED": "Cancelled"
+  },
   "login": {
     "title": "Welcome back",
     "subtitle": "Log in to continue your journey.",

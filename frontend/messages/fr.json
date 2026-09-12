@@ -140,6 +140,26 @@
     "response_from": "Réponse de",
     "team": "l'équipe"
   },
+  "internship": {
+    "title": "Mon stage",
+    "no_internship": "Tu n'as pas encore de stage validé. Postule aux offres disponibles.",
+    "status": "Statut",
+    "period": "Période",
+    "internship_default": "Stage",
+    "agreement": "Convention de stage",
+    "supervisor": "Tuteur entreprise",
+    "supervisor_name_placeholder": "Nom du tuteur",
+    "supervisor_email_placeholder": "Email du tuteur",
+    "agreement_pdf": "Convention signée (PDF)",
+    "view_agreement": "Voir la convention",
+    "saving": "Enregistrement...",
+    "save": "Envoyer pour validation",
+    "loading": "Chargement...",
+    "status_PENDING": "En attente",
+    "status_ONGOING": "En cours",
+    "status_COMPLETED": "Terminé",
+    "status_CANCELLED": "Annulé"
+  },
   "login": {
     "title": "Bon retour",
     "subtitle": "Connecte-toi pour reprendre ton parcours là où tu t'es arrêté.",
