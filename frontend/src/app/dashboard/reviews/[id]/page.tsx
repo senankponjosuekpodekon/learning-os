@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
 import { useParams } from "next/navigation"
@@ -29,7 +29,7 @@ export default function ReviewDetailPage() {
   const [submitting, setSubmitting] = useState(false)
 
   const loadReview = useCallback(async () => {
-    const res = await fetch(`${apiUrl}/api/reviews/${id}`, { credentials: "include" })
+    const res = await apiFetch(`/api/reviews/${id}`)
     if (res.ok) {
       const data = (await res.json()) as { review: Review }
       setReview(data.review)
@@ -51,10 +51,8 @@ export default function ReviewDetailPage() {
     if (!review || review.type !== "AI_REVIEW") return
     setSubmitting(true)
     const answersArray = review.questions.map((q) => ({ questionId: q.id, answer: answers[q.id] ?? "" }))
-    const res = await fetch(`${apiUrl}/api/reviews/ai/${id}/answer`, {
+    const res = await apiFetch(`/api/reviews/ai/${id}/answer`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify({ answers: answersArray }),
     })
     if (res.ok) {
