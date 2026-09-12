@@ -4,7 +4,7 @@ test.describe("Learning OS public pages", () => {
   test("home page loads and shows navigation", async ({ page }) => {
     await page.goto("/")
     await expect(page).toHaveTitle(/Learning OS/)
-    await expect(page.locator("text=Commencer")).toBeVisible()
+    await expect(page.getByRole("link", { name: "Commencer" }).first()).toBeVisible()
   })
 
   test("about page is accessible", async ({ page }) => {
