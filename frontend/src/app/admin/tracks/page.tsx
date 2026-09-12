@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import AdminCatalogClient, { type FieldSpec, type ColumnSpec } from "../AdminCatalogClient"
@@ -8,14 +8,8 @@ export default async function AdminTracksPage() {
   if (!token) redirect("/auth/login")
 
   const [tracksRes, domainsRes] = await Promise.all([
-    fetch(`${apiUrl}/api/admin/tracks`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    }),
-    fetch(`${apiUrl}/api/catalog/domains`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    }),
+    apiFetchServer("/api/admin/tracks", token),
+    apiFetchServer("/api/catalog/domains", token),
   ])
   if (tracksRes.status === 403) redirect("/dashboard")
   if (!tracksRes.ok) redirect("/auth/login")

@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { Search } from "lucide-react"
@@ -16,18 +16,13 @@ export default async function AdminUsersPage({
 
   const { q } = await searchParams
 
-  const res = await fetch(`${apiUrl}/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ""}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const res = await apiFetchServer(`/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ""}`, token)
   if (res.status === 403) redirect("/dashboard")
   if (!res.ok) redirect("/auth/login")
 
   const data = (await res.json()) as { users: User[]; companies: Company[] }
-  const me = await fetch(`${apiUrl}/api/auth/me`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  }).then((r) => r.json() as Promise<{ user: { id: string } }>)
+  const me = await apiFetchServer("/api/auth/me", token)
+    .then((r) => r.json() as Promise<{ user: { id: string } }>)
 
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto">
