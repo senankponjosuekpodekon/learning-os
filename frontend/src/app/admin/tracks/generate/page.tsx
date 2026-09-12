@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import GenerateTrackClient from "./_components/GenerateTrackClient"
@@ -9,10 +9,7 @@ export default async function GenerateTrackPage() {
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
-  const res = await fetch(`${apiUrl}/api/catalog/domains`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const res = await apiFetchServer("/api/catalog/domains", token)
   if (res.status === 403) redirect("/dashboard")
   if (!res.ok) redirect("/auth/login")
 
