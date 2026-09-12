@@ -122,8 +122,8 @@ export default async function ProfilePage() {
             >
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div>
-                  <div className="text-xs uppercase tracking-wide" style={{ color: "rgba(226,232,240,0.8)" }}>Partage officiel</div>
-                  <h3 className="text-base font-semibold" style={{ color: "#fff" }}>Ton certificat est prêt à être vérifié</h3>
+                  <div className="text-xs uppercase tracking-wide" style={{ color: "rgba(226,232,240,0.8)" }}>{t("official_share")}</div>
+                  <h3 className="text-base font-semibold" style={{ color: "#fff" }}>{t("certificate_ready")}</h3>
                 </div>
                 <span
                   className="text-[11px] font-mono px-2 py-1 rounded-lg"
@@ -133,7 +133,7 @@ export default async function ProfilePage() {
                 </span>
               </div>
               <p className="text-sm" style={{ color: "rgba(226,232,240,0.7)" }}>
-                Partage directement le lien public avec les recruteurs ou ton équipe RH.
+                {t("certificate_share_text")}
               </p>
               <div className="mt-4 flex flex-col gap-2">
                 <div className="text-xs break-all" style={{ color: "rgba(226,232,240,0.85)" }}>{latestVerifyUrl}</div>
@@ -144,7 +144,7 @@ export default async function ProfilePage() {
                     className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
                     style={{ background: "var(--primary)", color: "white" }}
                   >
-                    <ExternalLink className="w-3 h-3" /> Ouvrir la page publique
+                    <ExternalLink className="w-3 h-3" /> {t("open_public_page")}
                   </Link>
                   <CopyButton value={latestVerifyUrl} size="md" />
                 </div>
@@ -155,7 +155,7 @@ export default async function ProfilePage() {
           {/* Scores */}
           <div className="border rounded-2xl p-5 space-y-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="flex items-center justify-between">
-              <div className="text-sm font-medium">GPA</div>
+              <div className="text-sm font-medium">{t("gpa")}</div>
               <div className="text-lg font-bold"
                 style={{ color: gpa >= 14 ? "var(--success)" : gpa >= 10 ? "var(--warning)" : "var(--error)" }}>
                 {gpa.toFixed(1)}<span className="text-xs font-normal" style={{ color: "var(--foreground-muted)" }}>/20</span>
@@ -163,7 +163,7 @@ export default async function ProfilePage() {
             </div>
             <div className="h-px" style={{ background: "var(--border)" }} />
             <div className="flex items-center justify-between">
-              <div className="text-sm font-medium">Score de sérieux</div>
+              <div className="text-sm font-medium">{t("seriousness_score")}</div>
               <div className="text-lg font-bold"
                 style={{ color: seriousness >= 80 ? "var(--success)" : seriousness >= 60 ? "var(--warning)" : "var(--error)" }}>
                 {seriousness}<span className="text-xs font-normal" style={{ color: "var(--foreground-muted)" }}>/100</span>
@@ -171,12 +171,12 @@ export default async function ProfilePage() {
             </div>
             <div className="h-px" style={{ background: "var(--border)" }} />
             <div className="flex items-center justify-between">
-              <div className="text-sm font-medium">Modules validés</div>
+              <div className="text-sm font-medium">{t("validated_modules")}</div>
               <div className="text-lg font-bold">{completedModules.length}</div>
             </div>
             <div className="h-px" style={{ background: "var(--border)" }} />
             <div className="flex items-center justify-between">
-              <div className="text-sm font-medium">Soumissions réussies</div>
+              <div className="text-sm font-medium">{t("successful_submissions")}</div>
               <div className="text-lg font-bold">{user.submissions.length}</div>
             </div>
           </div>
@@ -186,16 +186,16 @@ export default async function ProfilePage() {
             <div className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
               <div className="flex items-center gap-2 mb-3 text-sm font-semibold">
                 <Award className="w-4 h-4" style={{ color: "var(--warning)" }} />
-                Certificats
+                {t("certificates")}
               </div>
               <div className="space-y-3">
                 {user.certificates.map((cert) => (
                   <div key={cert.id} className="space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <div className="text-xs font-medium">Parcours validé</div>
+                        <div className="text-xs font-medium">{t("validated_track")}</div>
                         <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                          GPA final : {cert.finalGpa.toFixed(1)} · {new Date(cert.issuedAt).toLocaleDateString("fr-FR")}
+                          {t("final_gpa")} : {cert.finalGpa.toFixed(1)} · {new Date(cert.issuedAt).toLocaleDateString("fr-FR")}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -216,13 +216,13 @@ export default async function ProfilePage() {
                           className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border"
                           style={{ borderColor: "var(--border)", color: "var(--primary)" }}
                         >
-                          <ExternalLink className="w-3 h-3" /> Vérifier
+                          <ExternalLink className="w-3 h-3" /> {t("verify")}
                         </Link>
                         <CopyButton value={cert.verificationCode} />
                       </div>
                     </div>
                     <div className="text-[11px]" style={{ color: "var(--foreground-muted)" }}>
-                      Code : <span className="font-mono">{cert.verificationCode}</span>
+                      {t("code")} : <span className="font-mono">{cert.verificationCode}</span>
                     </div>
                   </div>
                 ))}
@@ -239,15 +239,15 @@ export default async function ProfilePage() {
               <div className="flex items-center justify-between mb-4">
                 <div className="text-sm font-semibold flex items-center gap-2">
                   <TrendingUp className="w-4 h-4" style={{ color: "var(--primary)" }} />
-                  Parcours en cours
+                  {t("current_track")}
                 </div>
                 <Link href="/dashboard/track" className="text-xs" style={{ color: "var(--primary)" }}>
-                  Voir →
+                  {t("view")} →
                 </Link>
               </div>
               <div className="font-bold mb-1">{enrollment.track.name}</div>
               <div className="text-sm mb-3" style={{ color: "var(--foreground-muted)" }}>
-                {enrollment.track.domain.name} · Objectif : {enrollment.track.targetJob}
+                {enrollment.track.domain.name} · {t("objective")} : {enrollment.track.targetJob}
               </div>
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: "var(--surface-2)" }}>
@@ -263,13 +263,13 @@ export default async function ProfilePage() {
                   />
                 </div>
                 <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                  {completedModules.length} module{completedModules.length > 1 ? "s" : ""} validé{completedModules.length > 1 ? "s" : ""}
+                  {completedModules.length <= 1 ? t("modules_progress", { completed: completedModules.length }) : t("modules_progress_plural", { completed: completedModules.length })}
                 </span>
               </div>
               {gpa >= 14 && (
                 <div className="mt-3 flex items-center gap-2 text-xs" style={{ color: "var(--success)" }}>
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  GPA suffisant pour la certification
+                  {t("eligible_for_certification")}
                 </div>
               )}
             </div>
@@ -279,11 +279,11 @@ export default async function ProfilePage() {
           <div className="border rounded-2xl p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="text-sm font-semibold mb-4 flex items-center gap-2">
               <Star className="w-4 h-4" style={{ color: "var(--warning)" }} />
-              Compétences acquises ({uniqueSkills.length})
+              {t("acquired_skills")} ({uniqueSkills.length})
             </div>
             {uniqueSkills.length === 0 ? (
               <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-                Valide tes premiers modules pour voir tes compétences apparaître ici.
+                {t("empty_skills")}
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
@@ -305,7 +305,7 @@ export default async function ProfilePage() {
           {completedModules.length > 0 && (
             <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
               <div className="px-5 py-4 border-b text-sm font-semibold" style={{ borderColor: "var(--border)" }}>
-                Modules complétés
+                {t("completed_modules")}
               </div>
               <div className="divide-y" style={{ borderColor: "var(--border)" }}>
                 {completedModules.map((p) => (
@@ -340,9 +340,9 @@ export default async function ProfilePage() {
             <div className="border rounded-2xl p-6 text-center"
               style={{ background: "rgba(16,185,129,0.05)", borderColor: "rgba(16,185,129,0.2)" }}>
               <Award className="w-10 h-10 mx-auto mb-3" style={{ color: "var(--success)" }} />
-              <h3 className="font-bold mb-2">Tu es éligible à la certification !</h3>
+              <h3 className="font-bold mb-2">{t("eligible_title")}</h3>
               <p className="text-sm mb-4" style={{ color: "var(--foreground-muted)" }}>
-                Ton GPA de {gpa.toFixed(1)} dépasse le seuil requis de {enrollment.track.minGpaForCert}.
+                {t("eligible_subtitle", { gpa: gpa.toFixed(1), minGpa: enrollment.track.minGpaForCert })}
               </p>
               <div className="flex flex-col md:flex-row gap-3 justify-center">
                 <GenerateCertificateButton />
@@ -351,7 +351,7 @@ export default async function ProfilePage() {
                   className="inline-flex items-center gap-2 text-sm font-medium px-5 py-2.5 rounded-xl border"
                   style={{ borderColor: "var(--border)", color: "var(--primary)" }}
                 >
-                  <ExternalLink className="w-4 h-4" /> Voir vérification publique
+                  <ExternalLink className="w-4 h-4" /> {t("public_verification")}
                 </Link>
               </div>
             </div>
