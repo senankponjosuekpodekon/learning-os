@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -42,7 +42,7 @@ export default function SidebarNav({
     exact ? pathname === href : pathname.startsWith(href)
 
   const logout = async () => {
-    await fetch(`${apiUrl}/api/auth/logout`, { method: "POST", credentials: "include" })
+    await apiFetch("/api/auth/logout", { method: "POST" })
     router.push("/auth/login")
   }
 
