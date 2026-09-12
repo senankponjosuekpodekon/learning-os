@@ -1,25 +1,33 @@
 "use client"
 import { apiFetch, apiUrl } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Eye, EyeOff, ArrowRight, Check } from "lucide-react"
 
-const trackTypes = [
-  { id: "FULL_RECONVERSION", icon: "🔄", title: "Reconversion complète", desc: "Je change de domaine", duration: "9–12 mois" },
-  { id: "SPECIALIZATION", icon: "🎯", title: "Spécialisation", desc: "Je me spécialise dans mon secteur", duration: "3–6 mois" },
-  { id: "UPSKILLING", icon: "🚀", title: "Montée en compétences", desc: "J'ajoute une compétence", duration: "1–3 mois" },
-]
+function getTrackTypes(t: ReturnType<typeof useTranslations>) {
+  return [
+    { id: "FULL_RECONVERSION", icon: "🔄", title: t("track_full_reconversion_title"), desc: t("track_full_reconversion_desc"), duration: t("track_full_reconversion_duration") },
+    { id: "SPECIALIZATION", icon: "🎯", title: t("track_specialization_title"), desc: t("track_specialization_desc"), duration: t("track_specialization_duration") },
+    { id: "UPSKILLING", icon: "🚀", title: t("track_upskilling_title"), desc: t("track_upskilling_desc"), duration: t("track_upskilling_duration") },
+  ]
+}
 
-const fundingOptions = [
-  { id: "CPF", label: "CPF" },
-  { id: "OPCO", label: "OPCO / Employeur" },
-  { id: "PERSONAL", label: "Personnel" },
-  { id: "UNKNOWN", label: "Je ne sais pas encore" },
-]
+function getFundingOptions(t: ReturnType<typeof useTranslations>) {
+  return [
+    { id: "CPF", label: t("funding_cpf") },
+    { id: "OPCO", label: t("funding_opco") },
+    { id: "PERSONAL", label: t("funding_personal") },
+    { id: "UNKNOWN", label: t("funding_unknown") },
+  ]
+}
 
 export default function RegisterPage() {
+  const t = useTranslations("register")
+  const trackTypes = getTrackTypes(t)
+  const fundingOptions = getFundingOptions(t)
   const router = useRouter()
   const [step, setStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
@@ -48,11 +56,11 @@ export default function RegisterPage() {
   const handleNext = () => {
     if (step === 1) {
       if (!form.firstName || !form.lastName || !form.email || !form.password) {
-        setError("Tous les champs sont requis.")
+        setError(t("error_required_fields"))
         return
       }
       if (form.password.length < 8) {
-        setError("Le mot de passe doit contenir au moins 8 caractères.")
+        setError(t("error_password_length"))
         return
       }
     }
@@ -70,7 +78,7 @@ export default function RegisterPage() {
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error || "Une erreur est survenue.")
+        setError(data.error || t("error_generic"))
         setIsLoading(false)
         return
       }
@@ -86,7 +94,7 @@ export default function RegisterPage() {
         router.push("/auth/login")
       }
     } catch {
-      setError("Erreur réseau. Réessaie.")
+      setError(t("error_network"))
       setIsLoading(false)
     }
   }
@@ -130,16 +138,16 @@ export default function RegisterPage() {
             </div>
           ))}
           <span className="ml-2 text-xs" style={{ color: "var(--foreground-muted)" }}>
-            {step === 1 ? "Compte" : step === 2 ? "Profil" : "Objectif"}
+            {step === 1 ? t("step_account") : step === 2 ? t("step_profile") : t("step_goal")}
           </span>
         </div>
 
         {/* Step 1 — Compte */}
         {step === 1 && (
           <div>
-            <h1 className="text-2xl font-bold mb-2">Crée ton compte</h1>
+            <h1 className="text-2xl font-bold mb-2">{t("create_account_title")}</h1>
             <p className="text-sm mb-8" style={{ color: "var(--foreground-muted)" }}>
-              Gratuit pour commencer. Finançable CPF ou OPCO.
+              {t("create_account_subtitle")}
             </p>
 
             <button
@@ -154,24 +162,24 @@ export default function RegisterPage() {
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
               </svg>
-              Continuer avec Google
+              {t("google_signup")}
             </button>
 
             <div className="flex items-center gap-3 mb-6">
               <div className="flex-1 h-px" style={{ background: "var(--border)" }} />
-              <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>ou</span>
+              <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t("or")}</span>
               <div className="flex-1 h-px" style={{ background: "var(--border)" }} />
             </div>
 
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium mb-1.5">Prénom</label>
+                  <label className="block text-sm font-medium mb-1.5">{t("first_name")}</label>
                   <input
                     type="text"
                     value={form.firstName}
                     onChange={(e) => update("firstName", e.target.value)}
-                    placeholder="Thomas"
+                    placeholder={t("first_name")}
                     className="w-full rounded-xl px-4 py-3 text-sm outline-none"
                     style={inputStyle}
                     onFocus={(e) => (e.target.style.borderColor = "var(--primary)")}
@@ -179,12 +187,12 @@ export default function RegisterPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1.5">Nom</label>
+                  <label className="block text-sm font-medium mb-1.5">{t("last_name")}</label>
                   <input
                     type="text"
                     value={form.lastName}
                     onChange={(e) => update("lastName", e.target.value)}
-                    placeholder="Dupont"
+                    placeholder={t("last_name")}
                     className="w-full rounded-xl px-4 py-3 text-sm outline-none"
                     style={inputStyle}
                     onFocus={(e) => (e.target.style.borderColor = "var(--primary)")}
@@ -194,12 +202,12 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1.5">Email</label>
+                <label className="block text-sm font-medium mb-1.5">{t("email")}</label>
                 <input
                   type="email"
                   value={form.email}
                   onChange={(e) => update("email", e.target.value)}
-                  placeholder="thomas@email.com"
+                  placeholder={t("email")}
                   className="w-full rounded-xl px-4 py-3 text-sm outline-none"
                   style={inputStyle}
                   onFocus={(e) => (e.target.style.borderColor = "var(--primary)")}
@@ -208,13 +216,13 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1.5">Mot de passe</label>
+                <label className="block text-sm font-medium mb-1.5">{t("password")}</label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
                     value={form.password}
                     onChange={(e) => update("password", e.target.value)}
-                    placeholder="8 caractères minimum"
+                    placeholder={t("password_placeholder")}
                     className="w-full rounded-xl px-4 py-3 pr-11 text-sm outline-none"
                     style={inputStyle}
                     onFocus={(e) => (e.target.style.borderColor = "var(--primary)")}
@@ -237,19 +245,19 @@ export default function RegisterPage() {
         {/* Step 2 — Profil */}
         {step === 2 && (
           <div>
-            <h1 className="text-2xl font-bold mb-2">Ton profil</h1>
+            <h1 className="text-2xl font-bold mb-2">{t("profile_title")}</h1>
             <p className="text-sm mb-8" style={{ color: "var(--foreground-muted)" }}>
-              Ces infos nous aident à te positionner au bon niveau.
+              {t("profile_subtitle")}
             </p>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1.5">Métier actuel</label>
+                <label className="block text-sm font-medium mb-1.5">{t("current_job")}</label>
                 <input
                   type="text"
                   value={form.currentJob}
                   onChange={(e) => update("currentJob", e.target.value)}
-                  placeholder="Électricien, Comptable, Commercial..."
+                  placeholder={t("current_job_placeholder")}
                   className="w-full rounded-xl px-4 py-3 text-sm outline-none"
                   style={inputStyle}
                   onFocus={(e) => (e.target.style.borderColor = "var(--primary)")}
@@ -258,26 +266,26 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1.5">Disponibilité par semaine</label>
+                <label className="block text-sm font-medium mb-1.5">{t("weekly_hours")}</label>
                 <select
                   value={form.weeklyHours}
                   onChange={(e) => update("weeklyHours", e.target.value)}
                   className="w-full rounded-xl px-4 py-3 text-sm outline-none"
                   style={{ ...inputStyle, appearance: "none" }}
                 >
-                  <option value="">Choisir...</option>
-                  <option value="5">5h / semaine</option>
-                  <option value="10">10h / semaine</option>
-                  <option value="15">15h / semaine</option>
-                  <option value="20">20h+ / semaine</option>
-                  <option value="40">Temps plein (formation)</option>
+                  <option value="">{t("weekly_hours_placeholder")}</option>
+                  <option value="5">{t("weekly_hours_5")}</option>
+                  <option value="10">{t("weekly_hours_10")}</option>
+                  <option value="15">{t("weekly_hours_15")}</option>
+                  <option value="20">{t("weekly_hours_20")}</option>
+                  <option value="40">{t("weekly_hours_40")}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1.5">Langue préférée</label>
+                <label className="block text-sm font-medium mb-1.5">{t("preferred_language")}</label>
                 <div className="grid grid-cols-2 gap-3">
-                  {[["FR", "🇫🇷 Français"], ["EN", "🇬🇧 English"]].map(([val, label]) => (
+                  {[["FR", t("french")], ["EN", t("english")]].map(([val, label]) => (
                     <button
                       key={val}
                       type="button"
@@ -296,7 +304,7 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1.5">Financement envisagé</label>
+                <label className="block text-sm font-medium mb-1.5">{t("funding")}</label>
                 <div className="grid grid-cols-2 gap-2">
                   {fundingOptions.map((opt) => (
                     <button
@@ -322,34 +330,34 @@ export default function RegisterPage() {
         {/* Step 3 — Objectif */}
         {step === 3 && (
           <div>
-            <h1 className="text-2xl font-bold mb-2">Ton objectif</h1>
+            <h1 className="text-2xl font-bold mb-2">{t("goal_title")}</h1>
             <p className="text-sm mb-8" style={{ color: "var(--foreground-muted)" }}>
-              Quel type de parcours correspond à ta situation ?
+              {t("goal_subtitle")}
             </p>
 
             <div className="space-y-3 mb-6">
-              {trackTypes.map((t) => (
+              {trackTypes.map((track) => (
                 <button
-                  key={t.id}
+                  key={track.id}
                   type="button"
-                  onClick={() => update("trackType", t.id)}
+                  onClick={() => update("trackType", track.id)}
                   className="w-full flex items-start gap-4 p-4 rounded-xl border text-left transition-all"
                   style={{
-                    background: form.trackType === t.id ? "rgba(99,102,241,0.1)" : "var(--surface)",
-                    borderColor: form.trackType === t.id ? "var(--primary)" : "var(--border)",
+                    background: form.trackType === track.id ? "rgba(99,102,241,0.1)" : "var(--surface)",
+                    borderColor: form.trackType === track.id ? "var(--primary)" : "var(--border)",
                   }}
                 >
-                  <span className="text-2xl mt-0.5">{t.icon}</span>
+                  <span className="text-2xl mt-0.5">{track.icon}</span>
                   <div className="flex-1">
-                    <div className="font-semibold text-sm mb-0.5">{t.title}</div>
-                    <div className="text-xs mb-1" style={{ color: "var(--foreground-muted)" }}>{t.desc}</div>
-                    <div className="text-xs font-medium" style={{ color: "var(--primary)" }}>⏱ {t.duration}</div>
+                    <div className="font-semibold text-sm mb-0.5">{track.title}</div>
+                    <div className="text-xs mb-1" style={{ color: "var(--foreground-muted)" }}>{track.desc}</div>
+                    <div className="text-xs font-medium" style={{ color: "var(--primary)" }}>{t("duration_prefix")} {track.duration}</div>
                   </div>
                   <div
                     className="w-5 h-5 rounded-full border-2 flex items-center justify-center mt-0.5 flex-shrink-0"
-                    style={{ borderColor: form.trackType === t.id ? "var(--primary)" : "var(--border)" }}
+                    style={{ borderColor: form.trackType === track.id ? "var(--primary)" : "var(--border)" }}
                   >
-                    {form.trackType === t.id && (
+                    {form.trackType === track.id && (
                       <div className="w-2.5 h-2.5 rounded-full" style={{ background: "var(--primary)" }} />
                     )}
                   </div>
@@ -376,7 +384,7 @@ export default function RegisterPage() {
               className="flex-1 py-3 rounded-xl text-sm font-medium border transition-colors hover:opacity-80"
               style={{ borderColor: "var(--border)", background: "var(--surface)" }}
             >
-              Retour
+              {t("back")}
             </button>
           )}
           <button
@@ -386,18 +394,18 @@ export default function RegisterPage() {
             className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{ background: "var(--primary)" }}
           >
-            {isLoading ? "Création..." : step < 3 ? (
-              <><span>Continuer</span><ArrowRight className="w-4 h-4" /></>
+            {isLoading ? t("loading") : step < 3 ? (
+              <><span>{t("continue")}</span><ArrowRight className="w-4 h-4" /></>
             ) : (
-              <><span>Créer mon compte</span><ArrowRight className="w-4 h-4" /></>
+              <><span>{t("create_account")}</span><ArrowRight className="w-4 h-4" /></>
             )}
           </button>
         </div>
 
         <p className="text-center text-sm mt-6" style={{ color: "var(--foreground-muted)" }}>
-          Déjà un compte ?{" "}
+          {t("already_account")}{" "}
           <Link href="/auth/login" className="font-medium hover:opacity-80" style={{ color: "var(--primary)" }}>
-            Se connecter
+            {t("login")}
           </Link>
         </p>
       </div>
