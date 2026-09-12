@@ -2,10 +2,12 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { apiFetch } from "@/lib/api"
 import { Loader2 } from "lucide-react"
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations("auth")
   const [email, setEmail] = useState("")
   const [status, setStatus] = useState("")
   const [error, setError] = useState("")
@@ -25,30 +27,30 @@ export default function ForgotPasswordPage() {
     setLoading(false)
 
     if (res.ok) {
-      setStatus("Si ce compte existe, un email de réinitialisation vient d'être envoyé.")
+      setStatus(t("forgot_success"))
       setEmail("")
     } else {
       const data = await res.json().catch(() => ({}))
-      setError(data.error || "Une erreur est survenue. Réessaie plus tard.")
+      setError(data.error || t("forgot_error"))
     }
   }
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "var(--background)" }}>
       <div className="w-full max-w-md rounded-2xl border p-8 shadow-lg" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
-        <h1 className="text-2xl font-bold mb-2">Mot de passe oublié ?</h1>
+        <h1 className="text-2xl font-bold mb-2">{t("forgot_title")}</h1>
         <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
-          Entre ton email pour recevoir un lien de réinitialisation.
+          {t("forgot_description")}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1.5">Email</label>
+            <label className="block text-sm font-medium mb-1.5">{t("email_label")}</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="thomas@email.com"
+              placeholder={t("email_placeholder")}
               required
               className="w-full rounded-xl px-4 py-3 text-sm outline-none"
               style={{
@@ -77,13 +79,13 @@ export default function ForgotPasswordPage() {
             className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{ background: "var(--primary)" }}
           >
-            {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Envoi...</> : "Envoyer le lien"}
+            {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> {t("forgot_loading")}</> : t("forgot_submit")}
           </button>
         </form>
 
         <p className="text-center text-sm mt-6" style={{ color: "var(--foreground-muted)" }}>
           <Link href="/auth/login" className="font-medium hover:opacity-80" style={{ color: "var(--primary)" }}>
-            ← Retour à la connexion
+            {t("back_to_login")}
           </Link>
         </p>
       </div>

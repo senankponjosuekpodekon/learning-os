@@ -1,5 +1,5 @@
-import type { Metadata } from "next"
 import { apiFetch } from "@/lib/api"
+import { getTranslations } from "next-intl/server"
 import { cookies } from "next/headers"
 import { notFound } from "next/navigation"
 import Link from "next/link"
@@ -20,11 +20,12 @@ type Offer = {
   company: { name: string; logoUrl: string | null }
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations("offers_page")
   const { id } = await params
   const res = await apiFetch(`/api/offers/${id}`, { cache: "no-store" })
   if (!res.ok) {
-    return { title: "Offre introuvable | Learning OS" }
+    return { title: t("detail_not_found") }
   }
   const data = (await res.json()) as { offer: Offer }
   return {
@@ -34,6 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function OfferPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations("offers_page")
   const { id } = await params
   const token = (await cookies()).get("auth-token")?.value
 
@@ -49,7 +51,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
     <main className="min-h-screen p-4 md:p-8" style={{ background: "var(--background)" }}>
       <div className="max-w-3xl mx-auto">
         <Link href="/offers" className="inline-flex items-center gap-2 text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
-          <ArrowLeft className="w-4 h-4" /> Toutes les offres
+          <ArrowLeft className="w-4 h-4" /> {t("back_to_offers")}
         </Link>
 
         <div className="border rounded-2xl p-6 md:p-8" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
@@ -78,16 +80,16 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
               <span className="flex items-center gap-1"><MapPin className="w-4 h-4" /> {offer.location}</span>
             )}
             {offer.durationMonths && (
-              <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {offer.durationMonths} mois</span>
+              <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {t("month", { count: offer.durationMonths })}</span>
             )}
             {offer.contractType && (
               <span className="px-2 py-0.5 rounded-full text-xs border" style={{ borderColor: "var(--border)" }}>{offer.contractType}</span>
             )}
             {(offer.minGpa || offer.minSeriousness) && (
               <span className="flex items-center gap-1"><GraduationCap className="w-4 h-4" />
-                {offer.minGpa ? `GPA min ${offer.minGpa}` : ""}
+                {offer.minGpa ? t("detail_gpa_min", { value: offer.minGpa }) : ""}
                 {offer.minGpa && offer.minSeriousness ? " · " : ""}
-                {offer.minSeriousness ? `Sérieux min ${offer.minSeriousness}` : ""}
+                {offer.minSeriousness ? t("detail_seriousness_min", { value: offer.minSeriousness }) : ""}
               </span>
             )}
           </div>
@@ -98,7 +100,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
 
           {offer.requirements && (
             <div className="mb-8">
-              <h2 className="text-sm font-semibold mb-2">Prérequis</h2>
+              <h2 className="text-sm font-semibold mb-2">{t("requirements_title")}</h2>
               <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>{offer.requirements}</p>
             </div>
           )}

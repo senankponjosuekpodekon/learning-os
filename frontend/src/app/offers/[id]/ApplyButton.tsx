@@ -1,11 +1,13 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 
 export function ApplyButton({ offerId, hasApplied, isLoggedIn }: { offerId: string; hasApplied: boolean; isLoggedIn: boolean }) {
+  const t = useTranslations("offers_page")
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -26,12 +28,12 @@ export function ApplyButton({ offerId, hasApplied, isLoggedIn }: { offerId: stri
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error ?? "Erreur lors de la candidature.")
+        setError(data.error ?? t("apply_error"))
       } else {
         setApplied(true)
       }
     } catch {
-      setError("Erreur réseau.")
+      setError(t("network_error"))
     } finally {
       setLoading(false)
     }
@@ -40,7 +42,7 @@ export function ApplyButton({ offerId, hasApplied, isLoggedIn }: { offerId: stri
   if (applied) {
     return (
       <div className="p-4 rounded-xl text-sm font-medium text-center" style={{ background: "rgba(16,185,129,0.08)", color: "var(--success)" }}>
-        ✅ Candidature envoyée
+        {t("applied_success")}
       </div>
     )
   }
@@ -50,7 +52,7 @@ export function ApplyButton({ offerId, hasApplied, isLoggedIn }: { offerId: stri
       <textarea
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
-        placeholder="Message optionnel pour l'entreprise..."
+        placeholder={t("notes_placeholder")}
         rows={3}
         className="w-full px-3 py-2.5 rounded-xl text-sm outline-none border"
         style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
@@ -63,7 +65,7 @@ export function ApplyButton({ offerId, hasApplied, isLoggedIn }: { offerId: stri
         style={{ background: "var(--primary)" }}
       >
         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-        {isLoggedIn ? "Postuler" : "Se connecter et postuler"}
+        {isLoggedIn ? t("apply_button") : t("apply_login_button")}
       </button>
     </div>
   )

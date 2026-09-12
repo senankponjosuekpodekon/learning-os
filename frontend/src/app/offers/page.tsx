@@ -1,12 +1,15 @@
-import type { Metadata } from "next"
 import { apiFetch } from "@/lib/api"
+import { getTranslations } from "next-intl/server"
 import Link from "next/link"
 import { Building2, MapPin, Clock, GraduationCap } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 
-export const metadata: Metadata = {
-  title: "Offres d'alternance et de stage",
-  description: "Parcours les offres d'alternance et de stage proposées par les entreprises partenaires de Learning OS.",
+export async function generateMetadata() {
+  const t = await getTranslations("offers_page")
+  return {
+    title: t("metadata_title"),
+    description: t("metadata_description"),
+  }
 }
 
 type Offer = {
@@ -22,6 +25,7 @@ type Offer = {
 }
 
 export default async function OffersPage() {
+  const t = await getTranslations("offers_page")
   const res = await apiFetch("/api/offers", { cache: "no-store" })
   const data = (await res.json()) as { offers: Offer[] }
   const offers = data.offers
@@ -31,8 +35,8 @@ export default async function OffersPage() {
       <main className="min-h-screen p-4 md:p-8" style={{ background: "var(--background)" }}>
         <div className="max-w-5xl mx-auto">
           <EmptyState
-            title="Aucune offre disponible"
-            description="Les entreprises partenaires n&apos;ont pas encore publié d&apos;offres."
+            title={t("empty_title")}
+            description={t("empty_description")}
             icon={<Building2 className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
           />
         </div>
@@ -43,9 +47,9 @@ export default async function OffersPage() {
   return (
     <main className="min-h-screen p-4 md:p-8" style={{ background: "var(--background)" }}>
       <div className="max-w-5xl mx-auto">
-        <h1 className="text-2xl font-bold mb-2">Offres d&apos;alternance / stage</h1>
+        <h1 className="text-2xl font-bold mb-2">{t("title")}</h1>
         <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
-          Postule aux opportunités proposées par nos entreprises partenaires.
+          {t("subtitle")}
         </p>
 
         <div className="space-y-4">
@@ -62,7 +66,7 @@ export default async function OffersPage() {
                   <div className="text-sm" style={{ color: "var(--primary)" }}>{offer.company.name}</div>
                 </div>
                 <div className="text-xs px-2 py-1 rounded-full border" style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
-                  {offer.contractType ?? "Stage / Alternance"}
+                  {offer.contractType ?? t("default_contract")}
                 </div>
               </div>
 
@@ -71,13 +75,13 @@ export default async function OffersPage() {
                   <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {offer.location}</span>
                 )}
                 {offer.durationMonths && (
-                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {offer.durationMonths} mois</span>
+                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {t("month", { count: offer.durationMonths })}</span>
                 )}
                 {(offer.minGpa || offer.minSeriousness) && (
                   <span className="flex items-center gap-1"><GraduationCap className="w-3 h-3" />
-                    {offer.minGpa ? `GPA ${offer.minGpa}` : ""}
+                    {offer.minGpa ? t("gpa_label", { value: offer.minGpa }) : ""}
                     {offer.minGpa && offer.minSeriousness ? " · " : ""}
-                    {offer.minSeriousness ? `Sérieux ${offer.minSeriousness}` : ""}
+                    {offer.minSeriousness ? t("seriousness_label", { value: offer.minSeriousness }) : ""}
                   </span>
                 )}
               </div>
