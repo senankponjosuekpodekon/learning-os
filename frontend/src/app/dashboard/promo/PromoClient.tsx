@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { Send, Trophy, Users, Calendar, MessageSquare, ChevronDown, ChevronUp } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
@@ -29,12 +30,14 @@ export type Promo = {
   events: Event[]
 }
 
-const tabs = [
-  { id: "forum", label: "Forum", icon: MessageSquare },
-  { id: "members", label: "Membres", icon: Users },
-  { id: "leaderboard", label: "Classement", icon: Trophy },
-  { id: "events", label: "Événements", icon: Calendar },
-]
+function getTabs(t: ReturnType<typeof useTranslations>) {
+  return [
+    { id: "forum", label: t("tab_forum"), icon: MessageSquare },
+    { id: "members", label: t("tab_members"), icon: Users },
+    { id: "leaderboard", label: t("tab_leaderboard"), icon: Trophy },
+    { id: "events", label: t("tab_events"), icon: Calendar },
+  ]
+}
 
 function timeAgo(date: string) {
   const diff = Date.now() - new Date(date).getTime()
@@ -58,7 +61,7 @@ function Avatar({ name, size = 8 }: { name: string | null; size?: number }) {
   )
 }
 
-function PostCard({ post, promoId }: { post: Post; promoId: string }) {
+function PostCard({ post, promoId, t }: { post: Post; promoId: string; t: ReturnType<typeof useTranslations> }) {
   const [showReplies, setShowReplies] = useState(false)
   const [replyContent, setReplyContent] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -88,7 +91,7 @@ function PostCard({ post, promoId }: { post: Post; promoId: string }) {
         <Avatar name={post.user.name} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-sm font-medium">{post.user.firstName ?? post.user.name ?? "Anonyme"}</span>
+            <span className="text-sm font-medium">{post.user.firstName ?? post.user.name ?? t("anonymous")}</span>
             <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>{timeAgo(post.createdAt)}</span>
           </div>
           <p className="text-sm leading-relaxed" style={{ color: "var(--foreground)" }}>{post.content}</p>
@@ -99,7 +102,7 @@ function PostCard({ post, promoId }: { post: Post; promoId: string }) {
             style={{ color: "var(--foreground-muted)" }}
           >
             {showReplies ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            {localReplies.length > 0 ? `${localReplies.length} réponse${localReplies.length > 1 ? "s" : ""}` : "Répondre"}
+            {localReplies.length > 0 ? (localReplies.length === 1 ? t("replies_one", { count: localReplies.length }) : t("replies_other", { count: localReplies.length })) : t("reply_verb")}
           </button>
 
           {showReplies && (
@@ -122,7 +125,7 @@ function PostCard({ post, promoId }: { post: Post; promoId: string }) {
                   value={replyContent}
                   onChange={(e) => setReplyContent(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && submitReply()}
-                  placeholder="Ta réponse..."
+                  placeholder={t("reply_placeholder")}
                   className="flex-1 rounded-lg px-3 py-2 text-xs outline-none"
                   style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--foreground)" }}
                 />
@@ -144,6 +147,8 @@ function PostCard({ post, promoId }: { post: Post; promoId: string }) {
 }
 
 export default function PromoClient({ promo, currentUserId }: { promo: Promo; currentUserId: string }) {
+  const t = useTranslations("promo")
+  const tabs = getTabs(t)
   const [activeTab, setActiveTab] = useState("forum")
   const [newPost, setNewPost] = useState("")
   const [isPosting, setIsPosting] = useState(false)
@@ -181,11 +186,11 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
       <div className="mb-6">
         <h1 className="text-2xl font-bold mb-1">{promo.name}</h1>
         <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-          {promo.track.name} · {promo.track.domain.name} · {promo._count.members} membres
+          {promo.track.name} · {promo.track.domain.name} · {promo._count.members} {t("members")}
         </p>
         {leader && (
           <div className="mt-3 inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full border" style={{ borderColor: "rgba(245,158,11,0.3)", background: "rgba(245,158,11,0.08)", color: "var(--warning)" }}>
-            ⭐ Chef de promo · {leader.firstName ?? leader.name ?? "Anonyme"}
+            ⭐ {t("promo_leader")} · {leader.firstName ?? leader.name ?? t("anonymous")}
           </div>
         )}
       </div>
@@ -216,7 +221,7 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
             <textarea
               value={newPost}
               onChange={(e) => setNewPost(e.target.value)}
-              placeholder="Partage une ressource, pose une question, aide un camarade..."
+              placeholder={t("placeholder_post")}
               rows={3}
               className="w-full text-sm outline-none resize-none rounded-lg"
               style={{ background: "transparent", color: "var(--foreground)" }}
@@ -229,20 +234,20 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
                 style={{ background: "var(--primary)" }}
               >
                 <Send className="w-4 h-4" />
-                {isPosting ? "Envoi..." : "Publier"}
+                {isPosting ? t("sending") : t("publish")}
               </button>
             </div>
           </div>
 
           {posts.length === 0 ? (
             <EmptyState
-              title="Aucun post pour le moment"
-              description="Sois le premier à briser la glace."
+              title={t("empty_forum_title")}
+              description={t("empty_forum_description")}
               icon={<MessageSquare className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
             />
           ) : (
             posts.map((post) => (
-              <PostCard key={post.id} post={post} promoId={promo.id} />
+              <PostCard key={post.id} post={post} promoId={promo.id} t={t} />
             ))
           )}
         </div>
@@ -265,19 +270,19 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
                   <div className="font-medium text-sm truncate">
                     {m.user.firstName && m.user.lastName
                       ? `${m.user.firstName} ${m.user.lastName}`
-                      : m.user.name ?? "Apprenant"}
+                      : m.user.name ?? t("learner")}
                   </div>
                   <div className="text-xs mt-0.5 flex gap-3" style={{ color: "var(--foreground-muted)" }}>
                     {gpa !== undefined && gpa !== null && (
-                      <span>GPA <strong style={{ color: gpa >= 14 ? "var(--success)" : gpa >= 10 ? "var(--warning)" : "var(--error)" }}>{gpa.toFixed(1)}</strong></span>
+                      <span>{t("gpa_label", { score: gpa.toFixed(1) })}</span>
                     )}
                     {seriousness !== undefined && seriousness !== null && (
-                      <span>Sérieux <strong>{seriousness}%</strong></span>
+                      <span>{t("seriousness_colon", { score: seriousness })}</span>
                     )}
                   </div>
                 </div>
                 {m.user.id === currentUserId && (
-                  <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(99,102,241,0.1)", color: "var(--primary)" }}>Moi</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(99,102,241,0.1)", color: "var(--primary)" }}>{t("me")}</span>
                 )}
               </div>
             )
@@ -289,7 +294,7 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
       {activeTab === "leaderboard" && (
         <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <div className="px-5 py-4 border-b text-sm font-semibold" style={{ borderColor: "var(--border)" }}>
-            Classement par GPA
+            {t("leaderboard_by_gpa")}
           </div>
           <div className="divide-y" style={{ borderColor: "var(--border)" }}>
             {sortedMembers.map((m, i) => {
@@ -308,14 +313,14 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
                   <Avatar name={m.user.name} />
                   <div className="flex-1">
                     <div className="text-sm font-medium">
-                      {m.user.firstName ?? m.user.name ?? "Apprenant"}
+                      {m.user.firstName ?? m.user.name ?? t("learner")}
                       {m.user.id === currentUserId && (
-                        <span className="ml-2 text-xs" style={{ color: "var(--primary)" }}>← toi</span>
+                        <span className="ml-2 text-xs" style={{ color: "var(--primary)" }}>{t("you_arrow")}</span>
                       )}
                     </div>
                     {seriousness !== undefined && seriousness !== null && (
                       <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
-                        Sérieux : {seriousness}%
+                        {t("seriousness_colon", { score: seriousness })}
                       </div>
                     )}
                   </div>
@@ -325,7 +330,7 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
                         {gpa.toFixed(1)}<span className="text-xs font-normal" style={{ color: "var(--foreground-muted)" }}>/20</span>
                       </div>
                     ) : (
-                      <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>N/A</div>
+                      <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t("na")}</div>
                     )}
                   </div>
                 </div>
@@ -341,8 +346,8 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
           {promo.events.length === 0 ? (
             <div className="text-center py-12" style={{ color: "var(--foreground-muted)" }}>
               <Calendar className="w-10 h-10 mx-auto mb-3 opacity-30" />
-              <div className="font-medium mb-1">Aucun événement prévu</div>
-              <div className="text-sm">Les webinaires et soutiens apparaîtront ici.</div>
+              <div className="font-medium mb-1">{t("empty_events")}</div>
+              <div className="text-sm">{t("events_empty_description")}</div>
             </div>
           ) : (
             promo.events.map((event) => (
