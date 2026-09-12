@@ -1,5 +1,7 @@
 const CACHE_NAME = "learning-os-v1"
-const STATIC_ASSETS = ["/", "/about", "/pricing", "/domains"]
+const STATIC_ASSETS = ["/", "/about", "/pricing", "/domains", "/contact", "/legal", "/privacy"]
+
+const OFFLINE_PAGE = "/"
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -48,7 +50,7 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone))
         }
         return response
-      }).catch(() => caches.match("/"))
+      }).catch(() => caches.match(OFFLINE_PAGE))
     })
   )
 })
