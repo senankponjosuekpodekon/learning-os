@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import Link from "next/link"
 import { ArrowRight, Clock, TrendingUp, Users, ChevronRight } from "lucide-react"
 
@@ -51,7 +51,7 @@ type Domain = {
 }
 
 export default async function DomainsPage() {
-  const res = await fetch(`${apiUrl}/api/catalog/domains`, { cache: "no-store" })
+  const res = await apiFetch("/api/catalog/domains", { cache: "no-store" })
   const data = (await res.json().catch(() => ({}))) as { domains?: Domain[] }
   const domains: Domain[] = data.domains ?? []
 

@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import Link from "next/link"
@@ -53,7 +53,7 @@ type Track = {
 }
 
 async function getTrack(slug: string): Promise<Track | null> {
-  const res = await fetch(`${apiUrl}/api/catalog/tracks/${slug}`, { cache: "no-store" })
+  const res = await apiFetch(`/api/catalog/tracks/${slug}`, { cache: "no-store" })
   if (!res.ok) return null
   const data = (await res.json()) as { track: Track }
   return data.track
