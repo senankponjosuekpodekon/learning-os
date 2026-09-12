@@ -1,4 +1,4 @@
-import { API_URL } from "@/lib/api"
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { Sparkles } from "lucide-react"
@@ -17,10 +17,7 @@ export default async function RecommendationsPage() {
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
-  const res = await fetch(`${API_URL}/api/recommendations`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const res = await apiFetchServer("/api/recommendations", token)
 
   if (!res.ok) {
     return (

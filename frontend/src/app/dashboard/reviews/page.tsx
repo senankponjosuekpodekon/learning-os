@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
@@ -18,10 +18,7 @@ export default async function ReviewsPage() {
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
-  const res = await fetch(`${apiUrl}/api/dashboard/reviews`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const res = await apiFetchServer("/api/dashboard/reviews", token)
   if (!res.ok) redirect("/auth/login")
 
   const data = (await res.json()) as { reviews: Review[] }
