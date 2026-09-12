@@ -34,6 +34,17 @@
     "cta_final_legal": "Finançable CPF · OPCO · Sans engagement initial",
     "footer_copyright": "© 2026 Learning OS. Tous droits réservés."
   },
+  "about": {
+    "hero_tag": "Learning OS",
+    "hero_title": "Une plateforme de reconversion autonome, inspirée par l'esprit Coding Academy.",
+    "hero_subtitle": "Nous combinons IA générative, métriques académiques (GPA, Seriousness score) et accompagnement humain pour propulser des promos entières vers l'emploi.",
+    "hero_cta_primary": "Commencer maintenant",
+    "hero_cta_secondary": "Voir les parcours",
+    "roadmap_title": "Notre roadmap",
+    "roadmap_subtitle": "Dès 2026, nous avons fixé trois phases pour livrer une expérience complète : moteur pédagogique robuste, IA générative, puis un écosystème entreprises et alumni.",
+    "test_cta": "Passer le test d'entrée",
+    "domains_cta": "Voir les domaines"
+  },
   "login": {
     "title": "Bon retour",
     "subtitle": "Connecte-toi pour reprendre ton parcours là où tu t'es arrêté.",

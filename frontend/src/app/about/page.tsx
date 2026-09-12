@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { getTranslations } from "next-intl/server"
 import { CheckCircle2, Sparkles, Shield, Users, Flame, Globe, ArrowRight, Play } from "lucide-react"
 
 export const metadata: Metadata = {
@@ -80,7 +81,8 @@ const leadership = [
   },
 ]
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const t = await getTranslations("about")
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -104,14 +106,13 @@ export default function AboutPage() {
           <div className="grid lg:grid-cols-2 gap-10 items-center">
             <div>
               <p className="uppercase text-xs tracking-[0.3em] mb-4" style={{ color: "var(--primary)" }}>
-                Learning OS
+                {t("hero_tag")}
               </p>
               <h1 className="text-3xl lg:text-4xl font-bold leading-tight mb-4">
-                Une plateforme de reconversion autonome, inspirée par l&apos;esprit Coding Academy.
+                {t("hero_title")}
               </h1>
               <p className="text-base lg:text-lg mb-8" style={{ color: "var(--foreground-muted)" }}>
-                Nous combinons IA générative, métriques académiques (GPA, Seriousness score) et accompagnement humain pour
-                propulser des promos entières vers l&apos;emploi.
+                {t("hero_subtitle")}
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link
@@ -120,7 +121,7 @@ export default function AboutPage() {
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white"
                   style={{ background: "var(--primary)" }}
                 >
-                  Commencer maintenant <ArrowRight className="w-4 h-4" />
+                  {t("hero_cta_primary")} <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/pricing"
@@ -128,7 +129,7 @@ export default function AboutPage() {
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold"
                   style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}
                 >
-                  Voir les parcours <Play className="w-4 h-4" />
+                  {t("hero_cta_secondary")} <Play className="w-4 h-4" />
                 </Link>
               </div>
             </div>
@@ -160,9 +161,9 @@ export default function AboutPage() {
         <div className="grid lg:grid-cols-2 gap-10">
           <div>
             <p className="text-xs uppercase tracking-[0.3em] mb-3" style={{ color: "var(--primary)" }}>Timeline</p>
-            <h2 className="text-2xl font-bold mb-4">Notre roadmap</h2>
+            <h2 className="text-2xl font-bold mb-4">{t("roadmap_title")}</h2>
             <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
-              Dès 2026, nous avons fixé trois phases pour livrer une expérience complète : moteur pédagogique robuste, IA générative, puis un écosystème entreprises et alumni.
+              {t("roadmap_subtitle")}
             </p>
             <div className="space-y-4">
               {milestones.map((milestone) => (
@@ -228,10 +229,10 @@ export default function AboutPage() {
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/onboarding/entry-test" prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--primary)" }}>
-                Passer le test d&apos;entrée
+                {t("test_cta")}
               </Link>
               <Link href="/domains" prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl" style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}>
-                Voir les domaines
+                {t("domains_cta")}
               </Link>
             </div>
           </div>

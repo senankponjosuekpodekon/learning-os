@@ -34,6 +34,17 @@
     "cta_final_legal": "CPF / OPCO eligible · No upfront commitment",
     "footer_copyright": "© 2026 Learning OS. All rights reserved."
   },
+  "about": {
+    "hero_tag": "Learning OS",
+    "hero_title": "An autonomous career conversion platform, inspired by the Coding Academy spirit.",
+    "hero_subtitle": "We combine generative AI, academic metrics (GPA, Seriousness score) and human support to push entire cohorts into employment.",
+    "hero_cta_primary": "Start now",
+    "hero_cta_secondary": "Browse tracks",
+    "roadmap_title": "Our roadmap",
+    "roadmap_subtitle": "Since 2026, we defined three phases to deliver a full experience: robust learning engine, generative AI, then a company and alumni ecosystem.",
+    "test_cta": "Take the entry test",
+    "domains_cta": "Browse domains"
+  },
   "login": {
     "title": "Welcome back",
     "subtitle": "Log in to continue your journey.",
