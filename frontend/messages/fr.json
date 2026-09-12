@@ -272,6 +272,19 @@
     "delete_error": "Erreur lors de la suppression.",
     "confirm_delete": "Supprimer cet élément ?"
   },
+  "admin_catalog": {
+    "add": "Ajouter",
+    "edit": "Modifier",
+    "create": "Créer",
+    "select_placeholder": "— Sélectionner —",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "empty": "Aucun élément.",
+    "save_error": "Erreur lors de la sauvegarde.",
+    "delete_error": "Erreur lors de la suppression.",
+    "confirm_delete": "Supprimer cet élément ?",
+    "network_error": "Erreur réseau."
+  },
   "admin_companies": {
     "title": "Entreprises partenaires",
     "new_company": "Nouvelle entreprise",

@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { Plus, Pencil, Trash2, X, Save, Loader2 } from "lucide-react"
@@ -35,6 +36,7 @@ interface AdminCatalogClientProps {
 }
 
 export default function AdminCatalogClient({ title, endpoint, fields, columns, initialItems, extra }: AdminCatalogClientProps) {
+  const t = useTranslations("admin_catalog")
   const router = useRouter()
   const [items, setItems] = useState<Record<string, unknown>[]>(initialItems)
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null)
@@ -110,7 +112,7 @@ export default function AdminCatalogClient({ title, endpoint, fields, columns, i
       const json = (await res.json()) as { error?: string; [key: string]: unknown }
 
       if (!res.ok) {
-        setError(json.error ?? "Erreur lors de la sauvegarde.")
+        setError(json.error ?? t("save_error"))
         return
       }
 
@@ -128,26 +130,26 @@ export default function AdminCatalogClient({ title, endpoint, fields, columns, i
       reset()
       router.refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur réseau.")
+      setError(err instanceof Error ? err.message : t("network_error"))
     } finally {
       setLoading(false)
     }
   }
 
   const remove = async (id: string) => {
-    if (!confirm("Supprimer cet élément ?")) return
+    if (!confirm(t("confirm_delete"))) return
     setLoading(true)
     try {
       const res = await apiFetch(`${endpoint}/${id}`, { method: "DELETE" })
       if (!res.ok) {
         const json = (await res.json()) as { error?: string }
-        setError(json.error ?? "Erreur lors de la suppression.")
+        setError(json.error ?? t("delete_error"))
         return
       }
       setItems((prev) => prev.filter((it) => it.id !== id))
       router.refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur réseau.")
+      setError(err instanceof Error ? err.message : t("network_error"))
     } finally {
       setLoading(false)
     }
@@ -164,7 +166,7 @@ export default function AdminCatalogClient({ title, endpoint, fields, columns, i
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white"
           style={{ background: "var(--primary)" }}
         >
-          <Plus className="w-4 h-4" /> Ajouter
+          <Plus className="w-4 h-4" /> {t("add")}
         </button>
       </div>
 
@@ -211,7 +213,7 @@ export default function AdminCatalogClient({ title, endpoint, fields, columns, i
             {items.length === 0 && (
               <tr>
                 <td colSpan={columns.length + 1} className="px-4 py-8 text-center" style={{ color: "var(--foreground-muted)" }}>
-                  Aucun élément.
+                  {t("empty")}
                 </td>
               </tr>
             )}
@@ -223,7 +225,7 @@ export default function AdminCatalogClient({ title, endpoint, fields, columns, i
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.6)" }}>
           <div className="w-full max-w-lg rounded-2xl border p-6 max-h-[90vh] overflow-y-auto" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">{editing ? "Modifier" : "Créer"}</h2>
+              <h2 className="text-lg font-semibold">{editing ? t("edit") : t("create")}</h2>
               <button onClick={reset} className="p-1 rounded-lg" style={{ color: "var(--foreground-muted)" }}>
                 <X className="w-5 h-5" />
               </button>
@@ -253,7 +255,7 @@ export default function AdminCatalogClient({ title, endpoint, fields, columns, i
                       className="w-full rounded-lg border bg-transparent px-3 py-2 text-sm"
                       style={{ borderColor: "var(--border)" }}
                     >
-                      <option value="">— Sélectionner —</option>
+                      <option value="">{t("select_placeholder")}</option>
                       {field.options?.map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
@@ -301,7 +303,7 @@ export default function AdminCatalogClient({ title, endpoint, fields, columns, i
                   className="px-4 py-2 rounded-lg text-sm font-medium"
                   style={{ border: "1px solid var(--border)" }}
                 >
-                  Annuler
+                  {t("cancel")}
                 </button>
                 <button
                   type="submit"
@@ -310,7 +312,7 @@ export default function AdminCatalogClient({ title, endpoint, fields, columns, i
                   style={{ background: "var(--primary)" }}
                 >
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  Enregistrer
+                  {t("save")}
                 </button>
               </div>
             </form>

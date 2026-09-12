@@ -272,6 +272,19 @@
     "delete_error": "Error while deleting.",
     "confirm_delete": "Delete this item?"
   },
+  "admin_catalog": {
+    "add": "Add",
+    "edit": "Edit",
+    "create": "Create",
+    "select_placeholder": "— Select —",
+    "cancel": "Cancel",
+    "save": "Save",
+    "empty": "No items.",
+    "save_error": "Error while saving.",
+    "delete_error": "Error while deleting.",
+    "confirm_delete": "Delete this item?",
+    "network_error": "Network error."
+  },
   "admin_companies": {
     "title": "Partner companies",
     "new_company": "New company",
