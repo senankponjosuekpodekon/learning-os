@@ -1,4 +1,4 @@
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import ModuleClient from "./ModuleClient"
@@ -8,10 +8,7 @@ export default async function ModulePage({ params }: { params: Promise<{ code: s
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
-  const res = await fetch(`${apiUrl}/api/dashboard/module/${code}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  })
+  const res = await apiFetchServer(`/api/dashboard/module/${code}`, token)
   if (res.status === 404) notFound()
   if (!res.ok) redirect("/auth/login")
 
