@@ -808,6 +808,60 @@
     "network_error": "Erreur réseau",
     "access_track": "Accéder à mon parcours"
   },
+  "entry_test_questions": [
+    {
+      "id": "logic",
+      "label": "Raisonnement logique",
+      "color": "var(--primary)",
+      "bg": "rgba(99,102,241,0.1)",
+      "questions": [
+        { "q": "Si tous les A sont B, et tous les B sont C, alors :", "opts": ["Tous les A sont C", "Tous les C sont A", "Certains C sont A", "Aucune de ces réponses"], "answer": 0 },
+        { "q": "Quelle est la suite logique ? 2, 4, 8, 16, ___", "opts": ["24", "32", "20", "18"], "answer": 1 },
+        { "q": "Si CHIEN = 38, et CHAT = 35, alors VACHE = ?", "opts": ["46", "50", "48", "44"], "answer": 0 },
+        { "q": "Un train part à 8h et met 2h30. Il arrive à :", "opts": ["10h", "10h15", "10h30", "11h"], "answer": 2 },
+        { "q": "3 ouvriers font 3 pièces en 3 heures. Combien en font 6 ouvriers en 6 heures ?", "opts": ["6", "9", "12", "18"], "answer": 2 }
+      ]
+    },
+    {
+      "id": "problem",
+      "label": "Résolution de problèmes",
+      "color": "var(--warning)",
+      "bg": "rgba(245,158,11,0.1)",
+      "questions": [
+        { "q": "Tu as un projet urgent et un client mécontent. Que fais-tu en premier ?", "opts": ["Finir le projet, le client peut attendre", "Contacter le client pour expliquer la situation", "Ignorer le client, ce n'est pas urgent", "Abandonner le projet"], "answer": 1 },
+        { "q": "Tu dois apprendre un concept complexe en 24h. Quelle stratégie ?", "opts": ["Lire toute la documentation d'un coup", "Découper en petites parties et pratiquer chacune", "Regarder des vidéos en accéléré", "Demander à quelqu'un de tout expliquer"], "answer": 1 },
+        { "q": "Quelle est la meilleure façon de déboguer un programme ?", "opts": ["Tout réécrire depuis le début", "Tester aléatoirement jusqu'à trouver", "Isoler chaque partie et tester méthodiquement", "Chercher la solution sur internet directement"], "answer": 2 },
+        { "q": "Face à un problème inconnu, tu dois :", "opts": ["Paniquer et demander de l'aide immédiatement", "Décomposer le problème en sous-problèmes", "Abandonner et passer à autre chose", "Faire semblant de comprendre"], "answer": 1 },
+        { "q": "Quel est le meilleur outil de gestion du temps ?", "opts": ["Mémoriser toutes les tâches", "Travailler sans pause", "Prioriser par urgence et importance", "Toujours commencer par les tâches faciles"], "answer": 2 }
+      ]
+    },
+    {
+      "id": "attention",
+      "label": "Attention aux détails",
+      "color": "var(--success)",
+      "bg": "rgba(16,185,129,0.1)",
+      "questions": [
+        { "q": "Combien de fois la lettre 'e' apparaît dans 'développement' ?", "opts": ["3", "4", "5", "2"], "answer": 1 },
+        { "q": "Trouve l'erreur : 'Le programme sest terminer sans erreuur'", "opts": ["sest (manque apostrophe) + terminer (mauvaise forme) + erreuur (double u)", "Seulement 'sest'", "Seulement 'erreuur'", "Il n'y a pas d'erreur"], "answer": 0 },
+        { "q": "Quelle différence entre ces deux codes : if(x=1) et if(x==1) ?", "opts": ["Aucune différence", "Le premier assigne x, le second compare x", "Le premier compare x, le second assigne x", "Les deux sont incorrects"], "answer": 1 },
+        { "q": "Dans la liste [1, 2, 3, 4, 5], quel est le 3ème élément ?", "opts": ["2", "3", "4", "1"], "answer": 1 },
+        { "q": "Repère la différence : 'apprentissage' vs 'aprentissage'", "opts": ["Aucune différence", "Il manque un 'p' dans le second", "Il manque un 's' dans le second", "Il manque un 't' dans le second"], "answer": 1 }
+      ]
+    },
+    {
+      "id": "motivation",
+      "label": "Motivation & Engagement",
+      "color": "#EC4899",
+      "bg": "rgba(236,72,153,0.1)",
+      "questions": [
+        { "q": "Pourquoi souhaites-tu te reconvertir ?", "opts": ["Uniquement pour gagner plus d'argent", "Pour trouver un métier plus épanouissant et durable", "Parce que mon employeur me l'impose", "Par curiosité passagère"], "answer": 1 },
+        { "q": "Combien d'heures par semaine es-tu prêt à consacrer à ta formation ?", "opts": ["Moins de 5h", "5 à 10h", "10 à 20h", "Plus de 20h"], "answer": -1 },
+        { "q": "Face à un module difficile, tu vas :", "opts": ["Abandonner et chercher quelque chose de plus simple", "Persévérer, revoir les bases et demander de l'aide", "Faire semblant de l'avoir compris", "Attendre que quelqu'un le fasse pour toi"], "answer": 1 },
+        { "q": "Quelle affirmation te correspond le mieux ?", "opts": ["Je veux des résultats rapides sans effort", "Je suis prêt à travailler dur sur plusieurs mois", "Je n'aime pas les défis", "Je préfère qu'on me dise exactement quoi faire"], "answer": 1 },
+        { "q": "Comment gères-tu les critiques sur ton travail ?", "opts": ["Je les prends mal et me décourage", "Je les ignore complètement", "Je les analyse pour m'améliorer", "Je me justifie systématiquement"], "answer": 2 }
+      ]
+    }
+  ],
   "track_page": {
     "value_prop_1_title": "Objectifs clairs",
     "value_prop_1_desc": "Chaque module est relié à un métier cible, avec compétences et livrables mesurables.",
