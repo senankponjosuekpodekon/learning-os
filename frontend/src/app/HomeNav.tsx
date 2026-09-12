@@ -2,7 +2,9 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Menu, X } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { Menu, X, Bell } from "lucide-react"
+import { useAppStore } from "@/lib/store"
 
 const links = [
   { href: "/domains", label: "Parcours" },
@@ -12,6 +14,17 @@ const links = [
 
 export default function HomeNav() {
   const [open, setOpen] = useState(false)
+  const router = useRouter()
+  const user = useAppStore((s) => s.user)
+  const notifications = useAppStore((s) => s.notifications)
+  const clearUser = useAppStore((s) => s.clearUser)
+  const unread = notifications.filter((n) => !n.readAt).length
+
+  function logout() {
+    document.cookie = "auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax"
+    clearUser()
+    router.push("/")
+  }
 
   return (
     <nav className="border-b sticky top-0 z-50 backdrop-blur-md"
@@ -35,15 +48,39 @@ export default function HomeNav() {
 
         {/* CTA desktop + hamburger mobile */}
         <div className="flex items-center gap-3">
-          <Link href="/auth/login" className="hidden sm:block text-sm transition-colors"
-            style={{ color: "var(--foreground-muted)" }}>
-            Connexion
-          </Link>
-          <Link href="/auth/register"
-            className="text-sm text-white px-4 py-2 rounded-lg font-medium"
-            style={{ background: "var(--primary)" }}>
-            Commencer
-          </Link>
+          {user ? (
+            <>
+              <Link href="/dashboard/notifications" className="relative hidden sm:block p-2 rounded-lg transition-colors"
+                style={{ color: "var(--foreground-muted)" }}>
+                <Bell className="w-4 h-4" />
+                {unread > 0 && (
+                  <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ background: "var(--error)" }} />
+                )}
+              </Link>
+              <Link href="/dashboard" className="hidden sm:block text-sm transition-colors"
+                style={{ color: "var(--foreground-muted)" }}>
+                {user.name ?? "Mon compte"}
+              </Link>
+              <button
+                onClick={logout}
+                className="hidden sm:block text-sm transition-colors"
+                style={{ color: "var(--foreground-muted)" }}>
+                Déconnexion
+              </button>
+            </>
+          ) : (
+            <>
+              <Link href="/auth/login" className="hidden sm:block text-sm transition-colors"
+                style={{ color: "var(--foreground-muted)" }}>
+                Connexion
+              </Link>
+              <Link href="/auth/register"
+                className="text-sm text-white px-4 py-2 rounded-lg font-medium"
+                style={{ background: "var(--primary)" }}>
+                Commencer
+              </Link>
+            </>
+          )}
           <button
             onClick={() => setOpen(!open)}
             className="md:hidden w-8 h-8 flex items-center justify-center rounded-lg"
@@ -68,12 +105,32 @@ export default function HomeNav() {
             </Link>
           ))}
           <div className="pt-2 border-t mt-2" style={{ borderColor: "var(--border)" }}>
-            <Link href="/auth/login"
-              onClick={() => setOpen(false)}
-              className="flex items-center px-3 py-2.5 rounded-lg text-sm"
-              style={{ color: "var(--foreground-muted)" }}>
-              Connexion
-            </Link>
+            {user ? (
+              <>
+                <Link href="/dashboard"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center px-3 py-2.5 rounded-lg text-sm"
+                  style={{ color: "var(--foreground-muted)" }}>
+                  {user.name ?? "Mon compte"} {unread > 0 && `(${unread})`}
+                </Link>
+                <button
+                  onClick={() => {
+                    setOpen(false)
+                    logout()
+                  }}
+                  className="w-full text-left flex items-center px-3 py-2.5 rounded-lg text-sm"
+                  style={{ color: "var(--foreground-muted)" }}>
+                  Déconnexion
+                </button>
+              </>
+            ) : (
+              <Link href="/auth/login"
+                onClick={() => setOpen(false)}
+                className="flex items-center px-3 py-2.5 rounded-lg text-sm"
+                style={{ color: "var(--foreground-muted)" }}>
+                Connexion
+              </Link>
+            )}
           </div>
         </div>
       )}

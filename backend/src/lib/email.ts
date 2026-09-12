@@ -256,6 +256,31 @@ export async function sendSubmissionResultEmail(opts: {
   })
 }
 
+export async function sendNotificationEmail(opts: {
+  to: string
+  name: string | null
+  title: string
+  message?: string | null
+  link?: string | null
+  userId?: string
+}): Promise<SendResult> {
+  const html = layout(`
+    ${badge("Nouvelle notification", "#6366f1")}
+    <br/><br/>
+    ${h1(opts.title)}
+    ${opts.message ? p(opts.message) : ""}
+    ${opts.link ? btn("Voir la notification →", opts.link) : ""}
+    ${p(`<em style="color:#64748b;">Tu peux aussi consulter toutes tes notifications sur ton dashboard.</em>`)}
+  `)
+  return send({
+    to: opts.to,
+    subject: opts.title,
+    html,
+    template: "notification",
+    userId: opts.userId,
+  })
+}
+
 export async function sendCertificateEmail(opts: {
   to: string
   name: string
