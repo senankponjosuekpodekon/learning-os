@@ -3,6 +3,7 @@ import { z } from "zod"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
+import { sendPushToUser } from "./push"
 import { sendNotificationEmail } from "../lib/email"
 
 const router = Router()
@@ -81,6 +82,9 @@ router.post("/", authMiddleware, async (req, res) => {
         userId,
       })
     }
+
+    // Envoi notification push asynchrone (non bloquant)
+    sendPushToUser(userId, { title, message, link, type }).catch(() => null)
 
     res.status(201).json({ notification })
   } catch (err) {

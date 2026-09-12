@@ -17,6 +17,24 @@ self.addEventListener("activate", (event) => {
   self.clients.claim()
 })
 
+self.addEventListener("push", (event) => {
+  const data = event.data?.json() ?? { title: "Learning OS", message: "Nouvelle notification" }
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.message,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      data: data.link ? { url: data.link } : undefined,
+    })
+  )
+})
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  const url = event.notification.data?.url || "/dashboard/notifications"
+  event.waitUntil(self.clients.openWindow(url))
+})
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return
   if (event.request.url.includes("/api/")) return

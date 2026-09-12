@@ -7,6 +7,7 @@ import { useEffect, useCallback } from "react"
 import { Bell, Clock, CheckCircle2, Unlock, Trophy, AlertTriangle } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { LoadingSpinner } from "@/components/loading-spinner"
+import PushSubscriber from "@/components/PushSubscriber"
 
 type NotifType = Notif["type"]
 
@@ -98,15 +99,18 @@ export default function NotificationsPage() {
             {unread > 0 ? `${unread} non lue${unread > 1 ? "s" : ""}` : "Tout est à jour"}
           </p>
         </div>
-        {unread > 0 && (
-          <button
-            onClick={markAllRead}
-            className="text-xs px-3 py-2 rounded-lg border transition-colors hover:opacity-80"
-            style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}
-          >
-            Tout marquer comme lu
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          <PushSubscriber />
+          {unread > 0 && (
+            <button
+              onClick={markAllRead}
+              className="text-xs px-3 py-2 rounded-lg border transition-colors hover:opacity-80"
+              style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}
+            >
+              Tout marquer comme lu
+            </button>
+          )}
+        </div>
       </div>
 
       {notifs.length === 0 ? (
