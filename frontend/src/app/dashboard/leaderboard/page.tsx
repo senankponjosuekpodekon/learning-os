@@ -1,11 +1,12 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import Link from "next/link"
 import { Trophy, TrendingUp, Medal, Award, Star, ExternalLink } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 
-export const metadata = { title: "Classement" }
+export const metadata = { title: "Leaderboard" }
 
 type LeaderboardRow = {
   rank: number
@@ -18,6 +19,7 @@ type LeaderboardRow = {
 }
 
 export default async function LeaderboardPage() {
+  const t = await getTranslations("leaderboard")
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -46,7 +48,7 @@ export default async function LeaderboardPage() {
       <div className="mb-8">
         <h1 className="text-2xl font-bold flex items-center gap-3">
           <Trophy className="w-6 h-6" style={{ color: "#F59E0B" }} />
-          Classement de promo
+          {t("title")}
         </h1>
         {promoMember && (
           <p className="text-sm mt-1" style={{ color: "var(--foreground-muted)" }}>
@@ -57,8 +59,8 @@ export default async function LeaderboardPage() {
 
       {!promoMember ? (
         <EmptyState
-          title="Aucune promo trouvée"
-          description="Rejoins une promo pour voir le classement."
+          title={t("empty_title")}
+          description={t("empty_description")}
           icon={<Trophy className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
         />
       ) : (
@@ -71,7 +73,7 @@ export default async function LeaderboardPage() {
                 #{currentUserRank.rank}
               </div>
               <div>
-                <div className="text-sm font-semibold">Ta position</div>
+                <div className="text-sm font-semibold">{t("your_position")}</div>
                 <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
                   GPA {currentUserRank.gpa.toFixed(1)}/20 · Sérieux {currentUserRank.seriousness}/100
                 </div>
@@ -88,11 +90,11 @@ export default async function LeaderboardPage() {
             {/* En-têtes */}
             <div className="grid grid-cols-12 px-5 py-3 border-b text-xs font-semibold uppercase tracking-wider"
               style={{ borderColor: "var(--border)", color: "var(--foreground-muted)", background: "var(--surface-2)" }}>
-              <div className="col-span-1">#</div>
-              <div className="col-span-5">Apprenant</div>
-              <div className="col-span-2 text-center">GPA</div>
-              <div className="col-span-2 text-center">Sérieux</div>
-              <div className="col-span-2 text-center">Modules</div>
+              <div className="col-span-1">{t("rank")}</div>
+              <div className="col-span-5">{t("learner")}</div>
+              <div className="col-span-2 text-center">{t("gpa")}</div>
+              <div className="col-span-2 text-center">{t("seriousness")}</div>
+              <div className="col-span-2 text-center">{t("modules")}</div>
             </div>
 
             <div className="divide-y" style={{ borderColor: "var(--border)" }}>
@@ -126,7 +128,7 @@ export default async function LeaderboardPage() {
                         <div className="text-sm font-medium truncate">
                           {row.name}
                           {row.isCurrentUser && (
-                            <span className="ml-1.5 text-xs" style={{ color: "var(--primary)" }}>toi</span>
+                            <span className="ml-1.5 text-xs" style={{ color: "var(--primary)" }}>{t("you")}</span>
                           )}
                         </div>
                       </div>
@@ -167,16 +169,16 @@ export default async function LeaderboardPage() {
           <div className="mt-4 flex flex-wrap gap-4 text-xs" style={{ color: "var(--foreground-muted)" }}>
             <div className="flex items-center gap-1.5">
               <Star className="w-3.5 h-3.5" style={{ color: "#F59E0B" }} />
-              GPA ≥ 14 = accès stage
+              {t("internship_access")}
             </div>
             <div className="flex items-center gap-1.5">
               <Star className="w-3.5 h-3.5" style={{ color: "var(--success)" }} />
-              GPA ≥ 16 = mention Excellent
+              {t("excellent_mention")}
             </div>
             <Link href="/dashboard/profile"
               className="ml-auto flex items-center gap-1 hover:underline"
               style={{ color: "var(--primary)" }}>
-              Voir mon profil <ExternalLink className="w-3 h-3" />
+              {t("view_profile")} <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
         </>

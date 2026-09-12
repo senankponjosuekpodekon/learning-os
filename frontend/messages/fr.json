@@ -313,6 +313,21 @@
     "time_hours_ago": "il y a {count}h",
     "time_days_ago": "il y a {count}j"
   },
+  "leaderboard": {
+    "title": "Classement de promo",
+    "empty_title": "Aucune promo trouvée",
+    "empty_description": "Rejoins une promo pour voir le classement.",
+    "your_position": "Ta position",
+    "rank": "Rang",
+    "learner": "Apprenant",
+    "gpa": "GPA",
+    "seriousness": "Sérieux",
+    "modules": "Modules",
+    "you": "toi",
+    "internship_access": "GPA ≥ 14 = accès stage",
+    "excellent_mention": "GPA ≥ 16 = mention Excellent",
+    "view_profile": "Voir mon profil"
+  },
   "profile": {
     "title": "Mon profil",
     "member_since": "Membre depuis {date}",
