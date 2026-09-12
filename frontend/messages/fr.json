@@ -93,6 +93,24 @@
     "status_paused": "En pause",
     "status_closed": "Fermée"
   },
+  "admin_forum": {
+    "title": "Modération forum",
+    "subtitle": "Gère les posts signalés, épinglés et supprimés.",
+    "filter_all": "Tous",
+    "filter_flagged": "Signalés",
+    "filter_pinned": "Épinglés",
+    "loading": "Chargement...",
+    "empty": "Aucun post à modérer",
+    "pinned": "Épinglé",
+    "flagged": "Signalé",
+    "deleted": "Supprimé",
+    "pin": "Épingler",
+    "unpin": "Désépingler",
+    "flag": "Signaler",
+    "unflag": "Retirer signalement",
+    "delete": "Supprimer",
+    "delete_confirm": "Marquer ce post comme supprimé ?"
+  },
   "login": {
     "title": "Bon retour",
     "subtitle": "Connecte-toi pour reprendre ton parcours là où tu t'es arrêté.",

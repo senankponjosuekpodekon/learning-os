@@ -1,7 +1,8 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
+import { useTranslations } from "next-intl"
 import { Flag, Pin, Trash2, MessageSquare } from "lucide-react"
 
 type Post = {
@@ -17,12 +18,13 @@ type Post = {
 }
 
 export default function AdminForumPage() {
+  const t = useTranslations("admin_forum")
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<"all" | "flagged" | "pinned">("all")
 
   const load = useCallback(async () => {
-    const res = await fetch(`${apiUrl}/api/admin/forum/posts`, { credentials: "include" })
+    const res = await apiFetch("/api/admin/forum/posts")
     if (res.ok) {
       const data = await res.json()
       setPosts(data.posts ?? [])
@@ -32,7 +34,7 @@ export default function AdminForumPage() {
 
   useEffect(() => {
     let mounted = true
-    fetch(`${apiUrl}/api/admin/forum/posts`, { credentials: "include" })
+    apiFetch("/api/admin/forum/posts")
       .then((res) => res.json())
       .then((data) => {
         if (!mounted) return
@@ -43,18 +45,16 @@ export default function AdminForumPage() {
   }, [])
 
   const patch = async (id: string, body: Partial<Post>) => {
-    const res = await fetch(`${apiUrl}/api/admin/forum/posts/${id}`, {
+    const res = await apiFetch(`/api/admin/forum/posts/${id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify(body),
     })
     if (res.ok) await load()
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Marquer ce post comme supprimé ?")) return
-    const res = await fetch(`${apiUrl}/api/admin/forum/posts/${id}`, { method: "DELETE", credentials: "include" })
+    if (!confirm(t("delete_confirm"))) return
+    const res = await apiFetch(`/api/admin/forum/posts/${id}`, { method: "DELETE" })
     if (res.ok) await load()
   }
 
@@ -66,9 +66,9 @@ export default function AdminForumPage() {
 
   return (
     <div className="p-4 md:p-8 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-2">Modération forum</h1>
+      <h1 className="text-2xl font-bold mb-2">{t("title")}</h1>
       <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
-        Gère les posts signalés, épinglés et supprimés.
+        {t("subtitle")}
       </p>
 
       <div className="flex gap-2 mb-6">
@@ -83,17 +83,17 @@ export default function AdminForumPage() {
               color: filter === f ? "white" : "var(--foreground)",
             }}
           >
-            {f === "all" ? "Tous" : f === "flagged" ? "Signalés" : "Épinglés"}
+            {f === "all" ? t("filter_all") : f === "flagged" ? t("filter_flagged") : t("filter_pinned")}
           </button>
         ))}
       </div>
 
       {loading ? (
-        <div className="text-center py-8">Chargement...</div>
+        <div className="text-center py-8">{t("loading")}</div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 border rounded-2xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <div className="font-medium">Aucun post à modérer</div>
+          <div className="font-medium">{t("empty")}</div>
         </div>
       ) : (
         <div className="space-y-3">
@@ -111,9 +111,9 @@ export default function AdminForumPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  {post.isPinned && <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(99,102,241,0.1)", color: "var(--primary)" }}>Épinglé</span>}
-                  {post.isFlagged && <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.1)", color: "var(--warning)" }}>Signalé</span>}
-                  {post.isDeleted && <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(239,68,68,0.1)", color: "var(--error)" }}>Supprimé</span>}
+                  {post.isPinned && <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(99,102,241,0.1)", color: "var(--primary)" }}>{t("pinned")}</span>}
+                  {post.isFlagged && <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.1)", color: "var(--warning)" }}>{t("flagged")}</span>}
+                  {post.isDeleted && <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(239,68,68,0.1)", color: "var(--error)" }}>{t("deleted")}</span>}
                 </div>
               </div>
 
@@ -127,14 +127,14 @@ export default function AdminForumPage() {
                   className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border"
                   style={{ borderColor: "var(--border)", color: post.isPinned ? "var(--primary)" : "var(--foreground)" }}
                 >
-                  <Pin className="w-3.5 h-3.5" /> {post.isPinned ? "Désépingler" : "Épingler"}
+                  <Pin className="w-3.5 h-3.5" /> {post.isPinned ? t("unpin") : t("pin")}
                 </button>
                 <button
                   onClick={() => patch(post.id, { isFlagged: !post.isFlagged })}
                   className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border"
                   style={{ borderColor: "var(--border)", color: post.isFlagged ? "var(--warning)" : "var(--foreground)" }}
                 >
-                  <Flag className="w-3.5 h-3.5" /> {post.isFlagged ? "Retirer signalement" : "Signaler"}
+                  <Flag className="w-3.5 h-3.5" /> {post.isFlagged ? t("unflag") : t("flag")}
                 </button>
                 {!post.isDeleted && (
                   <button
@@ -142,7 +142,7 @@ export default function AdminForumPage() {
                     className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border ml-auto"
                     style={{ borderColor: "rgba(239,68,68,0.3)", color: "var(--error)" }}
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> Supprimer
+                    <Trash2 className="w-3.5 h-3.5" /> {t("delete")}
                   </button>
                 )}
               </div>

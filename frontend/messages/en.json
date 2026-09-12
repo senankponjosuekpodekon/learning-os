@@ -93,6 +93,24 @@
     "status_paused": "Paused",
     "status_closed": "Closed"
   },
+  "admin_forum": {
+    "title": "Forum moderation",
+    "subtitle": "Manage flagged, pinned and deleted posts.",
+    "filter_all": "All",
+    "filter_flagged": "Flagged",
+    "filter_pinned": "Pinned",
+    "loading": "Loading...",
+    "empty": "No posts to moderate",
+    "pinned": "Pinned",
+    "flagged": "Flagged",
+    "deleted": "Deleted",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "flag": "Flag",
+    "unflag": "Unflag",
+    "delete": "Delete",
+    "delete_confirm": "Mark this post as deleted?"
+  },
   "login": {
     "title": "Welcome back",
     "subtitle": "Log in to continue your journey.",
