@@ -1,0 +1,14 @@
+{
+  "nav": {
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "forum": "Forum",
+    "internship": "My internship",
+    "login": "Log in",
+    "logout": "Log out"
+  },
+  "home": {
+    "title": "Learn. Practice. Get hired.",
+    "subtitle": "The AI-powered career conversion platform."
+  }
+}

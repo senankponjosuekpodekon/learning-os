@@ -1,0 +1,14 @@
+{
+  "nav": {
+    "home": "Accueil",
+    "dashboard": "Dashboard",
+    "forum": "Forum",
+    "internship": "Mon stage",
+    "login": "Se connecter",
+    "logout": "Se déconnecter"
+  },
+  "home": {
+    "title": "Apprends. Pratique. Embarque.",
+    "subtitle": "La plateforme de reconversion professionnelle pilotée par l'IA."
+  }
+}
