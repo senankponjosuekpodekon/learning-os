@@ -751,6 +751,21 @@
     "next_title": "Ce que tu obtiens ensuite",
     "next_desc": "On t'oriente vers le bon track, tu passes le test d'entrée, et tu rejoins la promo digitale avec notifications en temps réel."
   },
+  "verify": {
+    "back_to_site": "Retour au site",
+    "eyebrow": "Certificat Learning OS",
+    "title": "Vérification officielle",
+    "description": "Ce certificat atteste que {holder} a complété le parcours {track}.",
+    "learner_fallback": "Un apprenant",
+    "track_fallback": "Learning OS",
+    "verification_code": "Code de vérification",
+    "target_job": "Cible métier",
+    "date": "Date",
+    "score": "Score",
+    "public_link": "Lien public",
+    "open": "Ouvrir",
+    "warning": "Pour vérifier manuellement ou signaler un abus, contactez support@learning-os.com en indiquant le code certificat."
+  },
   "track_page": {
     "value_prop_1_title": "Objectifs clairs",
     "value_prop_1_desc": "Chaque module est relié à un métier cible, avec compétences et livrables mesurables.",

@@ -751,6 +751,21 @@
     "next_title": "What you get next",
     "next_desc": "We guide you to the right track, you take the entry test, and you join the digital promo with real-time notifications."
   },
+  "verify": {
+    "back_to_site": "Back to site",
+    "eyebrow": "Learning OS Certificate",
+    "title": "Official verification",
+    "description": "This certificate certifies that {holder} completed the {track} track.",
+    "learner_fallback": "A learner",
+    "track_fallback": "Learning OS",
+    "verification_code": "Verification code",
+    "target_job": "Target job",
+    "date": "Date",
+    "score": "Score",
+    "public_link": "Public link",
+    "open": "Open",
+    "warning": "To verify manually or report abuse, contact support@learning-os.com with the certificate code."
+  },
   "track_page": {
     "value_prop_1_title": "Clear goals",
     "value_prop_1_desc": "Every module is tied to a target job, with measurable skills and deliverables.",
