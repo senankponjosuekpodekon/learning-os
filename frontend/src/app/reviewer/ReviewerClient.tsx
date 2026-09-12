@@ -1,6 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
+import { useTranslations } from "next-intl"
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -49,12 +50,14 @@ type Props = {
   isAdmin: boolean
 }
 
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  SCHEDULED: { label: "Planifiée", color: "var(--primary)" },
-  COMPLETED: { label: "Terminée", color: "var(--success)" },
-  CANCELLED: { label: "Annulée", color: "var(--foreground-muted)" },
-  NO_SHOW: { label: "Absent", color: "var(--error)" },
-  PENDING: { label: "En attente", color: "var(--warning)" },
+function getStatusLabels(t: ReturnType<typeof useTranslations>) {
+  return {
+    SCHEDULED: { label: t("status_scheduled"), color: "var(--primary)" },
+    COMPLETED: { label: t("status_completed"), color: "var(--success)" },
+    CANCELLED: { label: t("status_cancelled"), color: "var(--foreground-muted)" },
+    NO_SHOW: { label: t("status_no_show"), color: "var(--error)" },
+    PENDING: { label: t("status_pending"), color: "var(--warning)" },
+  } as Record<string, { label: string; color: string }>
 }
 
 function displayName(p: Person) {
@@ -63,6 +66,8 @@ function displayName(p: Person) {
 }
 
 export default function ReviewerClient({ reviews, learners, modules, reviewerId, isAdmin }: Props) {
+  const t = useTranslations("reviewer")
+  const STATUS_LABELS = getStatusLabels(t)
   const router = useRouter()
   const [filter, setFilter] = useState<"upcoming" | "done" | "all">("upcoming")
   const [showScheduler, setShowScheduler] = useState(false)
@@ -98,13 +103,13 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
-        throw new Error(data?.error ?? "Erreur lors de la planification.")
+        throw new Error(data?.error ?? t("schedule_error"))
       }
       setShowScheduler(false)
       setScheduleForm({ learnerId: "", moduleId: "", scheduledAt: "", notes: "" })
       router.refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur inconnue.")
+      setError(err instanceof Error ? err.message : t("unknown_error"))
     } finally {
       setScheduling(false)
     }
@@ -139,12 +144,12 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
-        throw new Error(data?.error ?? "Erreur lors de l'enregistrement.")
+        throw new Error(data?.error ?? t("save_error"))
       }
       setEvaluatingId(null)
       router.refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur inconnue.")
+      setError(err instanceof Error ? err.message : t("unknown_error"))
     } finally {
       setSaving(false)
     }
@@ -154,16 +159,16 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
     <div className="min-h-screen p-4 md:p-8" style={{ background: "var(--background)" }}>
       <div className="max-w-5xl mx-auto">
         <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm mb-4" style={{ color: "var(--foreground-muted)" }}>
-          <ArrowLeft className="w-4 h-4" /> Retour au dashboard
+          <ArrowLeft className="w-4 h-4" /> {t("back_to_dashboard")}
         </Link>
         <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
               <ClipboardList className="w-6 h-6" style={{ color: "var(--primary)" }} />
-              Espace Reviewer
+              {t("title")}
             </h1>
             <p className="text-sm mt-1" style={{ color: "var(--foreground-muted)" }}>
-              {isAdmin ? "Toutes les reviews de la plateforme." : "Reviews qui te sont assignées."}
+              {isAdmin ? t("subtitle_all") : t("subtitle_mine")}
             </p>
           </div>
           <button
@@ -172,7 +177,7 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
             style={{ background: "var(--primary)" }}
           >
             <CalendarPlus className="w-4 h-4" />
-            Planifier une review
+            {t("schedule_review")}
           </button>
         </div>
 
@@ -189,10 +194,10 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
             className="border rounded-2xl p-6 mb-6 space-y-4"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
-            <h2 className="font-semibold text-sm">Nouvelle review humaine</h2>
+            <h2 className="font-semibold text-sm">{t("new_review_title")}</h2>
             <div className="grid md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Apprenant</label>
+                <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("learner")}</label>
                 <select
                   required
                   value={scheduleForm.learnerId}
@@ -200,14 +205,14 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
                   className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border"
                   style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
                 >
-                  <option value="">Choisir…</option>
+                  <option value="">{t("learner_placeholder")}</option>
                   {learners.map((l) => (
                     <option key={l.id} value={l.id}>{displayName(l)}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Module</label>
+                <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("module")}</label>
                 <select
                   required
                   value={scheduleForm.moduleId}
@@ -215,14 +220,14 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
                   className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border"
                   style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
                 >
-                  <option value="">Choisir…</option>
+                  <option value="">{t("module_placeholder")}</option>
                   {modules.map((m) => (
                     <option key={m.id} value={m.id}>{m.code} — {m.title}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Date & heure</label>
+                <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("date_time")}</label>
                 <input
                   required
                   type="datetime-local"
@@ -234,12 +239,12 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Notes (optionnel)</label>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("notes_optional")}</label>
               <input
                 type="text"
                 value={scheduleForm.notes}
                 onChange={(e) => setScheduleForm({ ...scheduleForm, notes: e.target.value })}
-                placeholder="Contexte, points à vérifier…"
+                placeholder={t("notes_placeholder")}
                 className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
               />
@@ -251,7 +256,7 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
               style={{ background: "var(--primary)" }}
             >
               {scheduling ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calendar className="w-4 h-4" />}
-              Planifier
+              {scheduling ? t("scheduling") : t("schedule")}
             </button>
           </form>
         )}
@@ -259,9 +264,9 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
         {/* Filtres */}
         <div className="flex gap-2 mb-4">
           {([
-            { id: "upcoming", label: "À venir" },
-            { id: "done", label: "Terminées" },
-            { id: "all", label: "Toutes" },
+            { id: "upcoming", label: t("filter_upcoming") },
+            { id: "done", label: t("filter_done") },
+            { id: "all", label: t("filter_all") },
           ] as const).map((f) => (
             <button
               key={f.id}
@@ -282,9 +287,9 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
         {filtered.length === 0 ? (
           <div className="text-center py-12 border rounded-2xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <Calendar className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <div className="font-medium mb-1">Aucune review</div>
+            <div className="font-medium mb-1">{t("empty_title")}</div>
             <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-              Les reviews correspondant au filtre apparaissent ici.
+              {t("empty_description")}
             </div>
           </div>
         ) : (
@@ -307,9 +312,9 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
                             <Clock className="w-3 h-3" />
                             {r.scheduledAt
                               ? new Date(r.scheduledAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
-                              : "Non planifiée"}
+                              : t("not_scheduled")}
                           </span>
-                          <span>{r.type === "AI_REVIEW" ? "Review IA" : "Review humaine"}</span>
+                          <span>{r.type === "AI_REVIEW" ? t("ai_review") : t("human_review")}</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-3 flex-shrink-0">
@@ -329,7 +334,7 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
                             className="text-xs px-3 py-1.5 rounded-lg border font-medium"
                             style={{ borderColor: "var(--primary)", color: "var(--primary)" }}
                           >
-                            {isEvaluating ? "Fermer" : r.status === "COMPLETED" ? "Modifier" : "Évaluer"}
+                            {isEvaluating ? t("close") : r.status === "COMPLETED" ? t("edit") : t("evaluate")}
                           </button>
                         )}
                       </div>
@@ -340,7 +345,7 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
                       <form onSubmit={handleEvaluate} className="mt-4 p-4 rounded-xl space-y-3" style={{ background: "var(--surface-2)" }}>
                         <div className="grid md:grid-cols-3 gap-3">
                           <div>
-                            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Score /20</label>
+                            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("score_label")}</label>
                             <input
                               type="number"
                               min={0}
@@ -353,7 +358,7 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Durée (min)</label>
+                            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("duration_min")}</label>
                             <input
                               type="number"
                               min={0}
@@ -364,27 +369,27 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Statut</label>
+                            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("status")}</label>
                             <select
                               value={evalForm.status}
                               onChange={(e) => setEvalForm({ ...evalForm, status: e.target.value })}
                               className="w-full rounded-lg px-3 py-2 text-sm outline-none border"
                               style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--foreground)" }}
                             >
-                              <option value="COMPLETED">Terminée</option>
-                              <option value="SCHEDULED">Planifiée</option>
-                              <option value="NO_SHOW">Absent</option>
-                              <option value="CANCELLED">Annulée</option>
+                              <option value="COMPLETED">{t("status_completed")}</option>
+                              <option value="SCHEDULED">{t("status_scheduled")}</option>
+                              <option value="NO_SHOW">{t("status_no_show")}</option>
+                              <option value="CANCELLED">{t("status_cancelled")}</option>
                             </select>
                           </div>
                         </div>
                         <div>
-                          <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>Notes d&apos;évaluation</label>
+                          <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("eval_notes_label")}</label>
                           <textarea
                             rows={3}
                             value={evalForm.notes}
                             onChange={(e) => setEvalForm({ ...evalForm, notes: e.target.value })}
-                            placeholder="Points forts, axes d'amélioration, verdict…"
+                            placeholder={t("eval_notes_placeholder")}
                             className="w-full rounded-lg px-3 py-2 text-sm outline-none border resize-none"
                             style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--foreground)" }}
                           />
@@ -396,7 +401,7 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
                           style={{ background: "var(--primary)" }}
                         >
                           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                          Enregistrer
+                          {saving ? t("saving") : t("save")}
                         </button>
                       </form>
                     )}

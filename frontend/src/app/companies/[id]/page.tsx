@@ -1,11 +1,17 @@
 import type { Metadata } from "next"
 import { apiFetch } from "@/lib/api"
+import { getTranslations } from "next-intl/server"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Building2, ExternalLink, MapPin, Briefcase } from "lucide-react"
 
-export const metadata: Metadata = {
-  title: "Entreprise",
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params
+  const t = await getTranslations("companies")
+  const res = await apiFetch(`/api/companies/${id}`, { cache: "no-store" })
+  if (!res.ok) return { title: t("detail_title") }
+  const data = (await res.json()) as { company: { name: string } }
+  return { title: `${data.company.name} — ${t("detail_title")}` }
 }
 
 type CompanyDetail = {
@@ -31,6 +37,7 @@ type CompanyDetail = {
 }
 
 export default async function CompanyPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations("companies")
   const { id } = await params
   const res = await apiFetch(`/api/companies/${id}`, { cache: "no-store" })
   if (!res.ok) notFound()
@@ -54,7 +61,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
           <h1 className="text-2xl font-bold">{company.name}</h1>
           {company.website && (
             <a href={company.website} target="_blank" rel="noopener noreferrer" className="text-sm flex items-center gap-1" style={{ color: "var(--primary)" }}>
-              <ExternalLink className="w-3 h-3" /> Site web
+              <ExternalLink className="w-3 h-3" /> {t("website_link")}
             </a>
           )}
         </div>
@@ -63,9 +70,9 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
       <p className="text-base mb-8" style={{ color: "var(--foreground-muted)" }}>{company.description}</p>
 
       <section>
-        <h2 className="text-lg font-semibold mb-4">Offres disponibles</h2>
+        <h2 className="text-lg font-semibold mb-4">{t("available_offers")}</h2>
         {openOffers.length === 0 ? (
-          <p style={{ color: "var(--foreground-muted)" }}>Aucune offre ouverte pour le moment.</p>
+          <p style={{ color: "var(--foreground-muted)" }}>{t("no_open_offers")}</p>
         ) : (
           <div className="space-y-4">
             {openOffers.map((offer) => (
@@ -73,19 +80,19 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
                 <div className="flex items-start justify-between gap-4 mb-2">
                   <div className="font-semibold">{offer.title}</div>
                   <Link href={`/offers/${offer.id}`} className="text-sm px-4 py-2 rounded-xl text-white font-medium shrink-0" style={{ background: "var(--primary)" }}>
-                    Postuler
+                    {t("apply")}
                   </Link>
                 </div>
                 <div className="text-sm mb-3" style={{ color: "var(--foreground-muted)" }}>{offer.description}</div>
                 <div className="flex flex-wrap items-center gap-4 text-xs" style={{ color: "var(--foreground-muted)" }}>
-                  {offer.contractType && <span className="flex items-center gap-1"><Briefcase className="w-3 h-3" /> {offer.contractType}</span>}
-                  {offer.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {offer.location}</span>}
-                  {offer.durationMonths && <span>{offer.durationMonths} mois</span>}
-                  {offer.minGpa !== null && <span>GPA min {offer.minGpa}</span>}
-                  {offer.minSeriousness !== null && <span>Sérieux min {offer.minSeriousness}</span>}
+                  {offer.contractType && <span className="flex items-center gap-1"><Briefcase className="w-3 h-3" /> {t("contract_type_label")} {offer.contractType}</span>}
+                  {offer.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {t("location_label")} {offer.location}</span>}
+                  {offer.durationMonths && <span>{t("duration_months", { count: offer.durationMonths })}</span>}
+                  {offer.minGpa !== null && <span>{t("gpa_min", { score: offer.minGpa })}</span>}
+                  {offer.minSeriousness !== null && <span>{t("seriousness_min", { score: offer.minSeriousness })}</span>}
                 </div>
                 {offer.requirements && (
-                  <div className="mt-3 text-xs" style={{ color: "var(--foreground-muted)" }}><strong>Pré-requis :</strong> {offer.requirements}</div>
+                  <div className="mt-3 text-xs" style={{ color: "var(--foreground-muted)" }}><strong>{t("requirements_label")}</strong> {offer.requirements}</div>
                 )}
               </div>
             ))}
