@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useState } from "react"
 import { Download, Loader2 } from "lucide-react"
@@ -12,10 +12,7 @@ export default function GenerateCertificateButton() {
     setLoading(true)
     setError("")
     try {
-      const res = await fetch(`${apiUrl}/api/certificate/generate`, {
-        credentials: "include",
-        redirect: "follow",
-      })
+      const res = await apiFetch("/api/certificate/generate")
       if (!res.ok) {
         const data = await res.json().catch(() => null)
         throw new Error(data?.error ?? "Erreur lors de la génération.")

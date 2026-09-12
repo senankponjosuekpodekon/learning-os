@@ -1,5 +1,5 @@
 "use client"
-import { API_URL as apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -20,10 +20,8 @@ export function ApplyButton({ offerId, hasApplied, isLoggedIn }: { offerId: stri
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`${apiUrl}/api/offers/${offerId}/apply`, {
+      const res = await apiFetch(`/api/offers/${offerId}/apply`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ notes }),
       })
       const data = await res.json()
