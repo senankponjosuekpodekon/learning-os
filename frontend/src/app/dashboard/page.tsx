@@ -1,5 +1,5 @@
 import { apiFetchServer } from "@/lib/api"
-import { getTranslations } from "next-intl/server"
+import { getLocale, getTranslations } from "next-intl/server"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import Link from "next/link"
@@ -105,6 +105,7 @@ type DashboardUser = {
 
 export default async function DashboardPage() {
   const t = await getTranslations("dashboard")
+  const locale = await getLocale()
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -136,9 +137,9 @@ export default async function DashboardPage() {
           {firstName ? t("welcome", { name: firstName }) : t("welcome_no_name")} 👋
         </h1>
         <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-          {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
+          {new Date().toLocaleDateString(`${locale}-${locale.toUpperCase()}`, { weekday: "long", day: "numeric", month: "long" })}
           {" · "}
-          <span style={{ color: "var(--warning)" }}>{t("deadline")} : 22h42</span>
+          <span style={{ color: "var(--warning)" }}>{t("deadline")} : {t("deadline_time")}</span>
         </p>
       </div>
 
@@ -172,11 +173,11 @@ export default async function DashboardPage() {
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
               <div className="text-xs font-medium mb-3 uppercase tracking-wider" style={{ color: "var(--foreground-muted)" }}>
-                GPA actuel
+                {t("gpa_title")}
               </div>
               <GpaGauge value={gpa} />
               <div className="mt-3 text-xs" style={{ color: "var(--foreground-muted)" }}>
-                Objectif certification : 14.0/20
+                {t("cert_goal")}
               </div>
               <div
                 className="mt-2 text-xs px-2 py-0.5 rounded-full"
@@ -185,7 +186,7 @@ export default async function DashboardPage() {
                   color: gpa >= 14 ? "var(--success)" : "var(--warning)",
                 }}
               >
-                {gpa >= 14 ? "✓ Éligible certification" : `${(14 - gpa).toFixed(1)} pts manquants`}
+                {gpa >= 14 ? `✓ ${t("cert_eligible")}` : t("cert_missing", { points: (14 - gpa).toFixed(1) })}
               </div>
             </div>
 
@@ -196,7 +197,7 @@ export default async function DashboardPage() {
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--foreground-muted)" }}>
-                  Score de sérieux
+                  {t("seriousness_title")}
                 </div>
                 <div
                   className="text-lg font-bold"
@@ -212,10 +213,10 @@ export default async function DashboardPage() {
                 </div>
               </div>
               <div className="space-y-3">
-                <SeriousnessBar label="Présence" value={seriousness?.presenceScore ?? 100} />
-                <SeriousnessBar label="Deadlines" value={seriousness?.deadlineScore ?? 100} />
-                <SeriousnessBar label="Régularité" value={seriousness?.consistencyScore ?? 100} />
-                <SeriousnessBar label="Engagement" value={seriousness?.engagementScore ?? 100} />
+                <SeriousnessBar label={t("presence")} value={seriousness?.presenceScore ?? 100} />
+                <SeriousnessBar label={t("deadlines")} value={seriousness?.deadlineScore ?? 100} />
+                <SeriousnessBar label={t("regularity")} value={seriousness?.consistencyScore ?? 100} />
+                <SeriousnessBar label={t("engagement")} value={seriousness?.engagementScore ?? 100} />
               </div>
             </div>
 
@@ -227,26 +228,26 @@ export default async function DashboardPage() {
               {promo && (
                 <div>
                   <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--foreground-muted)" }}>
-                    Ma promo
+                    {t("my_promo")}
                   </div>
                   <div className="font-semibold text-sm">{promo.name}</div>
                   <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
-                    {promo._count?.members} apprenants · {track?.domain?.name}
+                    {t("learners_count", { count: promo._count?.members ?? 0, domain: track?.domain?.name ?? "" })}
                   </div>
                   <Link
                     href="/dashboard/promo"
                     className="inline-flex items-center gap-1 text-xs mt-2 font-medium"
                     style={{ color: "var(--primary)" }}
                   >
-                    Voir le forum <ChevronRight className="w-3 h-3" />
+                    {t("view_forum")} <ChevronRight className="w-3 h-3" />
                   </Link>
                 </div>
               )}
 
               <div className="border-t pt-4" style={{ borderColor: "var(--border)" }}>
                 <div className="flex justify-between text-xs mb-2">
-                  <span style={{ color: "var(--foreground-muted)" }}>Progression</span>
-                  <span className="font-medium">{completedCount}/{progresses.length} modules</span>
+                  <span style={{ color: "var(--foreground-muted)" }}>{t("progression")}</span>
+                  <span className="font-medium">{t("modules_count", { completed: completedCount, total: progresses.length })}</span>
                 </div>
                 <div className="h-2 rounded-full overflow-hidden" style={{ background: "var(--surface-2)" }}>
                   <div
@@ -259,7 +260,7 @@ export default async function DashboardPage() {
                 </div>
                 <div className="flex items-center gap-1 mt-2 text-xs" style={{ color: "var(--foreground-muted)" }}>
                   <Flame className="w-3 h-3" style={{ color: "var(--accent)" }} />
-                  Parcours : <span className="font-medium ml-1">{track?.name}</span>
+                  {t("track_label", { track: track?.name ?? "" })}
                 </div>
               </div>
             </div>
@@ -273,7 +274,7 @@ export default async function DashboardPage() {
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--foreground-muted)" }}>
-                  Module en cours
+                  {t("current_module")}
                 </div>
                 {currentModule.deadline && (
                   <div
@@ -281,7 +282,7 @@ export default async function DashboardPage() {
                     style={{ background: "rgba(245,158,11,0.1)", color: "var(--warning)" }}
                   >
                     <Clock className="w-3 h-3" />
-                    Deadline :{" "}
+                    {t("deadline_label")}{" "}
                     {new Date(currentModule.deadline).toLocaleDateString("fr-FR", {
                       day: "numeric",
                       month: "short",
@@ -311,7 +312,7 @@ export default async function DashboardPage() {
                           : "var(--success)",
                       }}
                     >
-                      {currentModule.status === "IN_PROGRESS" ? "En cours" : "Débloqué"}
+                      {currentModule.status === "IN_PROGRESS" ? t("status_in_progress") : t("status_unlocked")}
                     </span>
                   </div>
                   <h3 className="text-lg font-bold mb-1">{currentModule.module.title}</h3>
@@ -320,7 +321,7 @@ export default async function DashboardPage() {
                   </p>
                   {currentModule.lastScore !== null && (
                     <div className="mt-2 text-sm">
-                      Score actuel :{" "}
+                      {t("current_score")}{" "}
                       <span className="font-bold" style={{ color: (currentModule.lastScore ?? 0) >= 10 ? "var(--success)" : "var(--error)" }}>
                         {currentModule.lastScore}/20
                       </span>
@@ -333,7 +334,7 @@ export default async function DashboardPage() {
                   style={{ background: "var(--primary)" }}
                 >
                   <Target className="w-4 h-4" />
-                  Continuer
+                  {t("continue")}
                 </Link>
               </div>
             </div>
@@ -345,21 +346,21 @@ export default async function DashboardPage() {
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
             <div className="px-4 md:px-6 py-4 border-b flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
-              <div className="text-sm font-semibold">Tous les modules</div>
+              <div className="text-sm font-semibold">{t("all_modules")}</div>
               <Link
                 href="/dashboard/track"
                 className="text-xs flex items-center gap-1"
                 style={{ color: "var(--primary)" }}
               >
-                Voir le parcours complet <ChevronRight className="w-3 h-3" />
+                {t("view_full_track")} <ChevronRight className="w-3 h-3" />
               </Link>
             </div>
             <div className="divide-y" style={{ borderColor: "var(--border)" }}>
               {progresses.length === 0 ? (
                 <div className="px-4 md:px-6 py-8">
                   <EmptyState
-                    title="Aucun module disponible"
-                    description="Ton parcours n'a pas encore de modules visibles."
+                    title={t("no_modules")}
+                    description={t("no_modules_subtitle")}
                     icon={<BookOpen className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
                   />
                 </div>
@@ -398,7 +399,7 @@ export default async function DashboardPage() {
                         <span className="font-medium text-sm truncate">{p.module.title}</span>
                       </div>
                       <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
-                        {p.module.durationDays} jour{p.module.durationDays > 1 ? "s" : ""} · Coef. {p.module.gpaWeight}
+                        {p.module.durationDays > 1 ? t("duration_days_plural", { count: p.module.durationDays }) : t("duration_days", { count: p.module.durationDays })} · {t("coef")} {p.module.gpaWeight}
                       </div>
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0">
@@ -417,7 +418,7 @@ export default async function DashboardPage() {
                           className="text-xs px-3 py-1.5 rounded-lg font-medium text-white"
                           style={{ background: "var(--primary)" }}
                         >
-                          Ouvrir
+                          {t("open")}
                         </Link>
                       )}
                     </div>
@@ -439,11 +440,10 @@ export default async function DashboardPage() {
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "var(--error)" }} />
               <div>
                 <div className="text-sm font-medium" style={{ color: "var(--error)" }}>
-                  Score de sérieux faible
+                  {t("low_seriousness_title")}
                 </div>
                 <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
-                  Ton score est en dessous de 60. Reconnecte-toi chaque jour et respecte les deadlines
-                  pour ne pas risquer d&apos;être exclu de ta promo.
+                  {t("low_seriousness_desc")}
                 </div>
               </div>
             </div>
