@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { Menu, X, Bell } from "lucide-react"
 import { useAppStore } from "@/lib/store"
+import { useUser } from "@/lib/useUser"
 import ThemeToggle from "@/components/ThemeToggle"
 
 const links = [
@@ -15,17 +15,9 @@ const links = [
 
 export default function HomeNav() {
   const [open, setOpen] = useState(false)
-  const router = useRouter()
-  const user = useAppStore((s) => s.user)
+  const { user, logout } = useUser()
   const notifications = useAppStore((s) => s.notifications)
-  const clearUser = useAppStore((s) => s.clearUser)
   const unread = notifications.filter((n) => !n.readAt).length
-
-  function logout() {
-    document.cookie = "auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax"
-    clearUser()
-    router.push("/")
-  }
 
   return (
     <nav className="border-b sticky top-0 z-50 backdrop-blur-md"
@@ -63,7 +55,7 @@ export default function HomeNav() {
                 {user.name ?? "Mon compte"}
               </Link>
               <button
-                onClick={logout}
+                onClick={() => logout()}
                 className="hidden sm:block text-sm transition-colors"
                 style={{ color: "var(--foreground-muted)" }}>
                 Déconnexion
