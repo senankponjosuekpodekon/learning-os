@@ -124,6 +124,86 @@ router.patch("/:id", authMiddleware, async (req, res) => {
   }
 })
 
+const agreementSchema = z.object({
+  agreementUrl: z.string().url(),
+  supervisorName: z.string().optional().nullable(),
+  supervisorEmail: z.string().email().optional().nullable(),
+})
+
+router.patch("/:id/agreement", authMiddleware, async (req, res) => {
+  try {
+    const existing = await db.internship.findUnique({
+      where: { id: req.params.id },
+      select: { userId: true },
+    })
+    if (!existing) {
+      res.status(404).json({ error: "Stage non trouvé." })
+      return
+    }
+    if (existing.userId !== req.user!.userId && !managerRoles.has(req.user!.role)) {
+      res.status(403).json({ error: "Accès interdit." })
+      return
+    }
+
+    const parsed = agreementSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(", ") })
+      return
+    }
+
+    const internship = await db.internship.update({
+      where: { id: req.params.id },
+      data: {
+        agreementUrl: parsed.data.agreementUrl,
+        supervisorName: parsed.data.supervisorName?.trim() ?? null,
+        supervisorEmail: parsed.data.supervisorEmail?.trim() ?? null,
+      },
+      include: {
+        company: { select: { id: true, name: true } },
+        jobOffer: { select: { id: true, title: true } },
+      },
+    })
+    res.json({ internship })
+  } catch (err) {
+    logger.error("[INTERNSHIP_AGREEMENT]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
+router.patch("/:id/validate", authMiddleware, async (req, res) => {
+  try {
+    if (!["ADMIN", "SUPER_ADMIN", "PEDAGOGUE"].includes(req.user!.role)) {
+      res.status(403).json({ error: "Accès interdit." })
+      return
+    }
+    const existing = await db.internship.findUnique({
+      where: { id: req.params.id },
+      select: { id: true },
+    })
+    if (!existing) {
+      res.status(404).json({ error: "Stage non trouvé." })
+      return
+    }
+
+    const internship = await db.internship.update({
+      where: { id: req.params.id },
+      data: {
+        status: "ONGOING",
+        validatedAt: new Date(),
+        validatedById: req.user!.userId,
+      },
+      include: {
+        company: { select: { id: true, name: true } },
+        jobOffer: { select: { id: true, title: true } },
+      },
+    })
+    res.json({ internship })
+  } catch (err) {
+    logger.error("[INTERNSHIP_VALIDATE]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
 router.delete("/:id", authMiddleware, async (req, res) => {
   try {
     const existing = await db.internship.findUnique({

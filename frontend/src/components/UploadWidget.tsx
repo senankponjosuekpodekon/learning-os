@@ -12,9 +12,14 @@ const types = [
   { value: "other", label: "Autre" },
 ]
 
-export default function UploadWidget() {
+type UploadWidgetProps = {
+  type?: string
+  onUpload?: (url: string) => void
+}
+
+export default function UploadWidget({ type: initialType, onUpload }: UploadWidgetProps) {
   const [file, setFile] = useState<File | null>(null)
-  const [type, setType] = useState("cv")
+  const [type, setType] = useState(initialType ?? "cv")
   const [status, setStatus] = useState<"idle" | "uploading" | "success" | "error">("idle")
   const [message, setMessage] = useState("")
 
@@ -38,6 +43,7 @@ export default function UploadWidget() {
         setStatus("success")
         setMessage(data.url ?? "Upload réussi.")
         setFile(null)
+        if (data.url && onUpload) onUpload(data.url)
       } else {
         setStatus("error")
         setMessage(data.error ?? "Échec de l'upload.")

@@ -346,6 +346,29 @@ router.patch("/applications/:id", async (req, res) => {
         recruiterNotes: parsed.data.recruiterNotes !== undefined ? (parsed.data.recruiterNotes?.trim() ?? null) : undefined,
       },
     })
+
+    if (application.status === "ACCEPTED") {
+      const existing = await db.internship.findFirst({
+        where: { userId: application.userId, jobOfferId: application.jobOfferId },
+      })
+      if (!existing) {
+        const jobOffer = await db.jobOffer.findUnique({
+          where: { id: application.jobOfferId },
+          select: { companyId: true },
+        })
+        if (jobOffer?.companyId) {
+          await db.internship.create({
+            data: {
+              userId: application.userId,
+              companyId: jobOffer.companyId,
+              jobOfferId: application.jobOfferId,
+              status: "PENDING",
+            },
+          })
+        }
+      }
+    }
+
     res.json({ application })
   } catch (err) {
     logger.error("[RECRUITER_APPLICATION_PATCH]", { error: err instanceof Error ? err.message : String(err) })

@@ -201,6 +201,7 @@ model User {
   entryTests      EntryTest[]
   applications    JobApplication[]
   internships     Internship[]
+  validatedInternships Internship[] @relation("ValidatedInternships")
   notifications   Notification[]
   emailEvents     EmailEvent[]
   company         Company?    @relation(fields: [companyId], references: [id])
@@ -768,19 +769,25 @@ model JobApplication {
 }
 
 model Internship {
-  id          String    @id @default(cuid())
-  userId      String
-  companyId   String
-  jobOfferId  String?
-  startDate   DateTime?
-  endDate     DateTime?
-  status      String    @default("PENDING")
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id              String    @id @default(cuid())
+  userId          String
+  companyId       String
+  jobOfferId      String?
+  startDate       DateTime?
+  endDate         DateTime?
+  status          String    @default("PENDING")
+  agreementUrl    String?
+  validatedAt     DateTime?
+  validatedById   String?
+  supervisorName  String?
+  supervisorEmail String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  user     User      @relation(fields: [userId], references: [id])
-  company  Company   @relation(fields: [companyId], references: [id])
-  jobOffer JobOffer? @relation(fields: [jobOfferId], references: [id])
+  user        User      @relation(fields: [userId], references: [id])
+  company     Company   @relation(fields: [companyId], references: [id])
+  jobOffer    JobOffer? @relation(fields: [jobOfferId], references: [id])
+  validatedBy User?     @relation(fields: [validatedById], references: [id], name: "ValidatedInternships")
 
   @@map("internships")
 }
