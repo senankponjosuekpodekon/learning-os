@@ -287,6 +287,19 @@
     "offers": "Offres",
     "confirm_delete": "Supprimer cette entreprise ?"
   },
+  "notifications": {
+    "title": "Notifications",
+    "unread_one": "{count} non lue",
+    "unread_other": "{count} non lues",
+    "all_caught_up": "Tout est à jour",
+    "mark_all_read": "Tout marquer comme lu",
+    "empty_title": "Aucune notification",
+    "empty_description": "Les alertes deadline, modules débloqués et résultats apparaissent ici.",
+    "time_just_now": "à l'instant",
+    "time_minutes_ago": "il y a {count} min",
+    "time_hours_ago": "il y a {count}h",
+    "time_days_ago": "il y a {count}j"
+  },
   "login": {
     "title": "Bon retour",
     "subtitle": "Connecte-toi pour reprendre ton parcours là où tu t'es arrêté.",

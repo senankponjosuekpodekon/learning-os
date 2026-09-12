@@ -3,6 +3,7 @@ import { apiFetch, apiUrl } from "@/lib/api"
 import { useAppStore } from "@/lib/store"
 import type { Notif } from "@/lib/store"
 
+import { useTranslations } from "next-intl"
 import { useEffect, useCallback } from "react"
 import { Bell, Clock, CheckCircle2, Unlock, Trophy, AlertTriangle } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
@@ -20,17 +21,18 @@ const notifConfig: Record<NotifType, { icon: typeof Bell; color: string; bg: str
   trophy: { icon: Trophy, color: "var(--warning)", bg: "rgba(245,158,11,0.1)" },
 }
 
-function timeAgo(date: Date) {
-  const diff = Date.now() - date.getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 1) return "à l'instant"
-  if (mins < 60) return `il y a ${mins} min`
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `il y a ${hrs}h`
-  return `il y a ${Math.floor(hrs / 24)}j`
-}
-
 export default function NotificationsPage() {
+  const t = useTranslations("notifications")
+
+  const timeAgo = (date: Date) => {
+    const diff = Date.now() - date.getTime()
+    const mins = Math.floor(diff / 60000)
+    if (mins < 1) return t("time_just_now")
+    if (mins < 60) return t("time_minutes_ago", { count: mins })
+    const hrs = Math.floor(mins / 60)
+    if (hrs < 24) return t("time_hours_ago", { count: hrs })
+    return t("time_days_ago", { count: Math.floor(hrs / 24) })
+  }
   const notifs = useAppStore((s) => s.notifications)
   const loaded = useAppStore((s) => s.notificationsLoaded)
   const setNotifications = useAppStore((s) => s.setNotifications)
@@ -93,10 +95,10 @@ export default function NotificationsPage() {
         <div>
           <h1 className="text-2xl font-bold mb-1 flex items-center gap-2">
             <Bell className="w-6 h-6" />
-            Notifications
+            {t("title")}
           </h1>
           <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-            {unread > 0 ? `${unread} non lue${unread > 1 ? "s" : ""}` : "Tout est à jour"}
+            {unread > 0 ? t(unread === 1 ? "unread_one" : "unread_other", { count: unread }) : t("all_caught_up")}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -107,7 +109,7 @@ export default function NotificationsPage() {
               className="text-xs px-3 py-2 rounded-lg border transition-colors hover:opacity-80"
               style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}
             >
-              Tout marquer comme lu
+              {t("mark_all_read")}
             </button>
           )}
         </div>
@@ -115,8 +117,8 @@ export default function NotificationsPage() {
 
       {notifs.length === 0 ? (
         <EmptyState
-          title="Aucune notification"
-          description="Les alertes deadline, modules débloqués et résultats apparaissent ici."
+          title={t("empty_title")}
+          description={t("empty_description")}
           icon={<Bell className="w-8 h-8" style={{ color: "var(--foreground-muted)" }} />}
         />
       ) : (

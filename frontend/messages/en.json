@@ -287,6 +287,19 @@
     "offers": "Offers",
     "confirm_delete": "Delete this company?"
   },
+  "notifications": {
+    "title": "Notifications",
+    "unread_one": "{count} unread",
+    "unread_other": "{count} unread",
+    "all_caught_up": "All caught up",
+    "mark_all_read": "Mark all as read",
+    "empty_title": "No notifications",
+    "empty_description": "Deadline, unlocked modules and result alerts appear here.",
+    "time_just_now": "just now",
+    "time_minutes_ago": "{count} min ago",
+    "time_hours_ago": "{count}h ago",
+    "time_days_ago": "{count}d ago"
+  },
   "login": {
     "title": "Welcome back",
     "subtitle": "Log in to continue your journey.",
