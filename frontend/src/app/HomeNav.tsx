@@ -6,14 +6,16 @@ import { Menu, X, Bell } from "lucide-react"
 import { useAppStore } from "@/lib/store"
 import { useUser } from "@/lib/useUser"
 import ThemeToggle from "@/components/ThemeToggle"
+import { useTranslations } from "next-intl"
 
 const links = [
-  { href: "/domains", label: "Parcours" },
-  { href: "/about", label: "Notre approche" },
-  { href: "/pricing", label: "Tarifs" },
+  { href: "/domains", key: "tracks" },
+  { href: "/about", key: "approach" },
+  { href: "/pricing", key: "pricing" },
 ]
 
 export default function HomeNav() {
+  const t = useTranslations("nav")
   const [open, setOpen] = useState(false)
   const { user, logout } = useUser()
   const notifications = useAppStore((s) => s.notifications)
@@ -35,7 +37,7 @@ export default function HomeNav() {
         {/* Links desktop */}
         <div className="hidden md:flex items-center gap-8 text-sm" style={{ color: "var(--foreground-muted)" }}>
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className="hover:text-white transition-colors">{l.label}</Link>
+            <Link key={l.href} href={l.href} className="hover:text-white transition-colors">{t(l.key)}</Link>
           ))}
         </div>
 
@@ -52,25 +54,25 @@ export default function HomeNav() {
               </Link>
               <Link href="/dashboard" className="hidden sm:block text-sm transition-colors"
                 style={{ color: "var(--foreground-muted)" }}>
-                {user.name ?? "Mon compte"}
+                {user.name ?? t("account")}
               </Link>
               <button
                 onClick={() => logout()}
                 className="hidden sm:block text-sm transition-colors"
                 style={{ color: "var(--foreground-muted)" }}>
-                Déconnexion
+                {t("logout")}
               </button>
             </>
           ) : (
             <>
               <Link href="/auth/login" className="hidden sm:block text-sm transition-colors"
                 style={{ color: "var(--foreground-muted)" }}>
-                Connexion
+                {t("login")}
               </Link>
               <Link href="/auth/register"
                 className="text-sm text-white px-4 py-2 rounded-lg font-medium"
                 style={{ background: "var(--primary)" }}>
-                Commencer
+                {t("start")}
               </Link>
             </>
           )}
@@ -97,7 +99,7 @@ export default function HomeNav() {
               onClick={() => setOpen(false)}
               className="flex items-center px-3 py-2.5 rounded-lg text-sm transition-colors hover:opacity-80"
               style={{ color: "var(--foreground-muted)" }}>
-              {l.label}
+              {t(l.key)}
             </Link>
           ))}
           <div className="pt-2 border-t mt-2" style={{ borderColor: "var(--border)" }}>
@@ -107,7 +109,7 @@ export default function HomeNav() {
                   onClick={() => setOpen(false)}
                   className="flex items-center px-3 py-2.5 rounded-lg text-sm"
                   style={{ color: "var(--foreground-muted)" }}>
-                  {user.name ?? "Mon compte"} {unread > 0 && `(${unread})`}
+                  {user.name ?? t("account")} {unread > 0 && `(${unread})`}
                 </Link>
                 <button
                   onClick={() => {
@@ -116,7 +118,7 @@ export default function HomeNav() {
                   }}
                   className="w-full text-left flex items-center px-3 py-2.5 rounded-lg text-sm"
                   style={{ color: "var(--foreground-muted)" }}>
-                  Déconnexion
+                  {t("logout")}
                 </button>
               </>
             ) : (
@@ -124,7 +126,7 @@ export default function HomeNav() {
                 onClick={() => setOpen(false)}
                 className="flex items-center px-3 py-2.5 rounded-lg text-sm"
                 style={{ color: "var(--foreground-muted)" }}>
-                Connexion
+                {t("login")}
               </Link>
             )}
           </div>

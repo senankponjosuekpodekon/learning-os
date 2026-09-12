@@ -5,10 +5,36 @@
     "forum": "Forum",
     "internship": "My internship",
     "login": "Log in",
-    "logout": "Log out"
+    "logout": "Log out",
+    "account": "My account",
+    "menu": "Menu",
+    "tracks": "Tracks",
+    "approach": "Our approach",
+    "pricing": "Pricing",
+    "start": "Start"
   },
   "home": {
     "title": "Learn. Practice. Get hired.",
-    "subtitle": "The AI-powered career conversion platform."
+    "subtitle": "The AI-powered career conversion platform.",
+    "cta_start": "Start for free",
+    "cta_dashboard": "Go to dashboard"
+  },
+  "login": {
+    "title": "Welcome back",
+    "subtitle": "Log in to continue your journey.",
+    "email": "Email",
+    "password": "Password",
+    "forgot": "Forgot password?",
+    "submit": "Log in",
+    "google": "Continue with Google",
+    "no_account": "No account yet?",
+    "register": "Start for free",
+    "error": "Invalid email or password.",
+    "network_error": "Unable to reach the server. Check your connection."
+  },
+  "dashboard": {
+    "welcome": "Hello",
+    "deadline": "Deadline",
+    "no_enrollment": "You are not enrolled in a track yet."
   }
 }

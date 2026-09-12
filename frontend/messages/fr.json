@@ -5,10 +5,36 @@
     "forum": "Forum",
     "internship": "Mon stage",
     "login": "Se connecter",
-    "logout": "Se déconnecter"
+    "logout": "Se déconnecter",
+    "account": "Mon compte",
+    "menu": "Menu",
+    "tracks": "Parcours",
+    "approach": "Notre approche",
+    "pricing": "Tarifs",
+    "start": "Commencer"
   },
   "home": {
     "title": "Apprends. Pratique. Embarque.",
-    "subtitle": "La plateforme de reconversion professionnelle pilotée par l'IA."
+    "subtitle": "La plateforme de reconversion professionnelle pilotée par l'IA.",
+    "cta_start": "Commencer gratuitement",
+    "cta_dashboard": "Aller au dashboard"
+  },
+  "login": {
+    "title": "Bon retour",
+    "subtitle": "Connecte-toi pour reprendre ton parcours là où tu t'es arrêté.",
+    "email": "Email",
+    "password": "Mot de passe",
+    "forgot": "Mot de passe oublié ?",
+    "submit": "Se connecter",
+    "google": "Continuer avec Google",
+    "no_account": "Pas encore de compte ?",
+    "register": "Commencer gratuitement",
+    "error": "Email ou mot de passe incorrect.",
+    "network_error": "Impossible de contacter le serveur. Vérifie ta connexion."
+  },
+  "dashboard": {
+    "welcome": "Bonjour",
+    "deadline": "Deadline",
+    "no_enrollment": "Tu n'es pas encore inscrit à un parcours."
   }
 }

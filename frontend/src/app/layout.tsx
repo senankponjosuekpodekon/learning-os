@@ -6,6 +6,8 @@ import KeepAlive from "./KeepAlive";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import ThemeProvider from "@/components/ThemeProvider";
 import SkipToContent from "@/components/SkipToContent";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getLocale } from "next-intl/server";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,26 +34,30 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale()
+  const messages = await getMessages()
   return (
     <html
-      lang="fr"
+      lang={locale}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ThemeProvider>
-          <SkipToContent />
-          <ServiceWorkerRegister />
-          <KeepAlive />
-          <ConditionalNav />
-          <main id="main-content" className="flex-1">
-            {children}
-          </main>
-        </ThemeProvider>
+        <NextIntlClientProvider messages={messages} locale={locale}>
+          <ThemeProvider>
+            <SkipToContent />
+            <ServiceWorkerRegister />
+            <KeepAlive />
+            <ConditionalNav />
+            <main id="main-content" className="flex-1">
+              {children}
+            </main>
+          </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

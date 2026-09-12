@@ -5,9 +5,11 @@ import { useAppStore } from "@/lib/store"
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { Eye, EyeOff, ArrowRight, TrendingUp, Users, Award } from "lucide-react"
 
 export default function LoginPage() {
+  const t = useTranslations("login")
   const router = useRouter()
   const searchParams = useSearchParams()
   const callbackUrl = searchParams?.get("callbackUrl") || "/dashboard"
@@ -32,7 +34,7 @@ export default function LoginPage() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        setError(data.error || "Email ou mot de passe incorrect.")
+        setError(data.error || t("error"))
         return
       }
 
@@ -55,7 +57,7 @@ export default function LoginPage() {
       router.push(target)
     } catch (err) {
       console.error("[login] network error", err)
-      setError("Impossible de contacter le serveur. Vérifie ta connexion.")
+      setError(t("network_error"))
     } finally {
       setIsLoading(false)
     }
@@ -127,9 +129,9 @@ export default function LoginPage() {
           </div>
 
           <div className="mb-8">
-            <h1 className="text-2xl font-bold mb-2">Bon retour 👋</h1>
+            <h1 className="text-2xl font-bold mb-2">{t("title")} 👋</h1>
             <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-              Connecte-toi pour reprendre ton parcours là où tu t&apos;es arrêté.
+              {t("subtitle")}
             </p>
           </div>
 
@@ -145,18 +147,18 @@ export default function LoginPage() {
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
             </svg>
-            Continuer avec Google
+            {t("google")}
           </button>
 
           <div className="flex items-center gap-3 mb-4">
             <div className="flex-1 h-px" style={{ background: "var(--border)" }} />
-            <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>ou</span>
+            <span className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t("or") ?? "ou"}</span>
             <div className="flex-1 h-px" style={{ background: "var(--border)" }} />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1.5">Email</label>
+              <label className="block text-sm font-medium mb-1.5">{t("email")}</label>
               <input
                 name="email"
                 type="email"
@@ -177,10 +179,10 @@ export default function LoginPage() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-sm font-medium">Mot de passe</label>
+                <label className="block text-sm font-medium">{t("password")}</label>
                 <Link href="/auth/forgot-password" className="text-xs transition-colors hover:opacity-80"
                   style={{ color: "var(--primary)" }}>
-                  Mot de passe oublié ?
+                  {t("forgot")}
                 </Link>
               </div>
               <div className="relative">
@@ -223,16 +225,16 @@ export default function LoginPage() {
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               style={{ background: "var(--primary)" }}
             >
-              {isLoading ? "Connexion..." : (
-                <><span>Se connecter</span> <ArrowRight className="w-4 h-4" /></>
+              {isLoading ? `${t("submit")}...` : (
+                <><span>{t("submit")}</span> <ArrowRight className="w-4 h-4" /></>
               )}
             </button>
           </form>
 
           <p className="text-center text-sm mt-6" style={{ color: "var(--foreground-muted)" }}>
-            Pas encore de compte ?{" "}
+            {t("no_account")}{" "}
             <Link href="/auth/register" className="font-medium hover:opacity-80" style={{ color: "var(--primary)" }}>
-              Commencer gratuitement
+              {t("register")}
             </Link>
           </p>
         </div>
