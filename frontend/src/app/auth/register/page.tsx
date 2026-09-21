@@ -1,5 +1,6 @@
 "use client"
 import { apiFetch, apiUrl } from "@/lib/api"
+import { useAppStore } from "@/lib/store"
 
 import { useTranslations } from "next-intl"
 import { useState } from "react"
@@ -29,6 +30,7 @@ export default function RegisterPage() {
   const trackTypes = getTrackTypes(t)
   const fundingOptions = getFundingOptions(t)
   const router = useRouter()
+  const setUser = useAppStore((s) => s.setUser)
   const [step, setStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
@@ -89,7 +91,17 @@ export default function RegisterPage() {
       })
 
       if (loginRes.ok) {
-        router.push("/dashboard")
+        const loginData = await loginRes.json().catch(() => null)
+        if (loginData?.token) {
+          // Cookie sur le domaine frontend — requis pour les server components.
+          const isHttps = window.location.protocol === "https:"
+          document.cookie = `auth-token=${loginData.token}; path=/; SameSite=Lax${isHttps ? "; Secure" : ""}; max-age=${7 * 24 * 60 * 60}`
+        }
+        if (loginData?.user) {
+          setUser(loginData.user)
+        }
+        // Nouveau learner → onboarding (wizard → entry-test → dashboard).
+        router.push("/onboarding")
       } else {
         router.push("/auth/login")
       }

@@ -346,7 +346,7 @@ router.get(
 
       // Redirect absolu vers le frontend — la page /auth/callback pose le cookie
       // auth-token sur le domaine frontend (requis pour les server components).
-      const target = isNew ? "/onboarding/entry-test" : redirectTo
+      const target = isNew ? "/onboarding" : redirectTo
       res.redirect(`${appUrl()}/auth/callback?token=${encodeURIComponent(token)}&redirectTo=${encodeURIComponent(target)}`)
     } catch (err) {
       logger.error("[auth][google] callback failed", { error: err instanceof Error ? err.message : String(err) })
