@@ -308,22 +308,25 @@ router.get(
   passport.authenticate("google", { scope: ["profile", "email"] })
 )
 
+const appUrl = () => process.env.APP_URL ?? "http://localhost:3000"
+
 router.get(
   "/google/callback",
   passport.authenticate("google", {
-    failureRedirect: "/auth/error?error=google",
+    failureRedirect: `${process.env.APP_URL ?? "http://localhost:3000"}/auth/error?error=google`,
+    session: true,
   }),
   async (req, res) => {
     try {
       const user = req.user
       if (!user) {
-        res.redirect("/auth/error?error=google_no_user")
+        res.redirect(`${appUrl()}/auth/error?error=google_no_user`)
         return
       }
 
       const dbUser = await db.user.findUnique({ where: { id: user.userId } })
       if (!dbUser) {
-        res.redirect("/auth/error?error=google_user_not_found")
+        res.redirect(`${appUrl()}/auth/error?error=google_user_not_found`)
         return
       }
 
@@ -341,10 +344,13 @@ router.get(
       const redirectTo = (req.session.redirectTo as string | undefined) || "/dashboard"
       req.session.redirectTo = undefined
 
-      res.redirect(isNew ? "/onboarding/entry-test" : redirectTo)
+      // Redirect absolu vers le frontend — la page /auth/callback pose le cookie
+      // auth-token sur le domaine frontend (requis pour les server components).
+      const target = isNew ? "/onboarding/entry-test" : redirectTo
+      res.redirect(`${appUrl()}/auth/callback?token=${encodeURIComponent(token)}&redirectTo=${encodeURIComponent(target)}`)
     } catch (err) {
       logger.error("[auth][google] callback failed", { error: err instanceof Error ? err.message : String(err) })
-      res.redirect("/auth/error?error=google_callback")
+      res.redirect(`${appUrl()}/auth/error?error=google_callback`)
     }
   }
 )

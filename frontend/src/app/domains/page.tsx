@@ -67,29 +67,6 @@ export default async function DomainsPage() {
 
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
-      {/* Nav */}
-      <nav className="border-b sticky top-0 z-40 backdrop-blur-md" style={{ borderColor: "var(--border)", background: "var(--nav-bg)" }}>
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "var(--primary)" }}>
-              <span className="text-white font-bold text-xs">L</span>
-            </div>
-            <span className="font-bold text-sm">Learning OS</span>
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/auth/login" className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-              {t("login")}
-            </Link>
-            <Link
-              href="/auth/register"
-              className="text-sm font-medium text-white px-4 py-2 rounded-lg"
-              style={{ background: "var(--primary)" }}
-            >
-              {t("start")}
-            </Link>
-          </div>
-        </div>
-      </nav>
 
       <div className="max-w-6xl mx-auto px-4 md:px-6 py-8 md:py-12">
         {/* Header */}
