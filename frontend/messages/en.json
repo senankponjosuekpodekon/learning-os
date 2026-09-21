@@ -1704,7 +1704,18 @@
     "users_role_error": "Error changing role.",
     "nav_prompts": "AI Prompts"
   },
-  "job_search": "Job search",
+  "job_search": {
+    "metadata_title": "Job search",
+    "title": "Job search",
+    "subtitle": "All the tools to prepare your application and land the job.",
+    "tools": {
+      "career_studio": { "title": "Career Studio", "description": "Explore careers and build your professional project." },
+      "portfolio": { "title": "Portfolio", "description": "Your versioned professional documents: resumes, cover letters, pitches." },
+      "document_review": { "title": "Document review", "description": "Have your resume and cover letters reviewed and improved by AI." },
+      "interview": { "title": "Interviews", "description": "Prepare for interviews with simulations and practice questions." },
+      "applications": { "title": "Applications", "description": "Track your applications and follow-ups in one board." }
+    }
+  },
   "portfolio": {
     "metadata_title": "Portfolio",
     "title": "Artifact portfolio",

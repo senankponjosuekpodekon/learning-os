@@ -152,7 +152,9 @@ function computeDeadline(from: Date): Date {
 
 // Crée l'enrollment + progression initiale pour un user sur un track.
 // Partagé entre le webhook Stripe et le bypass DISABLE_PAYMENT.
-// Retourne le track (pour l'email de bienvenue) ou null.
+// Idempotent : débloque le 1er module même si l'enrollment existe déjà
+// (cas où l'enrollment a été créé avant que le track ait des modules).
+// Retourne le track UNIQUEMENT pour un nouvel enrollment (email de bienvenue).
 async function enrollInTrack(userId: string, trackId: string | null) {
   await db.user.update({
     where: { id: userId },
@@ -161,25 +163,40 @@ async function enrollInTrack(userId: string, trackId: string | null) {
 
   if (!trackId) return null
 
-  const existing = await db.enrollment.findUnique({
-    where: { userId_trackId: { userId, trackId } },
-  })
-  if (existing) return null
-
   const track = await db.track.findUnique({
     where: { id: trackId },
     include: { levels: { orderBy: { order: "asc" }, take: 1, include: { modules: { where: { isPublished: true }, orderBy: { order: "asc" }, take: 1 } } } },
   })
   if (!track) return null
 
-  const enrollment = await db.enrollment.create({
-    data: { userId, trackId, isActive: true },
+  // Enrollment : crée si absent.
+  let created = false
+  let enrollment = await db.enrollment.findUnique({
+    where: { userId_trackId: { userId, trackId } },
   })
+  if (!enrollment) {
+    enrollment = await db.enrollment.create({
+      data: { userId, trackId, isActive: true },
+    })
+    created = true
 
+    await db.gPA.create({ data: { enrollmentId: enrollment.id, currentGpa: 0 } })
+    await db.seriousnessScore.create({ data: { enrollmentId: enrollment.id } })
+
+    // Lie le dernier entry test passé avant l'enrollment à cette track.
+    await db.entryTest.updateMany({
+      where: { userId, trackId: null, status: "COMPLETED" },
+      data: { trackId },
+    })
+  }
+
+  // Débloque le 1er module si aucune progression n'existe encore.
   const firstModule = track.levels[0]?.modules[0]
   if (firstModule) {
-    await db.moduleProgress.create({
-      data: {
+    await db.moduleProgress.upsert({
+      where: { enrollmentId_moduleId: { enrollmentId: enrollment.id, moduleId: firstModule.id } },
+      update: {},
+      create: {
         enrollmentId: enrollment.id,
         moduleId: firstModule.id,
         status: "UNLOCKED",
@@ -189,16 +206,7 @@ async function enrollInTrack(userId: string, trackId: string | null) {
     })
   }
 
-  await db.gPA.create({ data: { enrollmentId: enrollment.id, currentGpa: 0 } })
-  await db.seriousnessScore.create({ data: { enrollmentId: enrollment.id } })
-
-  // Lie le dernier entry test passé avant l'enrollment à cette track.
-  await db.entryTest.updateMany({
-    where: { userId, trackId: null, status: "COMPLETED" },
-    data: { trackId },
-  })
-
-  return track
+  return created ? track : null
 }
 
 export default router

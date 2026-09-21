@@ -1704,7 +1704,18 @@
     "users_role_error": "Erreur lors du changement de rôle.",
     "nav_prompts": "Prompts IA"
   },
-  "job_search": "Recherche d'emploi",
+  "job_search": {
+    "metadata_title": "Recherche d'emploi",
+    "title": "Recherche d'emploi",
+    "subtitle": "Tous les outils pour préparer ta candidature et décrocher le poste.",
+    "tools": {
+      "career_studio": { "title": "Career Studio", "description": "Explore les métiers et construis ton projet professionnel." },
+      "portfolio": { "title": "Portfolio", "description": "Tes documents professionnels versionnés : CV, lettres, pitchs." },
+      "document_review": { "title": "Revue de documents", "description": "Fais relire et améliorer ton CV et tes lettres par l'IA." },
+      "interview": { "title": "Entretiens", "description": "Prépare tes entretiens avec des simulations et des questions." },
+      "applications": { "title": "Candidatures", "description": "Suis tes candidatures et tes relances dans un tableau." }
+    }
+  },
   "portfolio": {
     "metadata_title": "Portfolio",
     "title": "Portfolio d'artefacts",
