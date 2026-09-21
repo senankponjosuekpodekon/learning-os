@@ -23,7 +23,7 @@ export function UpgradeBanner({ limit }: { limit?: number }) {
         </p>
       </div>
       <Link
-        href="/domains"
+        href="/pricing"
         className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium flex-shrink-0"
         style={{ background: "var(--primary)", color: "white" }}
       >

@@ -6,6 +6,7 @@ import { Menu, X, Bell } from "lucide-react"
 import { useAppStore } from "@/lib/store"
 import { useUser } from "@/lib/useUser"
 import ThemeToggle from "@/components/ThemeToggle"
+import { LanguageSwitcher } from "@/components/language-switcher"
 import { useTranslations } from "next-intl"
 
 const links = [
@@ -76,6 +77,9 @@ export default function HomeNav() {
               </Link>
             </>
           )}
+          <div className="hidden sm:block">
+            <LanguageSwitcher />
+          </div>
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>

@@ -1,4 +1,5 @@
 import { db } from "./db"
+import { logger } from "./logger"
 
 export type AiTool = "document_review" | "interview" | "career_studio"
 
@@ -34,6 +35,8 @@ export async function consumeAiQuota(userId: string, tool: AiTool): Promise<Quot
   })
 
   if (used >= FREE_MONTHLY_LIMIT) {
+    // Event analytics : mesure la friction freemium (combien d'utilisateurs butent sur le quota).
+    logger.info("[AI_QUOTA_BLOCKED]", { userId, tool, used, limit: FREE_MONTHLY_LIMIT })
     return { allowed: false, remaining: 0, limit: FREE_MONTHLY_LIMIT }
   }
 
