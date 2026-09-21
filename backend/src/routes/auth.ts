@@ -80,6 +80,16 @@ router.post("/login", async (req, res) => {
 
     const token = signToken({ userId: user.id, email: user.email, role: user.role })
 
+    // Cookie httpOnly sur le domaine API — même pattern que le callback Google.
+    const isProd = process.env.NODE_ENV === "production"
+    res.cookie("auth-token", token, {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: isProd ? "none" : "lax",
+      path: "/",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    })
+
     logger.info("[auth] login success", { userId: user.id, email: user.email })
 
     res.json({
