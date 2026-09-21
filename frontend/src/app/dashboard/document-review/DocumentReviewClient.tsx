@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { apiUrl, apiFetch } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import { UpgradeBanner } from "@/components/upgrade-banner"
 import { FileSearch, Upload, Loader2, CheckCircle, AlertTriangle, Save } from "lucide-react"
 
@@ -48,10 +48,9 @@ export default function DocumentReviewClient() {
       if (file) form.append("file", file)
       else form.append("text", text.trim())
 
-      const res = await fetch(apiUrl("/api/reviews/document"), {
+      const res = await apiFetch("/api/reviews/document", {
         method: "POST",
         body: form,
-        credentials: "include",
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {

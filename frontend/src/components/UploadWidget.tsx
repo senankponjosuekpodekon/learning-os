@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Upload, CheckCircle, AlertCircle } from "lucide-react"
-import { apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 const types = [
   { value: "cv", label: "CV" },
@@ -33,10 +33,9 @@ export default function UploadWidget({ type: initialType, onUpload }: UploadWidg
     form.append("type", type)
 
     try {
-      const res = await fetch(apiUrl("/api/uploads"), {
+      const res = await apiFetch("/api/uploads", {
         method: "POST",
         body: form,
-        credentials: "include",
       })
       const data = await res.json().catch(() => ({}))
       if (res.ok) {

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { apiUrl } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 
 
 export default function PushSubscriber() {
@@ -23,26 +23,33 @@ export default function PushSubscriber() {
   async function subscribe() {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return
 
-    const reg = await navigator.serviceWorker.ready
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-    })
+    try {
+      const reg = await navigator.serviceWorker.ready
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+      })
 
-    await fetch(apiUrl("/api/push/subscribe"), {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        endpoint: sub.endpoint,
-        keys: {
-          p256dh: btoa(String.fromCharCode(...new Uint8Array(sub.getKey("p256dh")!))),
-          auth: btoa(String.fromCharCode(...new Uint8Array(sub.getKey("auth")!))),
-        },
-      }),
-    })
+      const res = await apiFetch("/api/push/subscribe", {
+        method: "POST",
+        body: JSON.stringify({
+          endpoint: sub.endpoint,
+          keys: {
+            p256dh: btoa(String.fromCharCode(...new Uint8Array(sub.getKey("p256dh")!))),
+            auth: btoa(String.fromCharCode(...new Uint8Array(sub.getKey("auth")!))),
+          },
+        }),
+      })
 
-    setStatus("granted")
+      if (res.ok) {
+        setStatus("granted")
+      } else {
+        console.error("[push] subscribe failed", res.status)
+      }
+    } catch (err) {
+      // Permission refusée, SW pas prêt, ou réseau — on ne crash pas l'UI.
+      console.error("[push] subscribe error", err)
+    }
   }
 
   if (status === "unsupported") return null

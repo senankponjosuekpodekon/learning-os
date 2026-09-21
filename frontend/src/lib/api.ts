@@ -17,11 +17,13 @@ export async function apiFetch(
   // Le cookie auth-token vit sur le domaine frontend — il n'est JAMAIS envoyé
   // à l'API (cross-domain). On le passe en Bearer pour l'auth client-side.
   const token = getClientToken()
+  // FormData : ne PAS fixer Content-Type — le browser ajoute le boundary multipart.
+  const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData
   return fetch(apiUrl(path), {
     credentials: "include",
     ...init,
     headers: {
-      "Content-Type": "application/json",
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers || {}),
     },
