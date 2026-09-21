@@ -1,36 +1,195 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div align="center">
 
-## Getting Started
+# Learning OS
 
-First, run the development server:
+Plateforme de reconversion pilotée par IA (Next.js 16, Prisma, PostgreSQL) inspirée des parcours Coding Academy. Le produit combine onboarding, modules pratiques, moulinette, suivi GPA/seriousness et outils admin/pédagogiques.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+</div>
+
+## Sommaire
+
+1. [Stack & Architecture](#stack--architecture)
+2. [Fonctionnalités principales](#fonctionnalités-principales)
+3. [Prérequis & Installation](#prérequis--installation)
+4. [Variables d'environnement](#variables-denvironnement)
+5. [Commandes utiles](#commandes-utiles)
+6. [Sécurité & Fiabilité](#sécurité--fiabilité)
+7. [Tests & CI/CD](#tests--cicd)
+8. [Roadmap / Sprints](#roadmap--sprints)
+
+## Stack & Architecture
+
+| Couche | Choix |
+| --- | --- |
+| Frontend | Next.js 16 (App Router) + React 19 déployé sur Vercel |
+| Backend | Express.js 5 + TypeScript déployé sur Render |
+| UI | Tailwind CSS 4 + composants maison |
+| Auth | JWT custom + Google OAuth (Passport.js, express-session) |
+| DB | PostgreSQL (Prisma ORM) |
+| AI | OpenAI (fallback) — Ollama n’est disponible qu’en local |
+| Notifications temps réel | SSE custom |
+| State | Pas de store global (Pinia/Vuex inutiles ici) — React `useState` / `useContext` |
+
+Arborescence clé :
+
+```
+learning-os/
+  frontend/           # Application Next.js (public + dashboard + admin)
+    src/app/          # Routes
+    src/lib/          # API client, helpers
+  backend/            # API Express
+    src/routes/       # Endpoints (auth, modules, submissions, notifications…)
+    src/lib/          # Services (auth, db, IA, rate-limit…)
+  prisma/
+    schema.prisma     # Modèle de données
+    seed.ts           # Données d'exemple
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Fonctionnalités principales
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Onboarding + entry test avec scoring automatique
+- Dashboard apprenant : modules, exercices, soumissions, IA review, notifications
+- Admin : gestion promos, modules, offres entreprises, modération forum
+- Suivi pédagogique : GPA, seriousness score, certificats auto
+- IA review : génération de questions + scoring par Ollama/OpenAI
+- Notifications temps réel (SSE) et feed apprenant
+- Parcours public : `/about`, `/domains`, `/track/[slug]`, onboarding wizard `/onboarding` avec CTA vers test d'entrée
+- SEO prêt pour prod : métadonnées Next 16, JSON-LD (Organisation + Program), sitemap dynamique (`/sitemap.xml`), robots.txt custom
+- Vérification de certificats : page publique `/verify/[code]` (QR + partage direct) et API `GET /api/certificate/verify?code=LOS-XXXX` pour intégration externe
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Vérification & partage des certificats
 
-## Learn More
+1. **Génération** : l'apprenant déclenche `/api/certificate/generate` depuis son dashboard lorsqu'il dépasse le GPA requis. Le PDF inclut désormais un QR code renvoyant vers `/verify/[code]`.
+2. **Page publique** : `/verify/[code]` affiche nom, parcours, GPA, score et date + boutons "Ouvrir" / "Copier" pour partager l'URL et le code.
+3. **API JSON** :
+   ```http
+   GET /api/certificate/verify?code=LOS-ABCD-1234
+   → {
+        "verificationCode": "LOS-ABCD-1234",
+        "holder": "Jane Doe",
+        "track": "Product Engineer",
+        "finalGpa": 16.4,
+        "score": 82,
+        "publicUrl": "https://learning-os.com/verify/LOS-ABCD-1234"
+      }
+   ```
+4. **Dashboard** : chaque certificat possède les actions PDF / Vérifier / Copier. La carte d'éligibilité propose aussi un raccourci vers la page publique pour préparer les partages RH.
 
-To learn more about Next.js, take a look at the following resources:
+## Prérequis & Installation
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **Prérequis** : Node.js 22+, npm, PostgreSQL 15+.
+2. **Cloner** le repo.
+3. **Backend** :
+   ```bash
+   cd backend
+   npm install
+   cp .env.example .env
+   # remplir DB, JWT_SECRET, FRONTEND_URL, etc.
+   npx prisma generate
+   npx prisma db push
+   npm run dev
+   ```
+4. **Frontend** (dans un autre terminal) :
+   ```bash
+   cd frontend
+   npm install
+   cp .env.example .env.local
+   # remplir NEXT_PUBLIC_API_URL
+   npm run dev
+   ```
+5. **Données démo** (optionnel) :
+   ```bash
+   cd backend
+   npm run seed
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Variables d’environnement
 
-## Deploy on Vercel
+### Backend (`backend/.env`)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Base de données** : `DATABASE_URL`, `DIRECT_URL`
+- **Auth** : `JWT_SECRET`, `SESSION_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+- **CORS / App** : `APP_URL`, `FRONTEND_URL` (peut contenir plusieurs origines séparées par des virgules)
+- **Uploads & Emails** : `UPLOADTHING_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM`
+- **Paiements** : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_ANNUAL`
+- **IA** : `AI_PROVIDER` (`openai`), `OPENAI_API_KEY`, `OPENAI_MODEL`
+- **Divers** : `REDIS_URL`, `CHROME_PATH`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Frontend (`frontend/.env.local`)
+
+- `NEXT_PUBLIC_API_URL` : URL du backend (ex. `https://learning-os-backend-an2b.onrender.com`)
+
+> Tip : générer `JWT_SECRET` et `SESSION_SECRET` avec `openssl rand -base64 32`.
+
+## Commandes utiles
+
+### Frontend
+
+| Commande | Description |
+| --- | --- |
+| `npm run dev` | Dev server Next.js |
+| `npm run build` | Build production |
+| `npm run start` | Lancer le build |
+| `npm run lint` | ESLint |
+| `npm run type-check` | `tsc --noEmit` |
+| `npm run test` | Tests unitaires Vitest |
+
+### Backend
+
+| Commande | Description |
+| --- | --- |
+| `npm run dev` | Dev server Express |
+| `npm run build` | Build TypeScript |
+| `npm run start` | Lancer le build |
+| `npm run type-check` | `tsc --noEmit` |
+| `npm run test` | Tests unitaires Vitest |
+| `npm run seed` | Peupler la base |
+| `npm run migrate` | Appliquer les migrations Prisma |
+
+## Sécurité & Fiabilité
+
+- Middleware global (`src/middleware.ts`) : protège `/dashboard` et `/admin` + redirections role-based
+- Headers renforcés dans `next.config.ts` : `CSP`, `HSTS`, `Permissions-Policy`, `Referrer-Policy`
+- Rate limiting via Redis (`backend/src/lib/rate-limit.ts`) appliqué sur `login`, `register`, `submissions`, etc.
+- Authentification cross-domain : le frontend pose le cookie `auth-token` après réception du JWT
+- SEO / Accessibilité : JSON-LD injecté sur les pages publiques, sitemap Next 16 (`src/app/sitemap.ts`), robots.txt (`src/app/robots.txt`)
+- Pages d'erreur globales (`error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`)
+- Validation des inputs via Prisma & schémas (ex. `registerSchema`)
+- Secrets isolés dans `.env.local` (ne jamais committer)
+
+## Tests & CI/CD
+
+- Tests unitaires : Vitest (`src/lib/__tests__/review.test.ts`)
+- Vérification certificats :
+  - `src/lib/__tests__/certificate-verify-api.test.ts` (API JSON `/api/certificate/verify`)
+  - `src/lib/__tests__/certificate-download-api.test.ts` (PDF `/api/certificate/[code]`)
+  - `src/app/verify/[code]/page.test.tsx` (SSR render + fallback `notFound`)
+- Qualité : `npm run lint`, `npm run type-check`, `npm run build`
+- CI GitHub Actions : `.github/workflows/ci.yml` → installe deps, lance `type-check`, `build`, `lint`, `test`, synchronise Prisma avec Postgres ephemeral
+
+## Déploiement
+
+- **Frontend** : Vercel (`npm run build` dans `frontend/`)
+  - Variable requise : `NEXT_PUBLIC_API_URL`
+- **Backend** : Render (`render.yaml` + Docker)
+  - Variables requises : `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `APP_URL`
+  - Migrations appliquées au démarrage (`prisma migrate deploy`)
+
+Voir `DEPLOY.md` pour le guide détaillé.
+
+## Roadmap / Sprints
+
+Le fichier `todo.md` liste l'audit complet. Sprint 1 (sécurité & production) inclut :
+
+1. Middleware rôle + authentification ✅
+2. Pages d'erreur / not-found / loading ✅
+3. Headers CSP/HSTS/Permissions ✅
+4. README & env example documentés ✅
+5. Rate limiting API critiques ✅
+6. Prochaines étapes : `.env.example` à maintenir, README à enrichir selon les features ajoutées, et appliquer le rate limit aux autres routes sensibles (auth login, reviews…).
+
+Pour les sprints suivants (pages publiques, certificats, admin complet, notifications, reviewer/pédagogue…), se référer à `todo.md` (sections 13+). Chaque sprint cible ~1 semaine d’implémentation.
+
+---
+
+Besoin d'aide ? Ouvrir une issue ou pinguer l'équipe Learning OS.

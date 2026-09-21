@@ -1,0 +1,265 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.buildCertificateHtml = buildCertificateHtml;
+exports.generateCertificatePdf = generateCertificatePdf;
+exports.issueCertificate = issueCertificate;
+const puppeteer_core_1 = __importDefault(require("puppeteer-core"));
+const qrcode_1 = __importDefault(require("qrcode"));
+const db_1 = require("./db");
+const email_1 = require("./email");
+const logger_1 = require("./logger");
+const node_crypto_1 = require("node:crypto");
+const CHROME_PATH = process.env.CHROME_PATH ?? "/usr/bin/google-chrome";
+function buildCertificateHtml(data) {
+    return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 1123px; height: 794px;
+      font-family: 'Georgia', serif;
+      background: #0f0f1a;
+      color: #e2e8f0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .border-frame {
+      position: absolute; inset: 20px;
+      border: 2px solid rgba(99,102,241,0.4);
+      border-radius: 16px;
+    }
+    .border-frame-inner {
+      position: absolute; inset: 28px;
+      border: 1px solid rgba(99,102,241,0.15);
+      border-radius: 12px;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.12;
+    }
+    .orb-1 { width: 400px; height: 400px; background: #6366f1; top: -100px; right: -80px; }
+    .orb-2 { width: 300px; height: 300px; background: #10b981; bottom: -80px; left: -60px; }
+
+    .content { position: relative; z-index: 10; text-align: center; padding: 40px; max-width: 820px; }
+
+    .logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 32px; }
+    .logo-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: #6366f1;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 900; color: white; font-family: sans-serif;
+    }
+    .logo-text { font-size: 18px; font-weight: bold; color: #e2e8f0; font-family: sans-serif; letter-spacing: 0.5px; }
+
+    .cert-label {
+      font-family: sans-serif; font-size: 11px; letter-spacing: 3px;
+      text-transform: uppercase; color: #6366f1; margin-bottom: 12px;
+    }
+    .cert-title { font-size: 38px; font-weight: bold; color: #f1f5f9; margin-bottom: 6px; line-height: 1.1; }
+    .cert-subtitle { font-size: 13px; color: #94a3b8; font-family: sans-serif; margin-bottom: 28px; }
+
+    .recipient-label { font-size: 13px; color: #94a3b8; font-family: sans-serif; margin-bottom: 6px; }
+    .recipient-name { font-size: 32px; color: #6366f1; font-style: italic; margin-bottom: 20px; }
+
+    .track-info {
+      background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.2);
+      border-radius: 12px; padding: 16px 32px; display: inline-block; margin-bottom: 28px;
+      font-family: sans-serif;
+    }
+    .track-name { font-size: 16px; font-weight: bold; color: #e2e8f0; margin-bottom: 4px; }
+    .track-meta { font-size: 12px; color: #94a3b8; }
+
+    .scores { display: flex; gap: 32px; justify-content: center; margin-bottom: 28px; }
+    .score-item { text-align: center; font-family: sans-serif; }
+    .score-value { font-size: 28px; font-weight: 900; color: #10b981; }
+    .score-label { font-size: 10px; color: #94a3b8; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+
+    .divider { width: 80px; height: 1px; background: rgba(99,102,241,0.3); margin: 0 auto 24px; }
+
+    .footer { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; font-family: sans-serif; gap: 24px; }
+    .verification { text-align: left; }
+    .verification-label { font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+    .verification-code { font-size: 12px; color: #6366f1; font-family: monospace; margin-top: 2px; }
+    .qr {
+      text-align: center;
+    }
+    .qr img {
+      width: 96px; height: 96px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    }
+    .qr-url {
+      font-size: 8px;
+      color: #94a3b8;
+      margin-top: 6px;
+      max-width: 120px;
+      word-break: break-all;
+    }
+    .issue-date { text-align: right; }
+    .issue-label { font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+    .issue-value { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="border-frame"></div>
+  <div class="border-frame-inner"></div>
+
+  <div class="content">
+    <div class="logo">
+      <div class="logo-icon">L</div>
+      <div class="logo-text">Learning OS</div>
+    </div>
+
+    <div class="cert-label">Certificat de complétion</div>
+    <div class="cert-title">Reconversion Professionnelle</div>
+    <div class="cert-subtitle">${data.domainName}</div>
+
+    <div class="divider"></div>
+
+    <div class="recipient-label">Ce certificat est décerné à</div>
+    <div class="recipient-name">${data.name}</div>
+
+    <div class="track-info">
+      <div class="track-name">${data.trackName}</div>
+      <div class="track-meta">Métier visé : ${data.targetJob} · ${data.completedModules} modules validés</div>
+    </div>
+
+    <div class="scores">
+      <div class="score-item">
+        <div class="score-value">${data.gpa.toFixed(1)}</div>
+        <div class="score-label">GPA / 20</div>
+      </div>
+      <div class="score-item" style="color: rgba(99,102,241,0.3)">
+        <div class="score-value" style="color: rgba(99,102,241,0.3); font-size: 24px">|</div>
+      </div>
+      <div class="score-item">
+        <div class="score-value" style="color: #6366f1">${data.seriousness}</div>
+        <div class="score-label">Score Sérieux</div>
+      </div>
+      <div class="score-item" style="color: rgba(99,102,241,0.3)">
+        <div class="score-value" style="color: rgba(99,102,241,0.3); font-size: 24px">|</div>
+      </div>
+      <div class="score-item">
+        <div class="score-value" style="color: #f59e0b">${data.completedModules}</div>
+        <div class="score-label">Modules validés</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="footer">
+      <div class="verification">
+        <div class="verification-label">Code de vérification</div>
+        <div class="verification-code">${data.verificationCode}</div>
+      </div>
+      ${data.qrDataUrl ? `
+        <div class="qr">
+          <div class="verification-label">Scan pour vérifier</div>
+          <img src="${data.qrDataUrl}" alt="QR Code" />
+          <div class="qr-url">${data.verificationUrl}</div>
+        </div>
+      ` : ""}
+      <div class="issue-date">
+        <div class="issue-label">Émis le</div>
+        <div class="issue-value">${data.issuedAt}</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+async function generateCertificatePdf(data) {
+    const qrDataUrl = await qrcode_1.default.toDataURL(data.verificationUrl, {
+        margin: 1,
+        color: { dark: "#0f0f1a", light: "#ffffffff" },
+    });
+    const html = buildCertificateHtml({ ...data, qrDataUrl });
+    const browser = await puppeteer_core_1.default.launch({
+        executablePath: CHROME_PATH,
+        args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+        headless: true,
+    });
+    try {
+        const page = await browser.newPage();
+        await page.setContent(html, { waitUntil: "load" });
+        const pdfBuffer = await page.pdf({
+            width: "1123px",
+            height: "794px",
+            printBackground: true,
+        });
+        return Buffer.from(pdfBuffer);
+    }
+    finally {
+        await browser.close();
+    }
+}
+async function issueCertificate({ userId, trackId, enrollmentId, finalGpa, seriousnessScore, completedModules, }) {
+    const existing = await db_1.db.certificate.findFirst({
+        where: { userId, trackId },
+    });
+    if (existing)
+        return existing;
+    const user = await db_1.db.user.findUnique({ where: { id: userId } });
+    if (!user)
+        throw new Error("Utilisateur introuvable.");
+    const track = await db_1.db.track.findUnique({
+        where: { id: trackId },
+        include: { domain: true },
+    });
+    if (!track)
+        throw new Error("Track introuvable.");
+    const verificationCode = `LOS-${(0, node_crypto_1.randomBytes)(4).toString("hex").toUpperCase()}-${(0, node_crypto_1.randomBytes)(4).toString("hex").toUpperCase()}`;
+    const publicVerifyUrl = `${process.env.APP_URL ?? "https://learning-os.com"}/verify/${verificationCode}`;
+    const issuedAt = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    const certificate = await db_1.db.certificate.create({
+        data: {
+            userId,
+            trackId,
+            enrollmentId,
+            verificationCode,
+            certificateUrl: `/api/certificate/${verificationCode}`,
+            finalGpa,
+            seriousnessScore,
+        },
+    });
+    // Génération du PDF en arrière-plan (ne bloque pas la réponse)
+    void generateCertificatePdf({
+        name: user.name ?? `${user.firstName} ${user.lastName}`,
+        trackName: track.name,
+        domainName: track.domain.name,
+        targetJob: track.targetJob,
+        gpa: finalGpa,
+        seriousness: seriousnessScore,
+        completedModules,
+        verificationCode,
+        verificationUrl: publicVerifyUrl,
+        issuedAt,
+    })
+        .then(() => logger_1.logger.info("[certificate] PDF généré", { userId, trackId, verificationCode }))
+        .catch((err) => logger_1.logger.error("[certificate] génération PDF échouée", { error: err instanceof Error ? err.message : String(err) }));
+    if (user.email) {
+        void (0, email_1.sendCertificateEmail)({
+            to: user.email,
+            name: user.name ?? `${user.firstName} ${user.lastName}`,
+            trackName: track.name,
+            gpa: finalGpa,
+            pdfUrl: certificate.certificateUrl,
+            verificationCode,
+            userId,
+        }).catch((err) => logger_1.logger.error("[CERTIFICATE_EMAIL_ERROR]", { error: err instanceof Error ? err.message : String(err) }));
+    }
+    return certificate;
+}

@@ -1,0 +1,95 @@
+import passport from "passport"
+import { Strategy as GoogleStrategy, type VerifyCallback } from "passport-google-oauth20"
+import { db } from "./db"
+import { logger } from "./logger"
+
+const googleClientId = process.env.GOOGLE_CLIENT_ID
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
+const appUrl = process.env.APP_URL ?? process.env.FRONTEND_URL ?? "http://localhost:3000"
+
+const callbackURL = `${appUrl}/api/auth/google/callback`.replace(/([^:])\/\//g, "$1/")
+
+if (googleClientId && googleClientSecret) {
+  passport.use(
+    new GoogleStrategy(
+      {
+        clientID: googleClientId,
+        clientSecret: googleClientSecret,
+        callbackURL,
+        scope: ["profile", "email"],
+      },
+      async (_accessToken, _refreshToken, profile, done: VerifyCallback) => {
+        try {
+          const email = profile.emails?.[0]?.value
+          const name = profile.displayName ?? `${profile.name?.givenName ?? ""} ${profile.name?.familyName ?? ""}`.trim()
+          const firstName = profile.name?.givenName ?? null
+          const lastName = profile.name?.familyName ?? null
+          const avatarUrl = profile.photos?.[0]?.value ?? null
+          const providerAccountId = profile.id
+
+          if (!email) {
+            return done(new Error("Google n'a pas fourni d'email."))
+          }
+
+          let user = await db.user.findUnique({
+            where: { email },
+            include: { accounts: { where: { provider: "google" } } },
+          })
+
+          if (!user) {
+            user = await db.user.create({
+              data: {
+                email,
+                name,
+                firstName,
+                lastName,
+                avatarUrl,
+                emailVerified: new Date(),
+                accounts: {
+                  create: {
+                    type: "oauth",
+                    provider: "google",
+                    providerAccountId,
+                  },
+                },
+              },
+              include: { accounts: { where: { provider: "google" } } },
+            })
+            logger.info("[auth][google] user created", { userId: user.id, email })
+          } else if (user.accounts.length === 0) {
+            await db.account.create({
+              data: {
+                userId: user.id,
+                type: "oauth",
+                provider: "google",
+                providerAccountId,
+              },
+            })
+            logger.info("[auth][google] linked to existing user", { userId: user.id, email })
+          }
+
+          if (!user.isActive) {
+            return done(new Error("Ce compte est désactivé."))
+          }
+
+          return done(null, { userId: user.id, email: user.email, role: user.role })
+        } catch (err) {
+          logger.error("[auth][google] verify failed", { error: err instanceof Error ? err.message : String(err) })
+          return done(err as Error)
+        }
+      }
+    )
+  )
+} else {
+  logger.warn("[auth][google] GOOGLE_CLIENT_ID ou GOOGLE_CLIENT_SECRET non définis. OAuth Google désactivé.")
+}
+
+passport.serializeUser((user, done) => {
+  done(null, user)
+})
+
+passport.deserializeUser((user, done) => {
+  done(null, user as Express.User)
+})
+
+export { passport }

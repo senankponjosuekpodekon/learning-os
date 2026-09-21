@@ -1,0 +1,81 @@
+services:
+  # ─── Backend API (Express) ────────────────────────────────────────────────
+  - type: web
+    name: learning-os-backend
+    runtime: docker
+    plan: free
+    branch: dev
+    dockerfilePath: ./backend/Dockerfile
+    autoDeploy: false
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: CHROME_PATH
+        value: /usr/bin/chromium
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRICE_MONTHLY
+        sync: false
+      - key: STRIPE_PRICE_ANNUAL
+        sync: false
+      - key: AI_PROVIDER
+        value: openai
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: OLLAMA_URL
+        sync: false
+      - key: OLLAMA_MODEL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: MOULINETTE_USE_DOCKER
+        value: "false"
+      - key: LOG_LEVEL
+        value: info
+
+  # # ─── Frontend (Next.js) ───────────────────────────────────────────────────
+  # - type: web
+  #   name: learning-os-frontend
+  #   runtime: docker
+  #   plan: free
+  #   branch: dev
+  #   dockerfilePath: ./frontend/Dockerfile
+  #   autoDeploy: false
+  #   envVars:
+  #     - key: NODE_ENV
+  #       value: production
+  #     - key: PORT
+  #       value: "3000"
+  #     - key: NEXT_PUBLIC_API_URL
+  #       sync: false
+  #       build: true
+  #     - key: NEXT_PUBLIC_APP_URL
+  #       sync: false
+  #       build: true
