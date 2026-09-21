@@ -170,3 +170,175 @@ JSON :`
     feedback: parsed.feedback ?? "",
   }
 }
+
+// ─── Mock interview (questions comportementales + scoring STAR) ──────────────
+
+const INTERVIEW_QUESTIONS_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["questions"],
+  properties: {
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["id", "question", "category", "starHint"],
+        properties: {
+          id: { type: "string" },
+          question: { type: "string" },
+          category: { type: "string", enum: ["behavioral", "situational", "motivation", "technical"] },
+          starHint: { type: "string" },
+        },
+      },
+    },
+  },
+}
+
+const STAR_SCORE_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["score", "starCoverage", "feedback", "improvedAnswer"],
+  properties: {
+    score: { type: "number" },
+    starCoverage: {
+      type: "object",
+      additionalProperties: false,
+      required: ["situation", "task", "action", "result"],
+      properties: {
+        situation: { type: "boolean" },
+        task: { type: "boolean" },
+        action: { type: "boolean" },
+        result: { type: "boolean" },
+      },
+    },
+    feedback: { type: "string" },
+    improvedAnswer: { type: "string" },
+  },
+}
+
+export type InterviewQuestion = {
+  id: string
+  question: string
+  category: "behavioral" | "situational" | "motivation" | "technical"
+  starHint: string
+}
+
+export type StarScoreResult = {
+  score: number
+  starCoverage: { situation: boolean; task: boolean; action: boolean; result: boolean }
+  feedback: string
+  improvedAnswer: string
+}
+
+const INTERVIEW_CATEGORIES = ["behavioral", "situational", "motivation", "technical"] as const
+
+/** Génère des questions d'entretien adaptées à un rôle cible (et entreprise si connue). */
+export async function generateInterviewQuestions({
+  role,
+  company,
+  context,
+  count = 5,
+  lang,
+}: {
+  role: string
+  company?: string
+  context?: string
+  count?: number
+  lang?: LLMLang
+}): Promise<{ questions: InterviewQuestion[] }> {
+  const prompt = `Tu es un recruteur senior qui prépare un entretien blanc pour un candidat en reconversion.
+
+Rôle visé : ${role}
+${company ? `Entreprise : ${company}` : ""}
+${context ? `Contexte du candidat : ${context}` : ""}
+
+Génère ${count} questions d'entretien réalistes pour ce rôle — majoritairement comportementales (STAR) avec quelques situationnelles et une de motivation.
+
+Réponds UNIQUEMENT en JSON valide :
+{
+  "questions": [
+    {
+      "id": "q1",
+      "question": "Parlez-moi d'une situation où...",
+      "category": "behavioral",
+      "starHint": "Pense à structurer : Situation, Tâche, Action, Résultat"
+    }
+  ]
+}
+JSON :`
+
+  const { data: parsed } = await llmGenerateJson<{
+    questions?: Array<{ id?: string; question?: string; category?: string; starHint?: string }>
+  }>({
+    prompt,
+    temperature: 0.7,
+    maxTokens: 1000,
+    jsonSchema: jsonSchemaSpec("interview_questions", INTERVIEW_QUESTIONS_SCHEMA),
+    lang,
+  })
+
+  const questions: InterviewQuestion[] = (parsed.questions ?? []).map((q, i) => ({
+    id: q.id ?? `q${i + 1}`,
+    question: q.question ?? "Question",
+    category: (INTERVIEW_CATEGORIES as readonly string[]).includes(q.category ?? "")
+      ? (q.category as InterviewQuestion["category"])
+      : "behavioral",
+    starHint: q.starHint ?? "",
+  }))
+
+  return { questions }
+}
+
+/** Score une réponse d'entretien selon la couverture de la méthode STAR. */
+export async function scoreInterviewAnswer({
+  role,
+  question,
+  answer,
+  lang,
+}: {
+  role: string
+  question: string
+  answer: string
+  lang?: LLMLang
+}): Promise<StarScoreResult> {
+  const prompt = `Tu es un recruteur senior qui évalue une réponse d'entretien selon la méthode STAR (Situation, Tâche, Action, Résultat).
+
+Rôle visé : ${role}
+Question posée : ${question}
+Réponse du candidat :
+"""
+${answer.slice(0, 6000)}
+"""
+
+Évalue la réponse. Réponds UNIQUEMENT en JSON valide :
+{
+  "score": 14,
+  "starCoverage": { "situation": true, "task": true, "action": true, "result": false },
+  "feedback": "Points forts + ce qui manque (2-4 phrases, ton coach)",
+  "improvedAnswer": "Version améliorée de la réponse, structurée STAR, première personne"
+}
+
+Règles : score sur 20. starCoverage = true uniquement si l'élément est explicitement présent. improvedAnswer doit rester fidèle aux faits donnés par le candidat (n'invente pas de résultats). JSON :`
+
+  const { data: parsed } = await llmGenerateJson<Partial<StarScoreResult>>({
+    prompt,
+    temperature: 0.4,
+    maxTokens: 1200,
+    jsonSchema: jsonSchemaSpec("interview_star_score", STAR_SCORE_SCHEMA),
+    lang,
+  })
+
+  const cov = parsed.starCoverage ?? { situation: false, task: false, action: false, result: false }
+  return {
+    score: Math.min(20, Math.max(0, Number(parsed.score) || 0)),
+    starCoverage: {
+      situation: Boolean(cov.situation),
+      task: Boolean(cov.task),
+      action: Boolean(cov.action),
+      result: Boolean(cov.result),
+    },
+    feedback: parsed.feedback ?? "",
+    improvedAnswer: parsed.improvedAnswer ?? "",
+  }
+}

@@ -1,9 +1,11 @@
 import { Router } from "express"
 import { z } from "zod"
+import multer from "multer"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
-import { generateAIReviewQuestions, scoreAIAnswers, type AIAnswer, type AIQuestion } from "../lib/review"
+import { generateAIReviewQuestions, scoreAIAnswers, generateInterviewQuestions, scoreInterviewAnswer, type AIAnswer, type AIQuestion } from "../lib/review"
+import { reviewDocument, extractTextFromBuffer, type DocumentKind } from "../lib/document-review"
 
 const router = Router()
 
@@ -161,6 +163,121 @@ router.post("/ai/:id/answer", authMiddleware, async (req, res) => {
   } catch (err) {
     logger.error("[AI_REVIEW_ANSWER]", { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: "Erreur lors de la correction." })
+  }
+})
+
+// ─── Review IA de documents (CV, lettre de motivation…) ───────────────────────
+
+const docUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+})
+
+const DOCUMENT_KINDS = ["RESUME", "COVER_LETTER", "OTHER"] as const
+
+// Accepte soit un fichier (multipart "file"), soit du texte collé (champ "text").
+router.post("/document", authMiddleware, docUpload.single("file"), async (req, res) => {
+  try {
+    const documentType = (DOCUMENT_KINDS as readonly string[]).includes(req.body?.documentType)
+      ? (req.body.documentType as DocumentKind)
+      : "OTHER"
+    const jobDescription = typeof req.body?.jobDescription === "string" ? req.body.jobDescription.slice(0, 8000) : undefined
+
+    let documentText = typeof req.body?.text === "string" ? req.body.text.trim() : ""
+
+    if (!documentText && req.file) {
+      try {
+        documentText = (await extractTextFromBuffer(req.file.buffer, req.file.mimetype, req.file.originalname)).trim()
+      } catch (parseErr) {
+        // Erreur de parsing = problème côté fichier utilisateur → 400, pas 500.
+        res.status(400).json({
+          error: parseErr instanceof Error ? parseErr.message : "Impossible de lire ce fichier.",
+        })
+        return
+      }
+    }
+
+    if (!documentText) {
+      res.status(400).json({ error: "Fournis un fichier (PDF/DOCX/TXT) ou colle le texte du document." })
+      return
+    }
+
+    const learner = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
+    try {
+      const result = await reviewDocument({
+        documentText,
+        documentType,
+        jobDescription,
+        lang: learner?.language,
+      })
+      res.json({ result, documentType, chars: documentText.length })
+    } catch (llmErr) {
+      // Échec du provider IA (les deux providers down) → 502 Bad Gateway.
+      logger.error("[DOC_REVIEW_LLM]", { error: llmErr instanceof Error ? llmErr.message : String(llmErr) })
+      res.status(502).json({ error: "Le service d'analyse IA est indisponible. Réessaie dans un instant." })
+    }
+  } catch (err) {
+    logger.error("[DOC_REVIEW]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur lors de l'analyse du document." })
+  }
+})
+
+// ─── Mock interview (entretien blanc + scoring STAR) ─────────────────────────
+
+const interviewQuestionsSchema = z.object({
+  role: z.string().min(1).max(200),
+  company: z.string().max(200).optional(),
+  context: z.string().max(2000).optional(),
+  count: z.number().int().min(1).max(10).optional(),
+})
+
+// Génère une session de questions d'entretien pour un rôle cible.
+router.post("/interview/questions", authMiddleware, async (req, res) => {
+  try {
+    const parsed = interviewQuestionsSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: "role requis." })
+      return
+    }
+    const learner = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
+    try {
+      const result = await generateInterviewQuestions({ ...parsed.data, lang: learner?.language })
+      res.json(result)
+    } catch (llmErr) {
+      logger.error("[INTERVIEW_QUESTIONS_LLM]", { error: llmErr instanceof Error ? llmErr.message : String(llmErr) })
+      res.status(502).json({ error: "Le service IA est indisponible. Réessaie dans un instant." })
+    }
+  } catch (err) {
+    logger.error("[INTERVIEW_QUESTIONS]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur lors de la génération des questions." })
+  }
+})
+
+const interviewAnswerSchema = z.object({
+  role: z.string().min(1).max(200),
+  question: z.string().min(1),
+  answer: z.string().min(1),
+})
+
+// Score une réponse d'entretien selon la méthode STAR.
+router.post("/interview/score", authMiddleware, async (req, res) => {
+  try {
+    const parsed = interviewAnswerSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: "role, question et answer requis." })
+      return
+    }
+    const learner = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
+    try {
+      const result = await scoreInterviewAnswer({ ...parsed.data, lang: learner?.language })
+      res.json({ result })
+    } catch (llmErr) {
+      logger.error("[INTERVIEW_SCORE_LLM]", { error: llmErr instanceof Error ? llmErr.message : String(llmErr) })
+      res.status(502).json({ error: "Le service IA est indisponible. Réessaie dans un instant." })
+    }
+  } catch (err) {
+    logger.error("[INTERVIEW_SCORE]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur lors de l'évaluation." })
   }
 })
 

@@ -14,12 +14,14 @@ import {
   UserCircle,
   Trophy,
   Map,
+  Briefcase,
 } from "lucide-react"
 
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, labelKey: "dashboard", exact: true },
   { href: "/dashboard/track", icon: Map, labelKey: "my_track", exact: false },
   { href: "/dashboard/reviews", icon: BookOpen, labelKey: "reviews", exact: false },
+  { href: "/dashboard/job-search", icon: Briefcase, labelKey: "job_search", exact: false },
   { href: "/dashboard/leaderboard", icon: Trophy, labelKey: "leaderboard", exact: false },
   { href: "/dashboard/promo", icon: Users, labelKey: "my_promo", exact: false },
   { href: "/dashboard/profile", icon: UserCircle, labelKey: "my_profile", exact: false },

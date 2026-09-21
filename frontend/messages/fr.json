@@ -26,7 +26,8 @@
     "tracks": "Parcours",
     "approach": "Notre approche",
     "pricing": "Tarifs",
-    "start": "Commencer"
+    "start": "Commencer",
+    "job_search": "Recherche d'emploi"
   },
   "home": {
     "title": "Apprends. Pratique. Embarque.",
@@ -103,28 +104,70 @@
     "hero_cta_primary": "Commencer maintenant",
     "hero_cta_secondary": "Voir les parcours",
     "stats": [
-      { "value": "+120", "label": "modules générés" },
-      { "value": "92%", "label": "apprenants actifs chaque semaine" },
-      { "value": "4 rôles", "label": "Admin · Reviewer · Pédagogue · Entreprise" }
+      {
+        "value": "+120",
+        "label": "modules générés"
+      },
+      {
+        "value": "92%",
+        "label": "apprenants actifs chaque semaine"
+      },
+      {
+        "value": "4 rôles",
+        "label": "Admin · Reviewer · Pédagogue · Entreprise"
+      }
     ],
     "pillars": [
-      { "title": "Exigence", "description": "Deadlines 22h42, moulinette stricte, notation transparente." },
-      { "title": "IA au service de la pédagogie", "description": "Questions de review, feedback oral, generation de briefs modulaires." },
-      { "title": "Communauté", "description": "Promo virtuelle, forum, classement, chef de promo, events." }
+      {
+        "title": "Exigence",
+        "description": "Deadlines 22h42, moulinette stricte, notation transparente."
+      },
+      {
+        "title": "IA au service de la pédagogie",
+        "description": "Questions de review, feedback oral, generation de briefs modulaires."
+      },
+      {
+        "title": "Communauté",
+        "description": "Promo virtuelle, forum, classement, chef de promo, events."
+      }
     ],
     "roadmap_title": "Notre roadmap",
     "roadmap_subtitle": "Dès 2026, nous avons fixé trois phases pour livrer une expérience complète : moteur pédagogique robuste, IA générative, puis un écosystème entreprises et alumni.",
     "milestones": [
-      { "title": "Phase 1 – Moteur pédagogique", "description": "Modules, moulinette, GPA, serious score, certificats.", "status": "done", "date": "Q3 2026" },
-      { "title": "Phase 2 – IA générative", "description": "Parcours personnalisés, briefs auto, review IA avancée.", "status": "in-progress", "date": "Q4 2026" },
-      { "title": "Phase 3 – Écosystème entreprises", "description": "Matching offres, partenaires, dashboard entreprises.", "status": "upcoming", "date": "2027" }
+      {
+        "title": "Phase 1 – Moteur pédagogique",
+        "description": "Modules, moulinette, GPA, serious score, certificats.",
+        "status": "done",
+        "date": "Q3 2026"
+      },
+      {
+        "title": "Phase 2 – IA générative",
+        "description": "Parcours personnalisés, briefs auto, review IA avancée.",
+        "status": "in-progress",
+        "date": "Q4 2026"
+      },
+      {
+        "title": "Phase 3 – Écosystème entreprises",
+        "description": "Matching offres, partenaires, dashboard entreprises.",
+        "status": "upcoming",
+        "date": "2027"
+      }
     ],
     "roles_title": "Rôles & gouvernance",
     "roles_description": "Chaque promo dispose d'un leader identifié et d'un suivi multi-rôle : admins orchestrent, pédagogues accompagnent, reviewers évaluent, entreprises recrutent.",
     "leadership": [
-      { "role": "Pédagogie", "content": "Design des modules, standards de correction, accompagnement humain à 4 niveaux d'intervention." },
-      { "role": "Entreprise", "content": "Matching GPA, offres de stage/emploi, suivi partenaire en temps réel." },
-      { "role": "Apprenant", "content": "Parcours autonome, IA coach, analytics personnels, certificats vérifiables." }
+      {
+        "role": "Pédagogie",
+        "content": "Design des modules, standards de correction, accompagnement humain à 4 niveaux d'intervention."
+      },
+      {
+        "role": "Entreprise",
+        "content": "Matching GPA, offres de stage/emploi, suivi partenaire en temps réel."
+      },
+      {
+        "role": "Apprenant",
+        "content": "Parcours autonome, IA coach, analytics personnels, certificats vérifiables."
+      }
     ],
     "commitment_title": "Engagement apprenant",
     "commitment_list": [
@@ -801,21 +844,53 @@
     "step_1_title": "Tes objectifs",
     "step_1_desc": "Dis-nous pourquoi tu rejoins Learning OS pour personnaliser ton parcours.",
     "goal_question": "Ton objectif principal",
-    "goal_options": ["Changer totalement de métier", "Approfondir mon domaine", "Préparer un stage / alternance", "Lancer un projet personnel"],
+    "goal_options": [
+      "Changer totalement de métier",
+      "Approfondir mon domaine",
+      "Préparer un stage / alternance",
+      "Lancer un projet personnel"
+    ],
     "sector_question": "Vertical qui t'intéresse",
-    "sector_options": ["Digital & Tech", "Industrie", "Énergie", "Santé", "Logistique"],
+    "sector_options": [
+      "Digital & Tech",
+      "Industrie",
+      "Énergie",
+      "Santé",
+      "Logistique"
+    ],
     "step_2_title": "Disponibilités",
     "step_2_desc": "Calibrons le rythme de travail et les deadlines 22h42.",
     "hours_question": "Nombre d'heures par semaine",
-    "hours_options": ["<10h", "10-20h", "20-30h", "30h et +"],
+    "hours_options": [
+      "<10h",
+      "10-20h",
+      "20-30h",
+      "30h et +"
+    ],
     "schedule_question": "Créneaux préférés",
-    "schedule_options": ["Matin", "Après-midi", "Soir", "Week-end"],
+    "schedule_options": [
+      "Matin",
+      "Après-midi",
+      "Soir",
+      "Week-end"
+    ],
     "step_3_title": "Ton expérience",
     "step_3_desc": "Comprendre ton point de départ pour adapter le test d'entrée.",
     "level_question": "Ton niveau actuel",
-    "level_options": ["Débutant complet", "Autodidacte", "Bootcamp", "Expérience pro"],
+    "level_options": [
+      "Débutant complet",
+      "Autodidacte",
+      "Bootcamp",
+      "Expérience pro"
+    ],
     "stack_question": "Technologies maîtrisées",
-    "stack_options": ["HTML/CSS", "JavaScript", "Python", "SQL", "Aucune pour le moment"],
+    "stack_options": [
+      "HTML/CSS",
+      "JavaScript",
+      "Python",
+      "SQL",
+      "Aucune pour le moment"
+    ],
     "back": "Retour",
     "continue": "Continuer",
     "preparing": "Préparation...",
@@ -874,11 +949,56 @@
       "color": "var(--primary)",
       "bg": "rgba(99,102,241,0.1)",
       "questions": [
-        { "q": "Si tous les A sont B, et tous les B sont C, alors :", "opts": ["Tous les A sont C", "Tous les C sont A", "Certains C sont A", "Aucune de ces réponses"], "answer": 0 },
-        { "q": "Quelle est la suite logique ? 2, 4, 8, 16, ___", "opts": ["24", "32", "20", "18"], "answer": 1 },
-        { "q": "Si CHIEN = 38, et CHAT = 35, alors VACHE = ?", "opts": ["46", "50", "48", "44"], "answer": 0 },
-        { "q": "Un train part à 8h et met 2h30. Il arrive à :", "opts": ["10h", "10h15", "10h30", "11h"], "answer": 2 },
-        { "q": "3 ouvriers font 3 pièces en 3 heures. Combien en font 6 ouvriers en 6 heures ?", "opts": ["6", "9", "12", "18"], "answer": 2 }
+        {
+          "q": "Si tous les A sont B, et tous les B sont C, alors :",
+          "opts": [
+            "Tous les A sont C",
+            "Tous les C sont A",
+            "Certains C sont A",
+            "Aucune de ces réponses"
+          ],
+          "answer": 0
+        },
+        {
+          "q": "Quelle est la suite logique ? 2, 4, 8, 16, ___",
+          "opts": [
+            "24",
+            "32",
+            "20",
+            "18"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Si CHIEN = 38, et CHAT = 35, alors VACHE = ?",
+          "opts": [
+            "46",
+            "50",
+            "48",
+            "44"
+          ],
+          "answer": 0
+        },
+        {
+          "q": "Un train part à 8h et met 2h30. Il arrive à :",
+          "opts": [
+            "10h",
+            "10h15",
+            "10h30",
+            "11h"
+          ],
+          "answer": 2
+        },
+        {
+          "q": "3 ouvriers font 3 pièces en 3 heures. Combien en font 6 ouvriers en 6 heures ?",
+          "opts": [
+            "6",
+            "9",
+            "12",
+            "18"
+          ],
+          "answer": 2
+        }
       ]
     },
     {
@@ -887,11 +1007,56 @@
       "color": "var(--warning)",
       "bg": "rgba(245,158,11,0.1)",
       "questions": [
-        { "q": "Tu as un projet urgent et un client mécontent. Que fais-tu en premier ?", "opts": ["Finir le projet, le client peut attendre", "Contacter le client pour expliquer la situation", "Ignorer le client, ce n'est pas urgent", "Abandonner le projet"], "answer": 1 },
-        { "q": "Tu dois apprendre un concept complexe en 24h. Quelle stratégie ?", "opts": ["Lire toute la documentation d'un coup", "Découper en petites parties et pratiquer chacune", "Regarder des vidéos en accéléré", "Demander à quelqu'un de tout expliquer"], "answer": 1 },
-        { "q": "Quelle est la meilleure façon de déboguer un programme ?", "opts": ["Tout réécrire depuis le début", "Tester aléatoirement jusqu'à trouver", "Isoler chaque partie et tester méthodiquement", "Chercher la solution sur internet directement"], "answer": 2 },
-        { "q": "Face à un problème inconnu, tu dois :", "opts": ["Paniquer et demander de l'aide immédiatement", "Décomposer le problème en sous-problèmes", "Abandonner et passer à autre chose", "Faire semblant de comprendre"], "answer": 1 },
-        { "q": "Quel est le meilleur outil de gestion du temps ?", "opts": ["Mémoriser toutes les tâches", "Travailler sans pause", "Prioriser par urgence et importance", "Toujours commencer par les tâches faciles"], "answer": 2 }
+        {
+          "q": "Tu as un projet urgent et un client mécontent. Que fais-tu en premier ?",
+          "opts": [
+            "Finir le projet, le client peut attendre",
+            "Contacter le client pour expliquer la situation",
+            "Ignorer le client, ce n'est pas urgent",
+            "Abandonner le projet"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Tu dois apprendre un concept complexe en 24h. Quelle stratégie ?",
+          "opts": [
+            "Lire toute la documentation d'un coup",
+            "Découper en petites parties et pratiquer chacune",
+            "Regarder des vidéos en accéléré",
+            "Demander à quelqu'un de tout expliquer"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Quelle est la meilleure façon de déboguer un programme ?",
+          "opts": [
+            "Tout réécrire depuis le début",
+            "Tester aléatoirement jusqu'à trouver",
+            "Isoler chaque partie et tester méthodiquement",
+            "Chercher la solution sur internet directement"
+          ],
+          "answer": 2
+        },
+        {
+          "q": "Face à un problème inconnu, tu dois :",
+          "opts": [
+            "Paniquer et demander de l'aide immédiatement",
+            "Décomposer le problème en sous-problèmes",
+            "Abandonner et passer à autre chose",
+            "Faire semblant de comprendre"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Quel est le meilleur outil de gestion du temps ?",
+          "opts": [
+            "Mémoriser toutes les tâches",
+            "Travailler sans pause",
+            "Prioriser par urgence et importance",
+            "Toujours commencer par les tâches faciles"
+          ],
+          "answer": 2
+        }
       ]
     },
     {
@@ -900,11 +1065,56 @@
       "color": "var(--success)",
       "bg": "rgba(16,185,129,0.1)",
       "questions": [
-        { "q": "Combien de fois la lettre 'e' apparaît dans 'développement' ?", "opts": ["3", "4", "5", "2"], "answer": 1 },
-        { "q": "Trouve l'erreur : 'Le programme sest terminer sans erreuur'", "opts": ["sest (manque apostrophe) + terminer (mauvaise forme) + erreuur (double u)", "Seulement 'sest'", "Seulement 'erreuur'", "Il n'y a pas d'erreur"], "answer": 0 },
-        { "q": "Quelle différence entre ces deux codes : if(x=1) et if(x==1) ?", "opts": ["Aucune différence", "Le premier assigne x, le second compare x", "Le premier compare x, le second assigne x", "Les deux sont incorrects"], "answer": 1 },
-        { "q": "Dans la liste [1, 2, 3, 4, 5], quel est le 3ème élément ?", "opts": ["2", "3", "4", "1"], "answer": 1 },
-        { "q": "Repère la différence : 'apprentissage' vs 'aprentissage'", "opts": ["Aucune différence", "Il manque un 'p' dans le second", "Il manque un 's' dans le second", "Il manque un 't' dans le second"], "answer": 1 }
+        {
+          "q": "Combien de fois la lettre 'e' apparaît dans 'développement' ?",
+          "opts": [
+            "3",
+            "4",
+            "5",
+            "2"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Trouve l'erreur : 'Le programme sest terminer sans erreuur'",
+          "opts": [
+            "sest (manque apostrophe) + terminer (mauvaise forme) + erreuur (double u)",
+            "Seulement 'sest'",
+            "Seulement 'erreuur'",
+            "Il n'y a pas d'erreur"
+          ],
+          "answer": 0
+        },
+        {
+          "q": "Quelle différence entre ces deux codes : if(x=1) et if(x==1) ?",
+          "opts": [
+            "Aucune différence",
+            "Le premier assigne x, le second compare x",
+            "Le premier compare x, le second assigne x",
+            "Les deux sont incorrects"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Dans la liste [1, 2, 3, 4, 5], quel est le 3ème élément ?",
+          "opts": [
+            "2",
+            "3",
+            "4",
+            "1"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Repère la différence : 'apprentissage' vs 'aprentissage'",
+          "opts": [
+            "Aucune différence",
+            "Il manque un 'p' dans le second",
+            "Il manque un 's' dans le second",
+            "Il manque un 't' dans le second"
+          ],
+          "answer": 1
+        }
       ]
     },
     {
@@ -913,11 +1123,56 @@
       "color": "#EC4899",
       "bg": "rgba(236,72,153,0.1)",
       "questions": [
-        { "q": "Pourquoi souhaites-tu te reconvertir ?", "opts": ["Uniquement pour gagner plus d'argent", "Pour trouver un métier plus épanouissant et durable", "Parce que mon employeur me l'impose", "Par curiosité passagère"], "answer": 1 },
-        { "q": "Combien d'heures par semaine es-tu prêt à consacrer à ta formation ?", "opts": ["Moins de 5h", "5 à 10h", "10 à 20h", "Plus de 20h"], "answer": -1 },
-        { "q": "Face à un module difficile, tu vas :", "opts": ["Abandonner et chercher quelque chose de plus simple", "Persévérer, revoir les bases et demander de l'aide", "Faire semblant de l'avoir compris", "Attendre que quelqu'un le fasse pour toi"], "answer": 1 },
-        { "q": "Quelle affirmation te correspond le mieux ?", "opts": ["Je veux des résultats rapides sans effort", "Je suis prêt à travailler dur sur plusieurs mois", "Je n'aime pas les défis", "Je préfère qu'on me dise exactement quoi faire"], "answer": 1 },
-        { "q": "Comment gères-tu les critiques sur ton travail ?", "opts": ["Je les prends mal et me décourage", "Je les ignore complètement", "Je les analyse pour m'améliorer", "Je me justifie systématiquement"], "answer": 2 }
+        {
+          "q": "Pourquoi souhaites-tu te reconvertir ?",
+          "opts": [
+            "Uniquement pour gagner plus d'argent",
+            "Pour trouver un métier plus épanouissant et durable",
+            "Parce que mon employeur me l'impose",
+            "Par curiosité passagère"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Combien d'heures par semaine es-tu prêt à consacrer à ta formation ?",
+          "opts": [
+            "Moins de 5h",
+            "5 à 10h",
+            "10 à 20h",
+            "Plus de 20h"
+          ],
+          "answer": -1
+        },
+        {
+          "q": "Face à un module difficile, tu vas :",
+          "opts": [
+            "Abandonner et chercher quelque chose de plus simple",
+            "Persévérer, revoir les bases et demander de l'aide",
+            "Faire semblant de l'avoir compris",
+            "Attendre que quelqu'un le fasse pour toi"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Quelle affirmation te correspond le mieux ?",
+          "opts": [
+            "Je veux des résultats rapides sans effort",
+            "Je suis prêt à travailler dur sur plusieurs mois",
+            "Je n'aime pas les défis",
+            "Je préfère qu'on me dise exactement quoi faire"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Comment gères-tu les critiques sur ton travail ?",
+          "opts": [
+            "Je les prends mal et me décourage",
+            "Je les ignore complètement",
+            "Je les analyse pour m'améliorer",
+            "Je me justifie systématiquement"
+          ],
+          "answer": 2
+        }
       ]
     }
   ],
@@ -1445,5 +1700,133 @@
     "users_shown": "{filtered} utilisateur affiché sur {total}",
     "users_shown_plural": "{filtered} utilisateurs affichés sur {total}",
     "users_role_error": "Erreur lors du changement de rôle."
+  },
+  "job_search": "Recherche d'emploi",
+  "portfolio": {
+    "metadata_title": "Portfolio",
+    "title": "Portfolio d'artefacts",
+    "subtitle": "Tes documents professionnels versionnés : CV, lettres, pitchs, stories STAR.",
+    "add": "Nouvel artefact",
+    "title_placeholder": "Titre (ex: CV v2 — poste dev)",
+    "content_placeholder": "Contenu du document…",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "delete": "Supprimer",
+    "empty": "Aucun artefact pour l'instant. Crée ton premier document ou sauvegarde une review.",
+    "error_create": "Erreur lors de la création.",
+    "types": {
+      "RESUME": "CV",
+      "COVER_LETTER": "Lettre de motivation",
+      "IDENTITY_STATEMENT": "Identity statement",
+      "PITCH": "Pitch",
+      "STAR_STORY": "Story STAR",
+      "JOB_PLAN": "Plan de recherche",
+      "OTHER": "Autre"
+    }
+  },
+  "document_review": {
+    "metadata_title": "Review de document",
+    "title": "Review IA de document",
+    "subtitle": "Fais relire ton CV ou ta lettre par l'IA — score, points forts, réécritures.",
+    "upload_file": "Choisir un fichier (PDF/DOCX/TXT)",
+    "paste_text": "…ou colle le texte du document ici",
+    "job_description": "Offre d'emploi ciblée (optionnel — adapte l'analyse aux mots-clés)",
+    "analyze": "Analyser",
+    "analyzing": "Analyse en cours…",
+    "error": "Erreur lors de l'analyse.",
+    "result_title": "Résultat",
+    "strengths": "Points forts",
+    "improvements": "À améliorer",
+    "missing_keywords": "Mots-clés manquants",
+    "rewrites": "Réécritures suggérées",
+    "save_to_portfolio": "Sauvegarder dans le portfolio",
+    "saved": "Sauvegardé",
+    "types": {
+      "RESUME": "CV",
+      "COVER_LETTER": "Lettre de motivation",
+      "OTHER": "Document"
+    }
+  },
+  "interview": {
+    "metadata_title": "Entretien blanc",
+    "title": "Entretien blanc IA",
+    "subtitle": "Entraîne-toi sur des questions réelles, scorées selon la méthode STAR.",
+    "role_placeholder": "Rôle visé (ex: Développeur web junior)",
+    "company_placeholder": "Entreprise (optionnel)",
+    "start": "Lancer la session",
+    "generating": "Génération des questions…",
+    "error": "Une erreur est survenue.",
+    "progress": "Question {current}/{total}",
+    "answer_placeholder": "Ta réponse — pense STAR : Situation, Tâche, Action, Résultat…",
+    "submit_answer": "Envoyer ma réponse",
+    "scoring": "Évaluation…",
+    "feedback_title": "Feedback",
+    "improved_answer": "Voir une version améliorée",
+    "next_question": "Question suivante",
+    "finish": "Terminer",
+    "done_title": "Session terminée !",
+    "done_description": "Recommence avec un autre rôle pour t'entraîner.",
+    "restart": "Nouvelle session",
+    "categories": {
+      "behavioral": "Comportementale",
+      "situational": "Situationnelle",
+      "motivation": "Motivation",
+      "technical": "Technique"
+    },
+    "star": {
+      "situation": "S",
+      "task": "T",
+      "action": "A",
+      "result": "R"
+    }
+  },
+  "career_studio": {
+    "metadata_title": "Career Studio",
+    "title": "Career Studio",
+    "subtitle": "De ton expérience à ton identité professionnelle : tâches → skills → statement → pistes.",
+    "error": "Une erreur est survenue.",
+    "next": "Continuer",
+    "back": "Retour",
+    "regenerate": "Régénérer",
+    "save_to_portfolio": "Sauvegarder dans le portfolio",
+    "saved": "Sauvegardé",
+    "statement_title": "Identity statement",
+    "previous_versions": "Versions précédentes ({count})",
+    "gaps": "À développer :",
+    "steps": {
+      "role": {
+        "title": "Quel rôle as-tu occupé (ou visé) ?",
+        "placeholder": "Ex: Serveur, Assistant administratif, Développeur…",
+        "industry_placeholder": "Secteur (optionnel)"
+      },
+      "tasks": {
+        "title": "Tâches typiques",
+        "hint": "Sélectionne celles que tu as réellement faites."
+      },
+      "skills": {
+        "title": "Tes compétences transférables",
+        "hint": "L'IA a déduit ces skills de tes tâches. Garde celles qui te parlent.",
+        "interests_placeholder": "Centres d'intérêt (séparés par des virgules, optionnel)"
+      },
+      "statement": {
+        "title": "Ton identity statement"
+      },
+      "paths": {
+        "title": "Pistes de carrière"
+      }
+    }
+  },
+  "applications": {
+    "metadata_title": "Mes candidatures",
+    "title": "Tracker de candidatures",
+    "subtitle": "{count} candidature(s) suivie(s).",
+    "empty": "Aucune candidature. Postule à une offre pour la voir apparaître ici.",
+    "statuses": {
+      "PENDING": "En attente",
+      "REVIEWING": "En cours",
+      "ACCEPTED": "Acceptée",
+      "REJECTED": "Refusée",
+      "WITHDRAWN": "Retirée"
+    }
   }
 }

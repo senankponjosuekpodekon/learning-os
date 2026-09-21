@@ -21,6 +21,79 @@ router.get("/", async (req, res) => {
   }
 })
 
+// Kanban "job tracker" : candidatures de l'apprenant groupées par statut.
+router.get("/applications/mine", authMiddleware, async (req, res) => {
+  try {
+    const applications = await db.jobApplication.findMany({
+      where: { userId: req.user!.userId },
+      include: {
+        jobOffer: {
+          select: {
+            id: true,
+            title: true,
+            location: true,
+            contractType: true,
+            company: { select: { id: true, name: true, logoUrl: true } },
+          },
+        },
+      },
+      orderBy: { updatedAt: "desc" },
+    })
+
+    const kanban: Record<string, typeof applications> = {
+      PENDING: [],
+      REVIEWING: [],
+      ACCEPTED: [],
+      REJECTED: [],
+      WITHDRAWN: [],
+    }
+    for (const app of applications) {
+      ;(kanban[app.status] ?? kanban.PENDING).push(app)
+    }
+
+    res.json({ kanban, total: applications.length })
+  } catch (err) {
+    logger.error("[APPLICATIONS_MINE]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
+const updateApplicationSchema = z.object({
+  status: z.enum(["PENDING", "REVIEWING", "ACCEPTED", "REJECTED", "WITHDRAWN"]).optional(),
+  notes: z.string().max(2000).optional().nullable(),
+})
+
+// Met à jour le statut/notes d'une candidature (drag & drop kanban côté front).
+router.patch("/applications/:id", authMiddleware, async (req, res) => {
+  try {
+    const parsed = updateApplicationSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: "Données invalides." })
+      return
+    }
+
+    const application = await db.jobApplication.findFirst({
+      where: { id: req.params.id, userId: req.user!.userId },
+    })
+    if (!application) {
+      res.status(404).json({ error: "Candidature introuvable." })
+      return
+    }
+
+    const updated = await db.jobApplication.update({
+      where: { id: application.id },
+      data: {
+        ...(parsed.data.status ? { status: parsed.data.status } : {}),
+        ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes } : {}),
+      },
+    })
+    res.json({ application: updated })
+  } catch (err) {
+    logger.error("[APPLICATION_PATCH]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
 router.get("/:id", optionalAuthMiddleware, async (req, res) => {
   try {
     const offer = await db.jobOffer.findUnique({

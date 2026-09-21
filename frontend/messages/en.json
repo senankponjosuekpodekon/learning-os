@@ -26,7 +26,8 @@
     "tracks": "Tracks",
     "approach": "Approach",
     "pricing": "Pricing",
-    "start": "Start"
+    "start": "Start",
+    "job_search": "Recherche d'emploi"
   },
   "home": {
     "title": "Learn. Practice. Get hired.",
@@ -103,28 +104,70 @@
     "hero_cta_primary": "Start now",
     "hero_cta_secondary": "Browse tracks",
     "stats": [
-      { "value": "+120", "label": "modules generated" },
-      { "value": "92%", "label": "active learners every week" },
-      { "value": "4 roles", "label": "Admin · Reviewer · Pedagogue · Company" }
+      {
+        "value": "+120",
+        "label": "modules generated"
+      },
+      {
+        "value": "92%",
+        "label": "active learners every week"
+      },
+      {
+        "value": "4 roles",
+        "label": "Admin · Reviewer · Pedagogue · Company"
+      }
     ],
     "pillars": [
-      { "title": "Rigor", "description": "22h42 daily deadlines, strict grader, transparent scoring." },
-      { "title": "AI for learning", "description": "Review questions, voice feedback, modular brief generation." },
-      { "title": "Community", "description": "Virtual cohort, forum, leaderboard, promo lead, events." }
+      {
+        "title": "Rigor",
+        "description": "22h42 daily deadlines, strict grader, transparent scoring."
+      },
+      {
+        "title": "AI for learning",
+        "description": "Review questions, voice feedback, modular brief generation."
+      },
+      {
+        "title": "Community",
+        "description": "Virtual cohort, forum, leaderboard, promo lead, events."
+      }
     ],
     "roadmap_title": "Our roadmap",
     "roadmap_subtitle": "Since 2026, we defined three phases to deliver a full experience: robust learning engine, generative AI, then a company and alumni ecosystem.",
     "milestones": [
-      { "title": "Phase 1 – Learning engine", "description": "Modules, grader, GPA, seriousness score, certificates.", "status": "done", "date": "Q3 2026" },
-      { "title": "Phase 2 – Generative AI", "description": "Personalized tracks, auto briefs, advanced AI review.", "status": "in-progress", "date": "Q4 2026" },
-      { "title": "Phase 3 – Company ecosystem", "description": "Offer matching, partners, company dashboard.", "status": "upcoming", "date": "2027" }
+      {
+        "title": "Phase 1 – Learning engine",
+        "description": "Modules, grader, GPA, seriousness score, certificates.",
+        "status": "done",
+        "date": "Q3 2026"
+      },
+      {
+        "title": "Phase 2 – Generative AI",
+        "description": "Personalized tracks, auto briefs, advanced AI review.",
+        "status": "in-progress",
+        "date": "Q4 2026"
+      },
+      {
+        "title": "Phase 3 – Company ecosystem",
+        "description": "Offer matching, partners, company dashboard.",
+        "status": "upcoming",
+        "date": "2027"
+      }
     ],
     "roles_title": "Roles & governance",
     "roles_description": "Each cohort has an identified leader and multi-role follow-up: admins orchestrate, pedagogues support, reviewers evaluate, companies recruit.",
     "leadership": [
-      { "role": "Pedagogy", "content": "Module design, correction standards, human support at 4 intervention levels." },
-      { "role": "Company", "content": "GPA matching, internship/job offers, real-time partner tracking." },
-      { "role": "Learner", "content": "Autonomous track, AI coach, personal analytics, verifiable certificates." }
+      {
+        "role": "Pedagogy",
+        "content": "Module design, correction standards, human support at 4 intervention levels."
+      },
+      {
+        "role": "Company",
+        "content": "GPA matching, internship/job offers, real-time partner tracking."
+      },
+      {
+        "role": "Learner",
+        "content": "Autonomous track, AI coach, personal analytics, verifiable certificates."
+      }
     ],
     "commitment_title": "Learner commitment",
     "commitment_list": [
@@ -801,21 +844,53 @@
     "step_1_title": "Your goals",
     "step_1_desc": "Tell us why you're joining Learning OS to personalize your track.",
     "goal_question": "Your main goal",
-    "goal_options": ["Completely change careers", "Deepen my field", "Prepare for an internship / work-study", "Launch a personal project"],
+    "goal_options": [
+      "Completely change careers",
+      "Deepen my field",
+      "Prepare for an internship / work-study",
+      "Launch a personal project"
+    ],
     "sector_question": "Vertical you're interested in",
-    "sector_options": ["Digital & Tech", "Industry", "Energy", "Health", "Logistics"],
+    "sector_options": [
+      "Digital & Tech",
+      "Industry",
+      "Energy",
+      "Health",
+      "Logistics"
+    ],
     "step_2_title": "Availability",
     "step_2_desc": "Let's calibrate the work pace and the 22h42 deadlines.",
     "hours_question": "Hours per week",
-    "hours_options": ["<10h", "10-20h", "20-30h", "30h+"],
+    "hours_options": [
+      "<10h",
+      "10-20h",
+      "20-30h",
+      "30h+"
+    ],
     "schedule_question": "Preferred time slots",
-    "schedule_options": ["Morning", "Afternoon", "Evening", "Weekend"],
+    "schedule_options": [
+      "Morning",
+      "Afternoon",
+      "Evening",
+      "Weekend"
+    ],
     "step_3_title": "Your experience",
     "step_3_desc": "Understand your starting point to adapt the entry test.",
     "level_question": "Your current level",
-    "level_options": ["Complete beginner", "Self-taught", "Bootcamp", "Professional experience"],
+    "level_options": [
+      "Complete beginner",
+      "Self-taught",
+      "Bootcamp",
+      "Professional experience"
+    ],
     "stack_question": "Technologies mastered",
-    "stack_options": ["HTML/CSS", "JavaScript", "Python", "SQL", "None for now"],
+    "stack_options": [
+      "HTML/CSS",
+      "JavaScript",
+      "Python",
+      "SQL",
+      "None for now"
+    ],
     "back": "Back",
     "continue": "Continue",
     "preparing": "Preparing...",
@@ -874,11 +949,56 @@
       "color": "var(--primary)",
       "bg": "rgba(99,102,241,0.1)",
       "questions": [
-        { "q": "If all A are B, and all B are C, then:", "opts": ["All A are C", "All C are A", "Some C are A", "None of these"], "answer": 0 },
-        { "q": "What is the logical sequence? 2, 4, 8, 16, ___", "opts": ["24", "32", "20", "18"], "answer": 1 },
-        { "q": "If DOG = 38, and CAT = 35, then COW = ?", "opts": ["46", "50", "48", "44"], "answer": 0 },
-        { "q": "A train leaves at 8am and takes 2h30. It arrives at:", "opts": ["10am", "10:15am", "10:30am", "11am"], "answer": 2 },
-        { "q": "3 workers make 3 parts in 3 hours. How many do 6 workers make in 6 hours?", "opts": ["6", "9", "12", "18"], "answer": 2 }
+        {
+          "q": "If all A are B, and all B are C, then:",
+          "opts": [
+            "All A are C",
+            "All C are A",
+            "Some C are A",
+            "None of these"
+          ],
+          "answer": 0
+        },
+        {
+          "q": "What is the logical sequence? 2, 4, 8, 16, ___",
+          "opts": [
+            "24",
+            "32",
+            "20",
+            "18"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "If DOG = 38, and CAT = 35, then COW = ?",
+          "opts": [
+            "46",
+            "50",
+            "48",
+            "44"
+          ],
+          "answer": 0
+        },
+        {
+          "q": "A train leaves at 8am and takes 2h30. It arrives at:",
+          "opts": [
+            "10am",
+            "10:15am",
+            "10:30am",
+            "11am"
+          ],
+          "answer": 2
+        },
+        {
+          "q": "3 workers make 3 parts in 3 hours. How many do 6 workers make in 6 hours?",
+          "opts": [
+            "6",
+            "9",
+            "12",
+            "18"
+          ],
+          "answer": 2
+        }
       ]
     },
     {
@@ -887,11 +1007,56 @@
       "color": "var(--warning)",
       "bg": "rgba(245,158,11,0.1)",
       "questions": [
-        { "q": "You have an urgent project and an unhappy client. What do you do first?", "opts": ["Finish the project, the client can wait", "Contact the client to explain the situation", "Ignore the client, it's not urgent", "Abandon the project"], "answer": 1 },
-        { "q": "You need to learn a complex concept in 24h. Which strategy?", "opts": ["Read all documentation at once", "Break it into small parts and practice each", "Watch videos on fast-forward", "Ask someone to explain everything"], "answer": 1 },
-        { "q": "What is the best way to debug a program?", "opts": ["Rewrite everything from scratch", "Test randomly until it works", "Isolate each part and test methodically", "Search the internet for the solution directly"], "answer": 2 },
-        { "q": "When facing an unknown problem, you should:", "opts": ["Panic and ask for help immediately", "Break the problem into sub-problems", "Give up and move on", "Pretend to understand"], "answer": 1 },
-        { "q": "What is the best time management tool?", "opts": ["Memorize every task", "Work without breaks", "Prioritize by urgency and importance", "Always start with easy tasks"], "answer": 2 }
+        {
+          "q": "You have an urgent project and an unhappy client. What do you do first?",
+          "opts": [
+            "Finish the project, the client can wait",
+            "Contact the client to explain the situation",
+            "Ignore the client, it's not urgent",
+            "Abandon the project"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "You need to learn a complex concept in 24h. Which strategy?",
+          "opts": [
+            "Read all documentation at once",
+            "Break it into small parts and practice each",
+            "Watch videos on fast-forward",
+            "Ask someone to explain everything"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "What is the best way to debug a program?",
+          "opts": [
+            "Rewrite everything from scratch",
+            "Test randomly until it works",
+            "Isolate each part and test methodically",
+            "Search the internet for the solution directly"
+          ],
+          "answer": 2
+        },
+        {
+          "q": "When facing an unknown problem, you should:",
+          "opts": [
+            "Panic and ask for help immediately",
+            "Break the problem into sub-problems",
+            "Give up and move on",
+            "Pretend to understand"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "What is the best time management tool?",
+          "opts": [
+            "Memorize every task",
+            "Work without breaks",
+            "Prioritize by urgency and importance",
+            "Always start with easy tasks"
+          ],
+          "answer": 2
+        }
       ]
     },
     {
@@ -900,11 +1065,56 @@
       "color": "var(--success)",
       "bg": "rgba(16,185,129,0.1)",
       "questions": [
-        { "q": "How many times does the letter 'e' appear in 'développement' ?", "opts": ["3", "4", "5", "2"], "answer": 1 },
-        { "q": "Find the errors: 'Le programme sest terminer sans erreuur'", "opts": ["sest (missing apostrophe) + terminer (wrong form) + erreuur (double u)", "Only 'sest'", "Only 'erreuur'", "No error"], "answer": 0 },
-        { "q": "What is the difference between these two codes: if(x=1) and if(x==1)?", "opts": ["No difference", "The first assigns x, the second compares x", "The first compares x, the second assigns x", "Both are wrong"], "answer": 1 },
-        { "q": "In the list [1, 2, 3, 4, 5], what is the 3rd element?", "opts": ["2", "3", "4", "1"], "answer": 1 },
-        { "q": "Spot the difference: 'apprentissage' vs 'aprentissage'", "opts": ["No difference", "A 'p' is missing in the second", "An 's' is missing in the second", "A 't' is missing in the second"], "answer": 1 }
+        {
+          "q": "How many times does the letter 'e' appear in 'développement' ?",
+          "opts": [
+            "3",
+            "4",
+            "5",
+            "2"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Find the errors: 'Le programme sest terminer sans erreuur'",
+          "opts": [
+            "sest (missing apostrophe) + terminer (wrong form) + erreuur (double u)",
+            "Only 'sest'",
+            "Only 'erreuur'",
+            "No error"
+          ],
+          "answer": 0
+        },
+        {
+          "q": "What is the difference between these two codes: if(x=1) and if(x==1)?",
+          "opts": [
+            "No difference",
+            "The first assigns x, the second compares x",
+            "The first compares x, the second assigns x",
+            "Both are wrong"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "In the list [1, 2, 3, 4, 5], what is the 3rd element?",
+          "opts": [
+            "2",
+            "3",
+            "4",
+            "1"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Spot the difference: 'apprentissage' vs 'aprentissage'",
+          "opts": [
+            "No difference",
+            "A 'p' is missing in the second",
+            "An 's' is missing in the second",
+            "A 't' is missing in the second"
+          ],
+          "answer": 1
+        }
       ]
     },
     {
@@ -913,11 +1123,56 @@
       "color": "#EC4899",
       "bg": "rgba(236,72,153,0.1)",
       "questions": [
-        { "q": "Why do you want to retrain?", "opts": ["Only to earn more money", "To find a more fulfilling and sustainable job", "Because my employer requires it", "Out of passing curiosity"], "answer": 1 },
-        { "q": "How many hours per week are you willing to dedicate to your training?", "opts": ["Less than 5h", "5 to 10h", "10 to 20h", "More than 20h"], "answer": -1 },
-        { "q": "When facing a difficult module, you will:", "opts": ["Give up and look for something easier", "Persevere, review the basics and ask for help", "Pretend you understood", "Wait for someone to do it for you"], "answer": 1 },
-        { "q": "Which statement fits you best?", "opts": ["I want quick results without effort", "I am ready to work hard for several months", "I don't like challenges", "I prefer being told exactly what to do"], "answer": 1 },
-        { "q": "How do you handle criticism on your work?", "opts": ["I take it badly and get discouraged", "I ignore it completely", "I analyze it to improve", "I always justify myself"], "answer": 2 }
+        {
+          "q": "Why do you want to retrain?",
+          "opts": [
+            "Only to earn more money",
+            "To find a more fulfilling and sustainable job",
+            "Because my employer requires it",
+            "Out of passing curiosity"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "How many hours per week are you willing to dedicate to your training?",
+          "opts": [
+            "Less than 5h",
+            "5 to 10h",
+            "10 to 20h",
+            "More than 20h"
+          ],
+          "answer": -1
+        },
+        {
+          "q": "When facing a difficult module, you will:",
+          "opts": [
+            "Give up and look for something easier",
+            "Persevere, review the basics and ask for help",
+            "Pretend you understood",
+            "Wait for someone to do it for you"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Which statement fits you best?",
+          "opts": [
+            "I want quick results without effort",
+            "I am ready to work hard for several months",
+            "I don't like challenges",
+            "I prefer being told exactly what to do"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "How do you handle criticism on your work?",
+          "opts": [
+            "I take it badly and get discouraged",
+            "I ignore it completely",
+            "I analyze it to improve",
+            "I always justify myself"
+          ],
+          "answer": 2
+        }
       ]
     }
   ],
@@ -1445,5 +1700,133 @@
     "users_shown": "{filtered} user shown out of {total}",
     "users_shown_plural": "{filtered} users shown out of {total}",
     "users_role_error": "Error changing role."
+  },
+  "job_search": "Job search",
+  "portfolio": {
+    "metadata_title": "Portfolio",
+    "title": "Artifact portfolio",
+    "subtitle": "Your versioned professional documents: resumes, cover letters, pitches, STAR stories.",
+    "add": "New artifact",
+    "title_placeholder": "Title (e.g. Resume v2 — dev role)",
+    "content_placeholder": "Document content…",
+    "save": "Save",
+    "saving": "Saving…",
+    "delete": "Delete",
+    "empty": "No artifacts yet. Create your first document or save a review.",
+    "error_create": "Error while creating.",
+    "types": {
+      "RESUME": "Resume",
+      "COVER_LETTER": "Cover letter",
+      "IDENTITY_STATEMENT": "Identity statement",
+      "PITCH": "Pitch",
+      "STAR_STORY": "STAR story",
+      "JOB_PLAN": "Job search plan",
+      "OTHER": "Other"
+    }
+  },
+  "document_review": {
+    "metadata_title": "Document review",
+    "title": "AI document review",
+    "subtitle": "Get your resume or cover letter reviewed by AI — score, strengths, rewrites.",
+    "upload_file": "Choose a file (PDF/DOCX/TXT)",
+    "paste_text": "…or paste the document text here",
+    "job_description": "Target job posting (optional — tailors the analysis to keywords)",
+    "analyze": "Analyze",
+    "analyzing": "Analyzing…",
+    "error": "Error during analysis.",
+    "result_title": "Result",
+    "strengths": "Strengths",
+    "improvements": "To improve",
+    "missing_keywords": "Missing keywords",
+    "rewrites": "Suggested rewrites",
+    "save_to_portfolio": "Save to portfolio",
+    "saved": "Saved",
+    "types": {
+      "RESUME": "Resume",
+      "COVER_LETTER": "Cover letter",
+      "OTHER": "Document"
+    }
+  },
+  "interview": {
+    "metadata_title": "Mock interview",
+    "title": "AI mock interview",
+    "subtitle": "Practice on real questions, scored with the STAR method.",
+    "role_placeholder": "Target role (e.g. Junior web developer)",
+    "company_placeholder": "Company (optional)",
+    "start": "Start session",
+    "generating": "Generating questions…",
+    "error": "Something went wrong.",
+    "progress": "Question {current}/{total}",
+    "answer_placeholder": "Your answer — think STAR: Situation, Task, Action, Result…",
+    "submit_answer": "Submit my answer",
+    "scoring": "Scoring…",
+    "feedback_title": "Feedback",
+    "improved_answer": "See an improved version",
+    "next_question": "Next question",
+    "finish": "Finish",
+    "done_title": "Session complete!",
+    "done_description": "Restart with another role to keep practicing.",
+    "restart": "New session",
+    "categories": {
+      "behavioral": "Behavioral",
+      "situational": "Situational",
+      "motivation": "Motivation",
+      "technical": "Technical"
+    },
+    "star": {
+      "situation": "S",
+      "task": "T",
+      "action": "A",
+      "result": "R"
+    }
+  },
+  "career_studio": {
+    "metadata_title": "Career Studio",
+    "title": "Career Studio",
+    "subtitle": "From your experience to your professional identity: tasks → skills → statement → paths.",
+    "error": "Something went wrong.",
+    "next": "Continue",
+    "back": "Back",
+    "regenerate": "Regenerate",
+    "save_to_portfolio": "Save to portfolio",
+    "saved": "Saved",
+    "statement_title": "Identity statement",
+    "previous_versions": "Previous versions ({count})",
+    "gaps": "To develop:",
+    "steps": {
+      "role": {
+        "title": "What role did you hold (or are you targeting)?",
+        "placeholder": "E.g. Waiter, Admin assistant, Developer…",
+        "industry_placeholder": "Industry (optional)"
+      },
+      "tasks": {
+        "title": "Typical tasks",
+        "hint": "Select the ones you actually did."
+      },
+      "skills": {
+        "title": "Your transferable skills",
+        "hint": "AI inferred these skills from your tasks. Keep the ones that resonate.",
+        "interests_placeholder": "Interests (comma-separated, optional)"
+      },
+      "statement": {
+        "title": "Your identity statement"
+      },
+      "paths": {
+        "title": "Career paths"
+      }
+    }
+  },
+  "applications": {
+    "metadata_title": "My applications",
+    "title": "Application tracker",
+    "subtitle": "{count} tracked application(s).",
+    "empty": "No applications yet. Apply to an offer to see it here.",
+    "statuses": {
+      "PENDING": "Pending",
+      "REVIEWING": "In review",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn"
+    }
   }
 }

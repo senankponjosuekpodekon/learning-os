@@ -159,6 +159,16 @@ enum DeliverableType {
   PROJECT
 }
 
+enum ArtifactType {
+  RESUME
+  COVER_LETTER
+  IDENTITY_STATEMENT
+  PITCH
+  STAR_STORY
+  JOB_PLAN
+  OTHER
+}
+
 enum EnrollmentStatus {
   ACTIVE
   PAUSED
@@ -208,6 +218,7 @@ model User {
   emailEvents     EmailEvent[]
   company         Company?    @relation(fields: [companyId], references: [id])
   pushSubscriptions PushSubscription[]
+  artifacts       Artifact[]
 
   @@map("users")
 }
@@ -339,6 +350,7 @@ model Module {
   gpaWeight       Int             @default(1)
   pdfUrl          String?
   pdfContent      Json?
+  promptLibrary   Json?
   isPublished     Boolean         @default(false)
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -807,4 +819,25 @@ model Notification {
   user User @relation(fields: [userId], references: [id])
 
   @@map("notifications")
+}
+
+// Artefact produit par l'apprenant (CV, lettre, pitch…) — versionné via parentId.
+model Artifact {
+  id        String       @id @default(cuid())
+  userId    String
+  type      ArtifactType
+  title     String
+  content   String
+  version   Int          @default(1)
+  parentId  String?
+  metadata  Json?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent   Artifact?  @relation("ArtifactVersions", fields: [parentId], references: [id])
+  versions Artifact[] @relation("ArtifactVersions")
+
+  @@index([userId, type])
+  @@map("artifacts")
 }
