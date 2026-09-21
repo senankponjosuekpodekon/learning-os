@@ -3,14 +3,73 @@ import { z } from "zod"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
+import { llmGenerateJson, jsonSchemaSpec, type LLMProvider, type LLMLang } from "../lib/llm"
 
 const router = Router()
 
-const AI_PROVIDER = (process.env.AI_PROVIDER ?? "ollama") as "ollama" | "openai"
-const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434"
-const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5-coder:7b"
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY ?? ""
-const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-4o-mini"
+// Schéma d'un exercice généré (partagé module/track)
+const EXERCISE_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "description", "order", "difficulty", "isDefi"],
+  properties: {
+    title: { type: "string" },
+    description: { type: "string" },
+    order: { type: "number" },
+    difficulty: { type: "number" },
+    isDefi: { type: "boolean" },
+  },
+}
+
+const MODULE_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "description", "exercises", "skills"],
+  properties: {
+    title: { type: "string" },
+    description: { type: "string" },
+    exercises: { type: "array", items: EXERCISE_JSON_SCHEMA },
+    skills: { type: "array", items: { type: "string" } },
+  },
+}
+
+const TRACK_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["name", "description", "targetJob", "levels"],
+  properties: {
+    name: { type: "string" },
+    description: { type: "string" },
+    targetJob: { type: "string" },
+    levels: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "description", "modules"],
+        properties: {
+          name: { type: "string" },
+          description: { type: "string" },
+          modules: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["title", "description", "level", "exercises", "skills"],
+              properties: {
+                title: { type: "string" },
+                description: { type: "string" },
+                level: { type: "string", enum: ["BEGINNER", "INTERMEDIATE", "ADVANCED"] },
+                exercises: { type: "array", items: EXERCISE_JSON_SCHEMA },
+                skills: { type: "array", items: { type: "string" } },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+}
 
 router.use(authMiddleware)
 
@@ -53,11 +112,6 @@ type TrackModuleData = {
   skills: string[]
 }
 
-function cleanJson(raw: string) {
-  const match = raw.match(/\{[\s\S]*\}/)
-  return match ? match[0] : raw
-}
-
 // ─── Module generation ────────────────────────────────────────────────────────
 
 const moduleGenerateSchema = z.object({
@@ -66,6 +120,7 @@ const moduleGenerateSchema = z.object({
   level: z.string().optional(),
   durationDays: z.number().optional(),
   provider: z.string().optional(),
+  lang: z.enum(["FR", "EN"]).optional(),
 })
 
 router.post("/modules/generate", async (req, res) => {
@@ -92,19 +147,16 @@ router.post("/modules/generate", async (req, res) => {
 
     let generated: ModuleData
     let source: "ollama" | "openai" | "fallback"
-    const provider: "ollama" | "openai" = (parsed.data.provider as "ollama" | "openai") ?? AI_PROVIDER
+    const provider = parsed.data.provider as LLMProvider | undefined
+    const admin = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
+    const lang: LLMLang = parsed.data.lang ?? admin?.language ?? "FR"
 
     try {
-      if (provider === "openai") {
-        if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY manquante")
-        generated = await generateModuleWithOpenAI({ topic, level, durationDays, domain, code })
-        source = "openai"
-      } else {
-        generated = await generateModuleWithOllama({ topic, level, durationDays, domain, code })
-        source = "ollama"
-      }
+      const result = await generateModuleWithLLM({ topic, level, durationDays, domain, code, provider, lang })
+      generated = result.data
+      source = result.source
     } catch (err) {
-      logger.warn("[AI_MODULE] provider failed, fallback", { error: err instanceof Error ? err.message : String(err) })
+      logger.warn("[AI_MODULE] providers failed, fallback", { error: err instanceof Error ? err.message : String(err) })
       generated = generateModuleFallback({ topic, level, durationDays, domain, code })
       source = "fallback"
     }
@@ -135,82 +187,18 @@ router.post("/modules/generate", async (req, res) => {
   }
 })
 
-async function generateModuleWithOllama({ topic, level, durationDays, domain, code }: {
-  topic: string; level: string; durationDays: number; domain: string; code: string
-}): Promise<ModuleData> {
-  const levelLabel = level === "ADVANCED" ? "avancé" : level === "INTERMEDIATE" ? "intermédiaire" : "débutant"
-  const prompt = `Tu es un expert en ingénierie pédagogique spécialisé dans le domaine "${domain}".
-Génère un module de formation complet sur le sujet : "${topic}".
-Niveau : ${levelLabel}. Durée : ${durationDays} jours.
-
-Réponds UNIQUEMENT en JSON valide, sans markdown, sans explication, avec cette structure exacte :
-{
-  "title": "Titre du module (50 car max)",
-  "description": "Description pédagogique (150-200 car)",
-  "exercises": [
-    { "title": "Titre exercice 1", "description": "Description exercice 1 (80-120 car)", "order": 1, "difficulty": 1, "isDefi": false },
-    { "title": "Titre exercice 2", "description": "Description exercice 2", "order": 2, "difficulty": 2, "isDefi": false },
-    { "title": "Titre défi", "description": "Description défi", "order": 3, "difficulty": 3, "isDefi": true }
-  ],
-  "skills": [
-    "Compétence 1 acquise",
-    "Compétence 2 acquise",
-    "Compétence 3 acquise"
-  ]
+type RawGeneratedModule = {
+  title?: string
+  description?: string
+  exercises?: Array<{ title: string; description: string; order: number; difficulty: number; isDefi?: boolean }>
+  skills?: string[]
 }
 
-JSON:`
-
-  const res = await fetch(`${OLLAMA_URL}/api/generate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: OLLAMA_MODEL,
-      prompt,
-      stream: false,
-      options: { temperature: 0.7, num_predict: 800 },
-    }),
-    signal: AbortSignal.timeout(60000),
-  })
-
-  if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`)
-  const data = (await res.json()) as { response?: string }
-  const parsed = JSON.parse(cleanJson(data.response ?? "")) as {
-    title?: string; description?: string
-    exercises?: Array<{ title: string; description: string; order: number; difficulty: number; isDefi?: boolean }>
-    skills?: string[]
-  }
-
-  return {
-    code,
-    title: parsed.title ?? `${topic} — ${levelLabel}`,
-    description: parsed.description ?? "",
-    exercises: (parsed.exercises ?? []).map((e, i) => ({
-      title: e.title,
-      description: e.description,
-      order: e.order ?? i + 1,
-      difficulty: Math.min(Math.max(e.difficulty ?? 1, 1), 3),
-      isDefi: e.isDefi ?? false,
-    })),
-    skills: (parsed.skills ?? []).slice(0, 5),
-  }
-}
-
-async function generateModuleWithOpenAI({ topic, level, durationDays, domain, code }: {
-  topic: string; level: string; durationDays: number; domain: string; code: string
-}): Promise<ModuleData> {
+function buildModulePrompt({ topic, level, durationDays, domain }: {
+  topic: string; level: string; durationDays: number; domain: string
+}) {
   const levelLabel = level === "ADVANCED" ? "avancé" : level === "INTERMEDIATE" ? "intermédiaire" : "débutant"
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${OPENAI_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: OPENAI_MODEL,
-      messages: [
-        { role: "system", content: `Tu es un expert en ingénierie pédagogique spécialisé dans le domaine "${domain}". Réponds UNIQUEMENT en JSON valide, sans markdown ni balises de code.` },
-        { role: "user", content: `Génère un module de formation complet sur : "${topic}"
+  return `Génère un module de formation complet sur : "${topic}"
 Niveau : ${levelLabel} | Durée : ${durationDays} jours | Domaine : ${domain}
 
 Structure JSON exacte attendue :
@@ -223,35 +211,39 @@ Structure JSON exacte attendue :
     { "title": "...", "description": "...", "order": 3, "difficulty": 3, "isDefi": true }
   ],
   "skills": ["Compétence 1", "Compétence 2", "Compétence 3"]
-}` },
-      ],
-      temperature: 0.7,
-      max_tokens: 800,
-      response_format: { type: "json_object" },
-    }),
-    signal: AbortSignal.timeout(30000),
+}`
+}
+
+async function generateModuleWithLLM({ topic, level, durationDays, domain, code, provider, lang }: {
+  topic: string; level: string; durationDays: number; domain: string; code: string; provider?: LLMProvider; lang?: LLMLang
+}): Promise<{ data: ModuleData; source: LLMProvider }> {
+  const levelLabel = level === "ADVANCED" ? "avancé" : level === "INTERMEDIATE" ? "intermédiaire" : "débutant"
+  const { data: parsed, source } = await llmGenerateJson<RawGeneratedModule>({
+    system: `Tu es un expert en ingénierie pédagogique spécialisé dans le domaine "${domain}". Réponds UNIQUEMENT en JSON valide, sans markdown ni balises de code.`,
+    prompt: buildModulePrompt({ topic, level, durationDays, domain }),
+    temperature: 0.7,
+    maxTokens: 800,
+    provider,
+    timeoutMs: 60_000,
+    jsonSchema: jsonSchemaSpec("generated_module", MODULE_JSON_SCHEMA),
+    lang,
   })
 
-  if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`)
-  const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
-  const parsed = JSON.parse(data.choices?.[0]?.message?.content ?? "{}") as {
-    title?: string; description?: string
-    exercises?: Array<{ title: string; description: string; order: number; difficulty: number; isDefi?: boolean }>
-    skills?: string[]
-  }
-
   return {
-    code,
-    title: parsed.title ?? `${topic} — ${levelLabel}`,
-    description: parsed.description ?? "",
-    exercises: (parsed.exercises ?? []).map((e, i) => ({
-      title: e.title,
-      description: e.description,
-      order: e.order ?? i + 1,
-      difficulty: Math.min(Math.max(e.difficulty ?? 1, 1), 3),
-      isDefi: e.isDefi ?? false,
-    })),
-    skills: (parsed.skills ?? []).slice(0, 5),
+    source,
+    data: {
+      code,
+      title: parsed.title ?? `${topic} — ${levelLabel}`,
+      description: parsed.description ?? "",
+      exercises: (parsed.exercises ?? []).map((e, i) => ({
+        title: e.title,
+        description: e.description,
+        order: e.order ?? i + 1,
+        difficulty: Math.min(Math.max(e.difficulty ?? 1, 1), 3),
+        isDefi: e.isDefi ?? false,
+      })),
+      skills: (parsed.skills ?? []).slice(0, 5),
+    },
   }
 }
 
@@ -290,6 +282,7 @@ const trackGenerateSchema = z.object({
   modulesPerLevel: z.number().optional(),
   durationDays: z.number().optional(),
   provider: z.string().optional(),
+  lang: z.enum(["FR", "EN"]).optional(),
 })
 
 router.post("/tracks/generate", async (req, res) => {
@@ -320,19 +313,16 @@ router.post("/tracks/generate", async (req, res) => {
 
     let generated: TrackData
     let source: "ollama" | "openai" | "fallback"
-    const provider: "ollama" | "openai" = (parsed.data.provider as "ollama" | "openai") ?? AI_PROVIDER
+    const provider = parsed.data.provider as LLMProvider | undefined
+    const admin = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
+    const lang: LLMLang = parsed.data.lang ?? admin?.language ?? "FR"
 
     try {
-      if (provider === "openai") {
-        if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY manquante")
-        generated = await generateTrackWithOpenAI({ name, targetJob, domain: domain.name, description, levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days })
-        source = "openai"
-      } else {
-        generated = await generateTrackWithOllama({ name, targetJob, domain: domain.name, description, levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days })
-        source = "ollama"
-      }
+      const result = await generateTrackWithLLM({ name, targetJob, domain: domain.name, description, levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days, provider, lang })
+      generated = result.data
+      source = result.source
     } catch (err) {
-      logger.warn("[AI_TRACK] provider failed, fallback", { error: err instanceof Error ? err.message : String(err) })
+      logger.warn("[AI_TRACK] providers failed, fallback", { error: err instanceof Error ? err.message : String(err) })
       generated = generateTrackFallback({ name, targetJob, domain: domain.name, levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days })
       source = "fallback"
     }
@@ -455,45 +445,19 @@ Réponds UNIQUEMENT en JSON valide, sans markdown, avec cette structure exacte :
 JSON :`
 }
 
-async function generateTrackWithOllama(opts: Parameters<typeof buildTrackPrompt>[0]): Promise<TrackData> {
-  const res = await fetch(`${OLLAMA_URL}/api/generate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: OLLAMA_MODEL,
-      prompt: buildTrackPrompt(opts),
-      stream: false,
-      options: { temperature: 0.7, num_predict: 2500 },
-    }),
-    signal: AbortSignal.timeout(120000),
+async function generateTrackWithLLM(opts: Parameters<typeof buildTrackPrompt>[0] & { provider?: LLMProvider; lang?: LLMLang }): Promise<{ data: TrackData; source: LLMProvider }> {
+  const { provider, lang, ...promptOpts } = opts
+  const { data: parsed, source } = await llmGenerateJson<unknown>({
+    system: "Tu es un architecte pédagogique expert en reconversion professionnelle. Réponds UNIQUEMENT en JSON valide, sans markdown ni balises de code.",
+    prompt: buildTrackPrompt(promptOpts),
+    temperature: 0.7,
+    maxTokens: 2500,
+    provider,
+    timeoutMs: 120_000,
+    jsonSchema: jsonSchemaSpec("generated_track", TRACK_JSON_SCHEMA),
+    lang,
   })
-  if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`)
-  const data = (await res.json()) as { response?: string }
-  return normalizeTrackData(JSON.parse(cleanJson(data.response ?? "")))
-}
-
-async function generateTrackWithOpenAI(opts: Parameters<typeof buildTrackPrompt>[0]): Promise<TrackData> {
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${OPENAI_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: OPENAI_MODEL,
-      messages: [
-        { role: "system", content: "Tu es un architecte pédagogique expert en reconversion professionnelle. Réponds UNIQUEMENT en JSON valide, sans markdown ni balises de code." },
-        { role: "user", content: buildTrackPrompt(opts) },
-      ],
-      temperature: 0.7,
-      max_tokens: 2500,
-      response_format: { type: "json_object" },
-    }),
-    signal: AbortSignal.timeout(60000),
-  })
-  if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`)
-  const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
-  return normalizeTrackData(JSON.parse(data.choices?.[0]?.message?.content ?? "{}"))
+  return { data: normalizeTrackData(parsed), source }
 }
 
 function normalizeTrackData(parsed: unknown): TrackData {

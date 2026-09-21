@@ -73,11 +73,14 @@ router.post("/ai", authMiddleware, async (req, res) => {
       return
     }
 
+    const learner = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
+
     const ai = await generateAIReviewQuestions({
       moduleTitle: moduleData.title,
       moduleDescription: moduleData.description,
       exercises: moduleData.exercises.map((e) => ({ title: e.title, description: e.description })),
       skills: moduleData.skills.map((s) => ({ name: s.name })),
+      lang: learner?.language,
     })
 
     const review = await db.review.create({
@@ -126,11 +129,13 @@ router.post("/ai/:id/answer", authMiddleware, async (req, res) => {
     }
 
     const questions = (review.questions as AIQuestion[]) ?? []
+    const learner = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
     const result = await scoreAIAnswers({
       moduleTitle: review.module.title,
       moduleDescription: review.module.description,
       questions,
       answers,
+      lang: learner?.language,
     })
 
     const reviewStatus = result.score >= 10 ? "PASSED" : "FAILED"

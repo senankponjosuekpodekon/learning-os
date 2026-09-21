@@ -35,7 +35,8 @@ router.get("/", authMiddleware, async (req, res) => {
 
     const prompt = `L'apprenant suit le parcours "${enrollment.track.name}". Il a validé ${completedCount} modules. Modules en cours : ${inProgress.join(", ") || "aucun"}. Modules échoués récemment : ${failed.join(", ") || "aucun"}. Quels conseils ou recommandations lui donner pour avancer ?`
 
-    const recommendation = await getRecommendations(prompt)
+    const learner = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
+    const recommendation = await getRecommendations(prompt, learner?.language)
 
     res.json({
       track: enrollment.track.name,

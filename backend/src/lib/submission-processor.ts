@@ -1,6 +1,7 @@
 import { db } from "./db"
 import { logger } from "./logger"
 import { fetchWithRetry } from "./fetch-retry"
+import { llmGenerate } from "./llm"
 import { emitSubmissionEvent } from "./submission-events"
 import { sendModuleUnlockedEmail, sendSubmissionResultEmail } from "./email"
 import { issueCertificate } from "./certificate"
@@ -11,8 +12,6 @@ import {
   type SandboxScriptResult,
 } from "./moulinette"
 
-const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434"
-const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "qwen2.5-coder:7b"
 const DEADLINE_HOUR = 22
 const DEADLINE_MINUTE = 42
 const SCRIPT_WEIGHT_FALLBACK = 6
@@ -73,6 +72,7 @@ export async function processSubmissionAsync(args: {
       module: { title: moduleData.title, description: moduleData.description, exercises: moduleData.exercises },
       exam: moduleData.exams[0] ?? null,
       liveChannel: channel,
+      userId,
     })
 
     const now = new Date()
@@ -194,12 +194,14 @@ async function runMoulinette({
   module,
   exam,
   liveChannel,
+  userId,
 }: {
   githubUrl: string | null
   fileUrl: string | null
   module: { title: string; description: string; exercises: Array<{ title: string; description: string }> }
   exam: { gradingCriteria?: unknown; passingScore?: number; maxScore?: number } | null
   liveChannel?: string
+  userId: string
 }): Promise<MoulinetteResult> {
   const checks: CheckResult[] = []
   let scriptResults: SandboxScriptResult[] = []
@@ -266,7 +268,7 @@ async function runMoulinette({
   let aiReview: string | null = null
   if (repoCheck.passed) {
     push({ type: "AI_REVIEW", message: "Analyse IA du dépôt" })
-    aiReview = await generateAIReview({ githubUrl: githubUrl!, module }).catch(() => null)
+    aiReview = await generateAIReview({ githubUrl: githubUrl!, module, userId }).catch(() => null)
   }
 
   return { passed, score: rawScore, details: checks, scriptResults, aiReview }
@@ -430,9 +432,11 @@ async function checkRepoHasContent(repoUrl: string): Promise<CheckResult> {
 async function generateAIReview({
   githubUrl,
   module,
+  userId,
 }: {
   githubUrl: string
   module: { title: string; description: string; exercises: Array<{ title: string; description: string }> }
+  userId: string
 }): Promise<string> {
   const exerciseList = module.exercises.map((e, i) => `${i + 1}. ${e.title}`).join("\n")
 
@@ -448,27 +452,11 @@ Génère un feedback de review en 3-4 phrases :
 - 1 point d'amélioration concret
 - 1 question de compréhension à poser à l'apprenant
 
-Sois direct, concis, en français. Pas de markdown.`
+Sois direct, concis. Pas de markdown.`
 
-  const res = await fetchWithRetry(
-    `${OLLAMA_URL}/api/generate`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: OLLAMA_MODEL,
-        prompt,
-        stream: false,
-        options: { temperature: 0.5, num_predict: 200 },
-      }),
-      signal: AbortSignal.timeout(30000),
-    },
-    { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
-  )
-
-  if (!res.ok) throw new Error(`Ollama ${res.status}`)
-  const data = (await res.json()) as { response?: string }
-  return (data.response ?? "").trim()
+  const learner = await db.user.findUnique({ where: { id: userId }, select: { language: true } })
+  const { text } = await llmGenerate({ prompt, temperature: 0.5, maxTokens: 200, lang: learner?.language })
+  return text
 }
 
 function isAfterDeadline(now: Date, deadline: Date | null | undefined): boolean {
