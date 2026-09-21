@@ -9,6 +9,7 @@ describe("POST /api/stripe/checkout", () => {
     await createUser({ email: "stripe@example.com", password: "password123" })
     const token = await login("stripe@example.com", "password123")
 
+    if (!stripe) throw new Error("STRIPE_SECRET_KEY requis pour ce test")
     const createMock = vi.spyOn(stripe.checkout.sessions, "create").mockResolvedValue({
       url: "https://checkout.stripe.test/session",
     } as any)

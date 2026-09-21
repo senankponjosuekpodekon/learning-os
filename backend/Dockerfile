@@ -9,8 +9,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-cert
 COPY backend/package*.json ./
 RUN npm ci
 
-# Copy backend Prisma schema (url/directUrl déjà injectés) et générer le client
-COPY backend/prisma ./prisma
+# Schéma racine = source de vérité — on injecte url/directUrl comme prisma:schema.
+# (backend/prisma/schema.prisma est une copie générée qui peut dériver.)
+COPY prisma/schema.prisma ./prisma/schema.prisma
+RUN sed -i 's/^datasource db {/datasource db {\n  url      = env("DATABASE_URL")\n  directUrl = env("DIRECT_URL")/' ./prisma/schema.prisma
 RUN DATABASE_URL=postgresql://placeholder:placeholder@localhost:5432/placeholder DIRECT_URL=postgresql://placeholder:placeholder@localhost:5432/placeholder npx prisma generate --schema=./prisma/schema.prisma
 
 # Copy source and build
