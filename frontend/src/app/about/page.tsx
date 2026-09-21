@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { getTranslations } from "next-intl/server"
+import { cookies } from "next/headers"
 import { CheckCircle2, Sparkles, Shield, Users, Flame, Globe, ArrowRight, Play } from "lucide-react"
 
 export async function generateMetadata() {
@@ -48,6 +49,7 @@ function getCommitmentList(t: Awaited<ReturnType<typeof getTranslations>>) {
 
 export default async function AboutPage() {
   const t = await getTranslations("about")
+  const isLoggedIn = !!(await cookies()).get("auth-token")?.value
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -80,7 +82,7 @@ export default async function AboutPage() {
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link
-                  href="/auth/register"
+                  href={isLoggedIn ? "/dashboard" : "/auth/register"}
                   prefetch
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white"
                   style={{ background: "var(--primary)" }}

@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api"
 import { getTranslations } from "next-intl/server"
+import { cookies } from "next/headers"
 import Link from "next/link"
 import { ArrowRight, Clock, TrendingUp, Users, ChevronRight } from "lucide-react"
 
@@ -64,6 +65,7 @@ export default async function DomainsPage() {
   const domains: Domain[] = data.domains ?? []
 
   const totalTracks = domains.reduce((acc, d) => acc + d.tracks.length, 0)
+  const isLoggedIn = !!(await cookies()).get("auth-token")?.value
 
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
@@ -221,7 +223,7 @@ export default async function DomainsPage() {
             {t("cta_description")}
           </p>
           <Link
-            href="/auth/register"
+            href={isLoggedIn ? "/onboarding/entry-test" : "/auth/register"}
             className="inline-flex items-center gap-2 text-white px-6 py-3 rounded-xl font-medium text-sm"
             style={{ background: "var(--primary)" }}
           >

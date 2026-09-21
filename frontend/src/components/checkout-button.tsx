@@ -24,6 +24,11 @@ export function CheckoutButton({ plan, trackId, children, className, style }: Ch
         method: "POST",
         body: JSON.stringify({ plan, trackId }),
       })
+      if (res.status === 401) {
+        // Non connecté → inscription d'abord, le checkout requiert un compte.
+        window.location.href = "/auth/register"
+        return
+      }
       const data = (await res.json()) as { url?: string; error?: string }
       if (!res.ok || !data.url) {
         throw new Error(data.error || "Impossible de démarrer le paiement.")

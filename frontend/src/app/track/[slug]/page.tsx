@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api"
 import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
+import { cookies } from "next/headers"
 import Link from "next/link"
 import { ArrowRight, Clock, Flame, Target, Users, BookOpen, Calendar, Shield } from "lucide-react"
 import { CheckoutButton } from "@/components/checkout-button"
@@ -64,6 +65,7 @@ async function getTrack(slug: string): Promise<Track | null> {
 export default async function PublicTrackPage({ params }: { params: Promise<{ slug: string }> }) {
   const t = await getTranslations("track_page")
   const { slug } = await params
+  const isLoggedIn = !!(await cookies()).get("auth-token")?.value
 
   const track = await getTrack(slug)
 
@@ -115,7 +117,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
                 {t("join_promo")} <ArrowRight className="w-4 h-4" />
               </CheckoutButton>
               <Link
-                href="/onboarding/entry-test"
+                href={isLoggedIn ? "/onboarding/entry-test" : "/auth/register"}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold"
                 style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}
               >
@@ -258,7 +260,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
             <Link href="/pricing" prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl text-white" style={{ background: "var(--primary)" }}>
               {t("view_offers")}
             </Link>
-            <Link href="/auth/register" prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl" style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}>
+            <Link href={isLoggedIn ? "/dashboard" : "/auth/register"} prefetch className="text-sm font-medium px-4 py-2.5 rounded-xl" style={{ border: "1px solid var(--border)", color: "var(--foreground)" }}>
               {t("create_account")}
             </Link>
           </div>
