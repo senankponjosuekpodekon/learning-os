@@ -13,15 +13,14 @@ export function useTheme() {
 }
 
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark")
-
-  useEffect(() => {
-    const saved = typeof window !== "undefined" ? (localStorage.getItem("theme") as Theme | null) : null
-    const prefersDark = typeof window !== "undefined" ? window.matchMedia("(prefers-color-scheme: dark)").matches : true
-    const initial = saved ?? (prefersDark ? "dark" : "light")
-    setTheme(initial)
-    document.documentElement.setAttribute("data-theme", initial)
-  }, [])
+  // Init depuis l'attribut data-theme posé par le script inline du layout (pas de flip post-hydratation).
+  const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof document !== "undefined") {
+      const attr = document.documentElement.getAttribute("data-theme")
+      if (attr === "light" || attr === "dark") return attr
+    }
+    return "dark"
+  })
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme)
