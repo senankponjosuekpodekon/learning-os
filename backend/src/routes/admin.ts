@@ -1290,4 +1290,67 @@ router.get("/offers/:id/candidates", async (req, res) => {
   }
 })
 
+// ─── Prompts IA : overrides admin ─────────────────────────────────────────────
+
+const promptKeySchema = z.enum([
+  "document_review",
+  "interview.questions",
+  "interview.score",
+  "career_studio.tasks",
+  "career_studio.skills",
+  "career_studio.statement",
+  "career_studio.paths",
+])
+
+// Liste les clés connues + overrides existants.
+router.get("/prompts", async (_req, res) => {
+  try {
+    const overrides = await db.promptOverride.findMany({ orderBy: { key: "asc" } })
+    res.json({
+      keys: promptKeySchema.options,
+      overrides: Object.fromEntries(overrides.map((o) => [o.key, { prompt: o.prompt, updatedAt: o.updatedAt }])),
+    })
+  } catch (err) {
+    logger.error("[ADMIN_PROMPTS]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
+// Crée/remplace un override de prompt.
+router.put("/prompts/:key", async (req, res) => {
+  try {
+    const key = promptKeySchema.safeParse(req.params.key)
+    const body = z.object({ prompt: z.string().min(10).max(20000) }).safeParse(req.body)
+    if (!key.success || !body.success) {
+      res.status(400).json({ error: "key invalide ou prompt trop court/vide." })
+      return
+    }
+    const override = await db.promptOverride.upsert({
+      where: { key: key.data },
+      create: { key: key.data, prompt: body.data.prompt, updatedBy: req.user!.userId },
+      update: { prompt: body.data.prompt, updatedBy: req.user!.userId },
+    })
+    res.json({ override })
+  } catch (err) {
+    logger.error("[ADMIN_PROMPT_PUT]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
+// Supprime un override → retour au prompt par défaut.
+router.delete("/prompts/:key", async (req, res) => {
+  try {
+    const key = promptKeySchema.safeParse(req.params.key)
+    if (!key.success) {
+      res.status(400).json({ error: "key invalide." })
+      return
+    }
+    await db.promptOverride.deleteMany({ where: { key: key.data } })
+    res.json({ ok: true })
+  } catch (err) {
+    logger.error("[ADMIN_PROMPT_DELETE]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
 export default router

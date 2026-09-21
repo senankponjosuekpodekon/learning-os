@@ -6,6 +6,7 @@ import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { generateAIReviewQuestions, scoreAIAnswers, generateInterviewQuestions, scoreInterviewAnswer, type AIAnswer, type AIQuestion } from "../lib/review"
 import { reviewDocument, extractTextFromBuffer, type DocumentKind } from "../lib/document-review"
+import { consumeAiQuota } from "../lib/ai-quota"
 
 const router = Router()
 
@@ -202,6 +203,16 @@ router.post("/document", authMiddleware, docUpload.single("file"), async (req, r
       return
     }
 
+    const quota = await consumeAiQuota(req.user!.userId, "document_review")
+    if (!quota.allowed) {
+      res.status(429).json({
+        error: "Quota gratuit mensuel atteint pour la review de documents.",
+        upgradeRequired: true,
+        limit: quota.limit,
+      })
+      return
+    }
+
     const learner = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
     try {
       const result = await reviewDocument({
@@ -239,6 +250,16 @@ router.post("/interview/questions", authMiddleware, async (req, res) => {
       res.status(400).json({ error: "role requis." })
       return
     }
+    const quota = await consumeAiQuota(req.user!.userId, "interview")
+    if (!quota.allowed) {
+      res.status(429).json({
+        error: "Quota gratuit mensuel atteint pour les entretiens blancs.",
+        upgradeRequired: true,
+        limit: quota.limit,
+      })
+      return
+    }
+
     const learner = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
     try {
       const result = await generateInterviewQuestions({ ...parsed.data, lang: learner?.language })

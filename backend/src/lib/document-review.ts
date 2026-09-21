@@ -1,4 +1,5 @@
 import { llmGenerateJson, jsonSchemaSpec, type LLMLang } from "./llm"
+import { getPrompt } from "./prompts"
 
 export type DocumentKind = "RESUME" | "COVER_LETTER" | "OTHER"
 
@@ -93,7 +94,7 @@ export async function reviewDocument({
     ? `\nOffre d'emploi ciblée (adapte l'analyse aux mots-clés et exigences de cette offre) :\n${jobDescription}\n`
     : ""
 
-  const prompt = `Tu es un recruteur senior qui relit ${kindLabel} d'un candidat en reconversion professionnelle.
+  const defaultPrompt = `Tu es un recruteur senior qui relit ${kindLabel} d'un candidat en reconversion professionnelle.
 
 Document à analyser :
 """
@@ -113,6 +114,13 @@ ${jobSection}
 }
 
 Règles : score sur 20, exigeant mais bienveillant. Si aucune offre n'est fournie, missingKeywords peut être vide. Propose 2-4 rewrittenExcerpts maximum, tirés du document réel. JSON :`
+
+  // Override admin possible (clé "document_review") — placeholders : {{kindLabel}}, {{documentText}}, {{jobSection}}.
+  const prompt = await getPrompt("document_review", defaultPrompt, {
+    kindLabel,
+    documentText: documentText.slice(0, 12000),
+    jobSection,
+  })
 
   const { data: parsed } = await llmGenerateJson<Partial<DocumentReviewResult>>({
     prompt,

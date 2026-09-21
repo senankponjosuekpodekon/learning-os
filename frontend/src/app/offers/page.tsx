@@ -1,7 +1,7 @@
 import { apiFetch } from "@/lib/api"
 import { getTranslations } from "next-intl/server"
 import Link from "next/link"
-import { Building2, MapPin, Clock, GraduationCap } from "lucide-react"
+import { Building2, MapPin, Clock, GraduationCap, Sparkles, ArrowRight } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 
 export async function generateMetadata() {
@@ -51,6 +51,20 @@ export default async function OffersPage() {
         <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
           {t("subtitle")}
         </p>
+
+        {/* CTA acquisition : visiteur jobboard → outils IA gratuits → upsell parcours */}
+        <Link
+          href="/dashboard/job-search"
+          className="flex items-center gap-4 rounded-2xl p-5 mb-6 transition-all hover:scale-[1.005]"
+          style={{ background: "linear-gradient(135deg, rgba(99,102,241,0.12), rgba(14,165,233,0.06))", border: "1px solid rgba(99,102,241,0.25)" }}
+        >
+          <Sparkles className="w-6 h-6 flex-shrink-0" style={{ color: "var(--primary)" }} />
+          <div className="flex-1">
+            <p className="font-semibold text-sm">{t("tools_cta_title")}</p>
+            <p className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>{t("tools_cta_description")}</p>
+          </div>
+          <ArrowRight className="w-4 h-4 flex-shrink-0" style={{ color: "var(--primary)" }} />
+        </Link>
 
         <div className="space-y-4">
           {offers.map((offer) => (

@@ -1331,7 +1331,9 @@
     "network_error": "Erreur réseau.",
     "notes_placeholder": "Message optionnel pour l'entreprise...",
     "detail_gpa_min": "GPA min {value}",
-    "detail_seriousness_min": "Sérieux min {value}"
+    "detail_seriousness_min": "Sérieux min {value}",
+    "tools_cta_title": "Booste ta candidature avec nos outils IA gratuits",
+    "tools_cta_description": "Review de CV, entretien blanc, career studio — crée un compte pour en profiter."
   },
   "admin_dashboard": {
     "title": "Vue d'ensemble",
@@ -1699,7 +1701,8 @@
     "users_empty": "Aucun utilisateur.",
     "users_shown": "{filtered} utilisateur affiché sur {total}",
     "users_shown_plural": "{filtered} utilisateurs affichés sur {total}",
-    "users_role_error": "Erreur lors du changement de rôle."
+    "users_role_error": "Erreur lors du changement de rôle.",
+    "nav_prompts": "Prompts IA"
   },
   "job_search": "Recherche d'emploi",
   "portfolio": {
@@ -1814,7 +1817,8 @@
       "paths": {
         "title": "Pistes de carrière"
       }
-    }
+    },
+    "fill_gaps_cta": "Combler ces gaps avec un parcours"
   },
   "applications": {
     "metadata_title": "Mes candidatures",
@@ -1828,5 +1832,22 @@
       "REJECTED": "Refusée",
       "WITHDRAWN": "Retirée"
     }
+  },
+  "upgrade": {
+    "title": "Quota gratuit atteint",
+    "description": "Tu as utilisé tes {limit} usages gratuits ce mois-ci. Passe à un parcours pour un accès illimité.",
+    "cta": "Découvrir les parcours"
+  },
+  "admin_prompts": {
+    "metadata_title": "Prompts IA",
+    "title": "Prompts IA",
+    "subtitle": "Surcharge les prompts des outils IA. Vide = prompt par défaut.",
+    "hint": "Placeholders disponibles : {{role}}, {{industry}}, {{taskList}}, {{source}}, {{profile}}, {{skills}}, {{interests}}, {{company}}, {{context}}, {{count}}, {{question}}, {{answer}}, {{kindLabel}}, {{documentText}}, {{jobSection}}. Laisse vide pour utiliser le prompt par défaut.",
+    "overridden": "Personnalisé",
+    "placeholder": "Prompt personnalisé (laisse vide pour le défaut)…",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "reset": "Réinitialiser",
+    "error": "Erreur lors de l'enregistrement."
   }
 }

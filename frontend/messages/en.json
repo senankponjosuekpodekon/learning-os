@@ -1331,7 +1331,9 @@
     "network_error": "Network error.",
     "notes_placeholder": "Optional message for the company...",
     "detail_gpa_min": "Min GPA {value}",
-    "detail_seriousness_min": "Min seriousness {value}"
+    "detail_seriousness_min": "Min seriousness {value}",
+    "tools_cta_title": "Boost your application with our free AI tools",
+    "tools_cta_description": "Resume review, mock interview, career studio — create an account to use them."
   },
   "admin_dashboard": {
     "title": "Overview",
@@ -1699,7 +1701,8 @@
     "users_empty": "No users.",
     "users_shown": "{filtered} user shown out of {total}",
     "users_shown_plural": "{filtered} users shown out of {total}",
-    "users_role_error": "Error changing role."
+    "users_role_error": "Error changing role.",
+    "nav_prompts": "AI Prompts"
   },
   "job_search": "Job search",
   "portfolio": {
@@ -1814,7 +1817,8 @@
       "paths": {
         "title": "Career paths"
       }
-    }
+    },
+    "fill_gaps_cta": "Fill these gaps with a track"
   },
   "applications": {
     "metadata_title": "My applications",
@@ -1828,5 +1832,22 @@
       "REJECTED": "Rejected",
       "WITHDRAWN": "Withdrawn"
     }
+  },
+  "upgrade": {
+    "title": "Free quota reached",
+    "description": "You've used your {limit} free uses this month. Upgrade to a track for unlimited access.",
+    "cta": "Discover tracks"
+  },
+  "admin_prompts": {
+    "metadata_title": "AI Prompts",
+    "title": "AI Prompts",
+    "subtitle": "Override the AI tools' prompts. Empty = default prompt.",
+    "hint": "Available placeholders: {{role}}, {{industry}}, {{taskList}}, {{source}}, {{profile}}, {{skills}}, {{interests}}, {{company}}, {{context}}, {{count}}, {{question}}, {{answer}}, {{kindLabel}}, {{documentText}}, {{jobSection}}. Leave empty to use the default prompt.",
+    "overridden": "Customized",
+    "placeholder": "Custom prompt (leave empty for default)…",
+    "save": "Save",
+    "saved": "Saved",
+    "reset": "Reset",
+    "error": "Error while saving."
   }
 }

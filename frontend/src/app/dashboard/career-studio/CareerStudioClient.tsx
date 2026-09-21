@@ -2,7 +2,9 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
 import { apiFetch } from "@/lib/api"
+import { UpgradeBanner } from "@/components/upgrade-banner"
 import { Loader2, ArrowRight, ArrowLeft, RefreshCw, Save, CheckCircle } from "lucide-react"
 
 type Task = { id: string; label: string }
@@ -21,6 +23,7 @@ export default function CareerStudioClient() {
   const t = useTranslations("career_studio")
   const [step, setStep] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [quotaLimit, setQuotaLimit] = useState<number | null>(null)
   const [error, setError] = useState("")
 
   const [role, setRole] = useState("")
@@ -42,6 +45,10 @@ export default function CareerStudioClient() {
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
+      if (res.status === 429 && data.upgradeRequired) {
+        setQuotaLimit(data.limit ?? 3)
+        return null
+      }
       setError(data.error ?? t("error"))
       return null
     }
@@ -161,6 +168,7 @@ export default function CareerStudioClient() {
       </div>
 
       {error && <p className="text-sm mb-4" style={{ color: "var(--error)" }}>{error}</p>}
+      {quotaLimit !== null && <div className="mb-4"><UpgradeBanner limit={quotaLimit} /></div>}
 
       {/* Étape 0 : rôle */}
       {step === 0 && (
@@ -368,6 +376,16 @@ export default function CareerStudioClient() {
                     </span>
                   ))}
                 </div>
+              )}
+              {/* CTA reconversion : gap skills → catalogue de parcours */}
+              {p.gapSkills.length > 0 && (
+                <Link
+                  href="/domains"
+                  className="inline-flex items-center gap-1.5 mt-3 text-xs font-medium px-3 py-1.5 rounded-lg transition-opacity hover:opacity-80"
+                  style={{ background: "rgba(99,102,241,0.12)", color: "var(--primary)", border: "1px solid rgba(99,102,241,0.25)" }}
+                >
+                  {t("fill_gaps_cta")} <ArrowRight className="w-3 h-3" />
+                </Link>
               )}
             </div>
           ))}

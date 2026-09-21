@@ -4,6 +4,8 @@ import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { llmGenerateJson, jsonSchemaSpec, type LLMLang } from "../lib/llm"
+import { consumeAiQuota } from "../lib/ai-quota"
+import { getPrompt } from "../lib/prompts"
 
 const router = Router()
 
@@ -103,15 +105,34 @@ router.post("/tasks", authMiddleware, async (req, res) => {
       return
     }
     const { role, industry } = parsed.data
+
+    // Gate freemium : démarrer le wizard consomme 1 usage (les étapes suivantes sont libres).
+    const quota = await consumeAiQuota(req.user!.userId, "career_studio")
+    if (!quota.allowed) {
+      res.status(429).json({
+        error: "Quota gratuit mensuel atteint pour le Career Studio.",
+        upgradeRequired: true,
+        limit: quota.limit,
+      })
+      return
+    }
+
     const lang = await userLang(req.user!.userId)
 
-    try {
-      const { data } = await llmGenerateJson<{ tasks?: { id?: string; label?: string }[] }>({
-        prompt: `Tu es un expert du marché du travail. Pour le rôle "${role}"${industry ? ` dans le secteur "${industry}"` : ""}, liste 8 à 12 tâches concrètes qu'une personne occupant ce poste réalise typiquement.
+    // Override admin possible (clé "career_studio.tasks") — placeholders : {{role}}, {{industry}}.
+    const tasksPrompt = await getPrompt(
+      "career_studio.tasks",
+      `Tu es un expert du marché du travail. Pour le rôle "${role}"${industry ? ` dans le secteur "${industry}"` : ""}, liste 8 à 12 tâches concrètes qu'une personne occupant ce poste réalise typiquement.
 
 Réponds UNIQUEMENT en JSON valide :
 { "tasks": [ { "id": "t1", "label": "description courte de la tâche" } ] }
 JSON :`,
+      { role, industry: industry ?? "" },
+    )
+
+    try {
+      const { data } = await llmGenerateJson<{ tasks?: { id?: string; label?: string }[] }>({
+        prompt: tasksPrompt,
         temperature: 0.6,
         maxTokens: 800,
         jsonSchema: jsonSchemaSpec("career_tasks", TASKS_SCHEMA),
@@ -148,9 +169,11 @@ router.post("/skills", authMiddleware, async (req, res) => {
     const lang = await userLang(req.user!.userId)
 
     const taskList = tasks.map((t, i) => `${i + 1}. ${t}`).join("\n")
-    try {
-      const { data } = await llmGenerateJson<{ skills?: { id?: string; name?: string; rationale?: string }[] }>({
-        prompt: `Tu es un expert en reconversion professionnelle. À partir de ces tâches réalisées${source ? ` (contexte : ${source})` : ""}, identifie les compétences transférables (transferable skills) qu'elles démontrent.
+
+    // Override admin possible (clé "career_studio.skills") — placeholders : {{taskList}}, {{source}}.
+    const skillsPrompt = await getPrompt(
+      "career_studio.skills",
+      `Tu es un expert en reconversion professionnelle. À partir de ces tâches réalisées${source ? ` (contexte : ${source})` : ""}, identifie les compétences transférables (transferable skills) qu'elles démontrent.
 
 Tâches :
 ${taskList}
@@ -158,6 +181,12 @@ ${taskList}
 Pour chaque skill, explique en une phrase pourquoi ces tâches la démontrent. Réponds UNIQUEMENT en JSON valide :
 { "skills": [ { "id": "s1", "name": "Problem Solving", "rationale": "Ces tâches impliquent..." } ] }
 JSON :`,
+      { taskList, source: source ?? "" },
+    )
+
+    try {
+      const { data } = await llmGenerateJson<{ skills?: { id?: string; name?: string; rationale?: string }[] }>({
+        prompt: skillsPrompt,
         temperature: 0.5,
         maxTokens: 1000,
         jsonSchema: jsonSchemaSpec("career_skills", SKILLS_SCHEMA),
@@ -205,9 +234,10 @@ router.post("/statement", authMiddleware, async (req, res) => {
       block("Centres d'intérêt", interests),
     ].filter(Boolean).join("\n")
 
-    try {
-      const { data } = await llmGenerateJson<{ statement?: string }>({
-        prompt: `Tu es un coach carrière. Rédige un "career identity statement" — 3 à 4 phrases à la première personne qui présentent la valeur professionnelle du candidat.
+    // Override admin possible (clé "career_studio.statement") — placeholder : {{profile}}.
+    const statementPrompt = await getPrompt(
+      "career_studio.statement",
+      `Tu es un coach carrière. Rédige un "career identity statement" — 3 à 4 phrases à la première personne qui présentent la valeur professionnelle du candidat.
 
 Profil :
 ${profile}
@@ -215,6 +245,12 @@ ${profile}
 Règles : spécifique (pas de clichés), positif sans arrogance, concis, orienté vers ce que le candidat apporte à un employeur. Réponds UNIQUEMENT en JSON valide :
 { "statement": "..." }
 JSON :`,
+      { profile },
+    )
+
+    try {
+      const { data } = await llmGenerateJson<{ statement?: string }>({
+        prompt: statementPrompt,
         temperature: 0.7,
         maxTokens: 500,
         jsonSchema: jsonSchemaSpec("career_statement", STATEMENT_SCHEMA),
@@ -249,11 +285,10 @@ router.post("/paths", authMiddleware, async (req, res) => {
     const { skills, interests } = parsed.data
     const lang = await userLang(req.user!.userId)
 
-    try {
-      const { data } = await llmGenerateJson<{
-        paths?: { title?: string; matchReason?: string; skillsOverlap?: string[]; gapSkills?: string[] }[]
-      }>({
-        prompt: `Tu es un conseiller en orientation. À partir de ces compétences transférables${interests?.length ? ` et centres d'intérêt` : ""}, propose 5 à 8 pistes de carrière réalistes.
+    // Override admin possible (clé "career_studio.paths") — placeholders : {{skills}}, {{interests}}.
+    const pathsPrompt = await getPrompt(
+      "career_studio.paths",
+      `Tu es un conseiller en orientation. À partir de ces compétences transférables${interests?.length ? ` et centres d'intérêt` : ""}, propose 5 à 8 pistes de carrière réalistes.
 
 Compétences : ${skills.join(", ")}
 ${interests?.length ? `Intérêts : ${interests.join(", ")}` : ""}
@@ -270,6 +305,14 @@ Pour chaque piste : pourquoi ça matche, quelles skills du candidat s'y applique
   ]
 }
 JSON :`,
+      { skills: skills.join(", "), interests: interests?.join(", ") ?? "" },
+    )
+
+    try {
+      const { data } = await llmGenerateJson<{
+        paths?: { title?: string; matchReason?: string; skillsOverlap?: string[]; gapSkills?: string[] }[]
+      }>({
+        prompt: pathsPrompt,
         temperature: 0.6,
         maxTokens: 1500,
         jsonSchema: jsonSchemaSpec("career_paths", PATHS_SCHEMA),

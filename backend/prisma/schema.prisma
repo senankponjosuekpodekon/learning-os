@@ -219,6 +219,7 @@ model User {
   company         Company?    @relation(fields: [companyId], references: [id])
   pushSubscriptions PushSubscription[]
   artifacts       Artifact[]
+  aiUsageEvents   AiUsageEvent[]
 
   @@map("users")
 }
@@ -840,4 +841,29 @@ model Artifact {
 
   @@index([userId, type])
   @@map("artifacts")
+}
+
+// Override de prompt IA par clé (éditable par l'admin, fallback = prompt hardcodé).
+model PromptOverride {
+  id        String   @id @default(cuid())
+  key       String   @unique // ex: "career_studio.tasks", "document_review", "interview.questions"
+  prompt    String
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("prompt_overrides")
+}
+
+// Compteur d'usage des outils IA (gate freemium : quota mensuel pour les non-inscrits).
+model AiUsageEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  tool      String   // "document_review" | "interview" | "career_studio"
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, tool, createdAt])
+  @@map("ai_usage_events")
 }

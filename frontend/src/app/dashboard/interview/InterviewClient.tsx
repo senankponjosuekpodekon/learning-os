@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { apiFetch } from "@/lib/api"
+import { UpgradeBanner } from "@/components/upgrade-banner"
 import { MessagesSquare, Loader2, Send, CheckCircle, XCircle, RotateCcw } from "lucide-react"
 
 type Question = {
@@ -38,6 +39,7 @@ export default function InterviewClient() {
   const [scoring, setScoring] = useState(false)
   const [result, setResult] = useState<ScoreResult | null>(null)
   const [error, setError] = useState("")
+  const [quotaLimit, setQuotaLimit] = useState<number | null>(null)
 
   async function startSession(e: React.FormEvent) {
     e.preventDefault()
@@ -51,6 +53,10 @@ export default function InterviewClient() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
+        if (res.status === 429 && data.upgradeRequired) {
+          setQuotaLimit(data.limit ?? 3)
+          return
+        }
         setError(data.error ?? t("error"))
         return
       }
@@ -123,9 +129,10 @@ export default function InterviewClient() {
           style={inputStyle}
         />
         {error && <p className="text-sm" style={{ color: "var(--error)" }}>{error}</p>}
+        {quotaLimit !== null && <UpgradeBanner limit={quotaLimit} />}
         <button
           type="submit"
-          disabled={loading || !role.trim()}
+          disabled={loading || !role.trim() || quotaLimit !== null}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
           style={{ background: "var(--primary)", color: "white", opacity: loading ? 0.6 : 1 }}
         >

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { apiUrl, apiFetch } from "@/lib/api"
+import { UpgradeBanner } from "@/components/upgrade-banner"
 import { FileSearch, Upload, Loader2, CheckCircle, AlertTriangle, Save } from "lucide-react"
 
 type ReviewResult = {
@@ -29,6 +30,7 @@ export default function DocumentReviewClient() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<ReviewResult | null>(null)
   const [error, setError] = useState("")
+  const [quotaLimit, setQuotaLimit] = useState<number | null>(null)
   const [saved, setSaved] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
@@ -135,10 +137,11 @@ export default function DocumentReviewClient() {
         />
 
         {error && <p className="text-sm" style={{ color: "var(--error)" }}>{error}</p>}
+        {quotaLimit !== null && <UpgradeBanner limit={quotaLimit} />}
 
         <button
           type="submit"
-          disabled={loading || (!text.trim() && !file)}
+          disabled={loading || (!text.trim() && !file) || quotaLimit !== null}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
           style={{ background: "var(--primary)", color: "white", opacity: loading ? 0.6 : 1 }}
         >

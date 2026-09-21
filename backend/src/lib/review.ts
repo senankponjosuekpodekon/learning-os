@@ -1,4 +1,5 @@
 import { llmGenerateJson, jsonSchemaSpec, type LLMLang } from "./llm"
+import { getPrompt } from "./prompts"
 
 const QUESTIONS_JSON_SCHEMA = {
   type: "object",
@@ -247,7 +248,7 @@ export async function generateInterviewQuestions({
   count?: number
   lang?: LLMLang
 }): Promise<{ questions: InterviewQuestion[] }> {
-  const prompt = `Tu es un recruteur senior qui prépare un entretien blanc pour un candidat en reconversion.
+  const defaultPrompt = `Tu es un recruteur senior qui prépare un entretien blanc pour un candidat en reconversion.
 
 Rôle visé : ${role}
 ${company ? `Entreprise : ${company}` : ""}
@@ -267,6 +268,14 @@ Réponds UNIQUEMENT en JSON valide :
   ]
 }
 JSON :`
+
+  // Override admin possible (clé "interview.questions") — placeholders : {{role}}, {{company}}, {{context}}, {{count}}.
+  const prompt = await getPrompt("interview.questions", defaultPrompt, {
+    role,
+    company: company ?? "",
+    context: context ?? "",
+    count: String(count),
+  })
 
   const { data: parsed } = await llmGenerateJson<{
     questions?: Array<{ id?: string; question?: string; category?: string; starHint?: string }>
@@ -302,7 +311,7 @@ export async function scoreInterviewAnswer({
   answer: string
   lang?: LLMLang
 }): Promise<StarScoreResult> {
-  const prompt = `Tu es un recruteur senior qui évalue une réponse d'entretien selon la méthode STAR (Situation, Tâche, Action, Résultat).
+  const defaultPrompt = `Tu es un recruteur senior qui évalue une réponse d'entretien selon la méthode STAR (Situation, Tâche, Action, Résultat).
 
 Rôle visé : ${role}
 Question posée : ${question}
@@ -320,6 +329,13 @@ ${answer.slice(0, 6000)}
 }
 
 Règles : score sur 20. starCoverage = true uniquement si l'élément est explicitement présent. improvedAnswer doit rester fidèle aux faits donnés par le candidat (n'invente pas de résultats). JSON :`
+
+  // Override admin possible (clé "interview.score") — placeholders : {{role}}, {{question}}, {{answer}}.
+  const prompt = await getPrompt("interview.score", defaultPrompt, {
+    role,
+    question,
+    answer: answer.slice(0, 6000),
+  })
 
   const { data: parsed } = await llmGenerateJson<Partial<StarScoreResult>>({
     prompt,
