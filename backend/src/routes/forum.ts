@@ -3,6 +3,8 @@ import { z } from "zod"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
+import { sendNotificationEmail } from "../lib/email"
+import { sendPushToUser } from "./push"
 
 const router = Router()
 
@@ -54,6 +56,49 @@ async function isPromoMember(userId: string, promoId: string): Promise<boolean> 
     select: { id: true },
   })
   return !!m
+}
+
+// Broadcast d'une annonce : notifie tous les membres de la promo (sauf
+// l'auteur) — in-app + push + email. Appelé en fire-and-forget.
+async function broadcastAnnouncement(
+  promoId: string,
+  authorId: string,
+  title: string,
+  content: string,
+  postId: string
+) {
+  const members = await db.promoMember.findMany({
+    where: { promoId, userId: { not: authorId } },
+    include: { user: { select: { id: true, email: true, name: true } } },
+  })
+  if (members.length === 0) return
+
+  const link = `/dashboard/forum/${postId}`
+  const message = content.slice(0, 200)
+
+  await db.notification.createMany({
+    data: members.map((m) => ({
+      userId: m.userId,
+      type: "ANNOUNCEMENT",
+      title,
+      message,
+      link,
+    })),
+  })
+
+  for (const m of members) {
+    sendPushToUser(m.userId, { title, message, link, type: "ANNOUNCEMENT" }).catch(() => null)
+    if (m.user.email) {
+      sendNotificationEmail({
+        to: m.user.email,
+        name: m.user.name,
+        title,
+        message,
+        link,
+        userId: m.userId,
+      }).catch(() => null)
+    }
+  }
 }
 
 router.get("/", authMiddleware, async (req, res) => {
@@ -150,6 +195,15 @@ router.post("/threads", authMiddleware, async (req, res) => {
         user: { select: { id: true, name: true, firstName: true } },
       },
     })
+
+    // Une annonce notifie tous les membres de la promo (in-app + push + email).
+    if (post.category === "ANNOUNCEMENT") {
+      broadcastAnnouncement(promoId, req.user!.userId, title, content, post.id).catch((err) =>
+        logger.error("[FORUM_ANNOUNCE_BROADCAST]", {
+          error: err instanceof Error ? err.message : String(err),
+        })
+      )
+    }
 
     res.status(201).json({ post })
   } catch (err) {
