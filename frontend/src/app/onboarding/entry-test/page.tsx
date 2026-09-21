@@ -31,7 +31,9 @@ type Answer = { sectionIdx: number; questionIdx: number; answerIdx: number }
 
 export default function EntryTestPage() {
   const t = useTranslations("entry_test")
-  const SECTIONS = getSections(t)
+  // entry_test_questions est une clé racine (sibling de entry_test), pas imbriquée.
+  const tRoot = useTranslations()
+  const SECTIONS = getSections(tRoot)
   const router = useRouter()
   const [phase, setPhase] = useState<"intro" | "test" | "result">("intro")
   const [sectionIdx, setSectionIdx] = useState(0)
