@@ -68,7 +68,7 @@ export default async function DomainsPage() {
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
       {/* Nav */}
-      <nav className="border-b sticky top-0 z-40 backdrop-blur-md" style={{ borderColor: "var(--border)", background: "rgba(15,15,26,0.9)" }}>
+      <nav className="border-b sticky top-0 z-40 backdrop-blur-md" style={{ borderColor: "var(--border)", background: "var(--nav-bg)" }}>
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "var(--primary)" }}>

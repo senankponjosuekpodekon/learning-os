@@ -90,7 +90,7 @@ export default async function HomePage() {
       </section>
 
       {/* Stats */}
-      <section className="border-y" style={{ borderColor: "var(--border)", background: "rgba(26,26,46,0.5)" }}>
+      <section className="border-y" style={{ borderColor: "var(--border)", background: "var(--section-bg)" }}>
         <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
           {stats.map((stat) => (
             <div key={stat.label} className="text-center">
@@ -129,7 +129,7 @@ export default async function HomePage() {
       </section>
 
       {/* Features */}
-      <section className="border-y" style={{ borderColor: "var(--border)", background: "rgba(26,26,46,0.3)" }}>
+      <section className="border-y" style={{ borderColor: "var(--border)", background: "var(--section-bg-subtle)" }}>
         <div className="max-w-7xl mx-auto px-6 py-24">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold mb-4">{t("features_title")}</h2>

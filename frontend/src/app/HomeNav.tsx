@@ -24,7 +24,7 @@ export default function HomeNav() {
 
   return (
     <nav className="border-b sticky top-0 z-50 backdrop-blur-md"
-      style={{ borderColor: "var(--border)", background: "rgba(15,15,26,0.92)" }}>
+      style={{ borderColor: "var(--border)", background: "var(--nav-bg)" }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
 
         {/* Logo */}
@@ -38,7 +38,7 @@ export default function HomeNav() {
         {/* Links desktop */}
         <div className="hidden md:flex items-center gap-8 text-sm" style={{ color: "var(--foreground-muted)" }}>
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className="hover:text-white transition-colors">{t(l.key)}</Link>
+            <Link key={l.href} href={l.href} className="hover:text-foreground transition-colors">{t(l.key)}</Link>
           ))}
         </div>
 
@@ -97,7 +97,7 @@ export default function HomeNav() {
       {/* Menu déroulant mobile */}
       {open && (
         <div className="md:hidden border-t px-4 py-4 space-y-1"
-          style={{ background: "rgba(15,15,26,0.98)", borderColor: "var(--border)" }}>
+          style={{ background: "var(--nav-bg-solid)", borderColor: "var(--border)" }}>
           {links.map((l) => (
             <Link key={l.href} href={l.href}
               onClick={() => setOpen(false)}

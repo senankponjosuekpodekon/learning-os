@@ -72,7 +72,7 @@ export default function LoginPage() {
     <div className="min-h-screen flex" style={{ background: "var(--background)" }}>
       {/* Panel gauche — visuel */}
       <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 relative overflow-hidden"
-        style={{ background: "linear-gradient(135deg, #1A1A2E 0%, #0F0F1A 100%)" }}>
+        style={{ background: "linear-gradient(135deg, var(--surface) 0%, var(--background) 100%)" }}>
         <div className="absolute inset-0 pointer-events-none"
           style={{ background: "radial-gradient(ellipse at top left, rgba(99,102,241,0.2) 0%, transparent 60%)" }} />
 
@@ -80,18 +80,18 @@ export default function LoginPage() {
           <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "var(--primary)" }}>
             <span className="text-white font-bold text-sm">L</span>
           </div>
-          <span className="font-bold text-lg text-white">Learning OS</span>
+          <span className="font-bold text-lg" style={{ color: "var(--foreground)" }}>Learning OS</span>
         </div>
 
         <div className="relative z-10">
-          <blockquote className="text-2xl font-medium text-white leading-relaxed mb-6">
+          <blockquote className="text-2xl font-medium leading-relaxed mb-6" style={{ color: "var(--foreground)" }}>
             &ldquo;{t("testimonial_quote")}&rdquo;
           </blockquote>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white"
               style={{ background: "var(--primary)" }}>{t("testimonial_name")?.[0] ?? "T"}</div>
             <div>
-              <div className="text-white font-medium text-sm">{t("testimonial_name")}</div>
+              <div className="font-medium text-sm" style={{ color: "var(--foreground)" }}>{t("testimonial_name")}</div>
               <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>
                 {t("testimonial_role")}
               </div>

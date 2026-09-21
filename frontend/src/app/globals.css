@@ -26,6 +26,12 @@
   --radius:           0.5rem;
   --radius-lg:        0.75rem;
   --radius-xl:        1rem;
+
+  /* Surfaces translucides (nav sticky, sections) */
+  --nav-bg:           rgba(15, 15, 26, 0.92);
+  --nav-bg-solid:     rgba(15, 15, 26, 0.98);
+  --section-bg:       rgba(26, 26, 46, 0.5);
+  --section-bg-subtle: rgba(26, 26, 46, 0.3);
 }
 
 html[data-theme="light"] {
@@ -41,6 +47,12 @@ html[data-theme="light"] {
   --success:          #059669;
   --warning:          #D97706;
   --error:            #DC2626;
+
+  /* Surfaces translucides — light */
+  --nav-bg:           rgba(248, 250, 252, 0.92);
+  --nav-bg-solid:     rgba(248, 250, 252, 0.98);
+  --section-bg:       rgba(226, 232, 240, 0.5);
+  --section-bg-subtle: rgba(241, 245, 249, 0.6);
 }
 
 @theme inline {
