@@ -262,7 +262,15 @@
     "flag": "Flag",
     "unflag": "Unflag",
     "delete": "Delete",
-    "delete_confirm": "Mark this post as deleted?"
+    "delete_confirm": "Mark this post as deleted?",
+    "new_announcement": "New announcement",
+    "select_promo": "Select a promo",
+    "announcement_title": "Announcement title",
+    "announcement_content": "Message content...",
+    "publish": "Publish",
+    "publishing": "Publishing...",
+    "sent": "Announcement posted to the promo forum.",
+    "send_error": "Failed to publish."
   },
   "support": {
     "title": "Support",

@@ -3,7 +3,7 @@ import { apiFetch } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
 import { useTranslations } from "next-intl"
-import { Flag, Pin, Trash2, MessageSquare } from "lucide-react"
+import { Flag, Pin, Trash2, MessageSquare, Megaphone } from "lucide-react"
 
 type Post = {
   id: string
@@ -17,11 +17,18 @@ type Post = {
   promo: { id: string; name: string }
 }
 
+type Promo = { id: string; name: string; track?: { name?: string } | null }
+
 export default function AdminForumPage() {
   const t = useTranslations("admin_forum")
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<"all" | "flagged" | "pinned">("all")
+  const [promos, setPromos] = useState<Promo[]>([])
+  const [showComposer, setShowComposer] = useState(false)
+  const [announceForm, setAnnounceForm] = useState({ promoId: "", title: "", content: "" })
+  const [sending, setSending] = useState(false)
+  const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null)
 
   const load = useCallback(async () => {
     const res = await apiFetch("/api/admin/forum/posts")
@@ -41,6 +48,12 @@ export default function AdminForumPage() {
         setPosts(data.posts ?? [])
         setLoading(false)
       })
+    apiFetch("/api/admin/promos")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!mounted) return
+        setPromos(data.promos ?? [])
+      })
     return () => { mounted = false }
   }, [])
 
@@ -58,6 +71,33 @@ export default function AdminForumPage() {
     if (res.ok) await load()
   }
 
+  // Envoie une annonce dans le forum d'une promo — thread category ANNOUNCEMENT.
+  // Le backend autorise les modérateurs à poster dans n'importe quelle promo.
+  const sendAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!announceForm.promoId || !announceForm.title.trim() || !announceForm.content.trim()) return
+    setSending(true)
+    setFeedback(null)
+    const res = await apiFetch("/api/forum/threads", {
+      method: "POST",
+      body: JSON.stringify({
+        promoId: announceForm.promoId,
+        title: announceForm.title.trim(),
+        content: announceForm.content.trim(),
+        category: "ANNOUNCEMENT",
+      }),
+    })
+    setSending(false)
+    if (res.ok) {
+      setFeedback({ ok: true, msg: t("sent") })
+      setAnnounceForm({ promoId: "", title: "", content: "" })
+      setShowComposer(false)
+      await load()
+    } else {
+      setFeedback({ ok: false, msg: t("send_error") })
+    }
+  }
+
   const filtered = posts.filter((p) => {
     if (filter === "flagged") return p.isFlagged && !p.isDeleted
     if (filter === "pinned") return p.isPinned
@@ -66,10 +106,81 @@ export default function AdminForumPage() {
 
   return (
     <div className="p-4 md:p-8 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-2">{t("title")}</h1>
-      <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
-        {t("subtitle")}
-      </p>
+      <div className="flex items-start justify-between gap-4 mb-2">
+        <div>
+          <h1 className="text-2xl font-bold mb-2">{t("title")}</h1>
+          <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
+            {t("subtitle")}
+          </p>
+        </div>
+        <button
+          onClick={() => setShowComposer(!showComposer)}
+          className="flex items-center gap-2 text-sm text-white px-4 py-2 rounded-xl font-medium flex-shrink-0"
+          style={{ background: "var(--primary)" }}
+        >
+          <Megaphone className="w-4 h-4" /> {t("new_announcement")}
+        </button>
+      </div>
+
+      {feedback && (
+        <div
+          className="text-sm px-4 py-2.5 rounded-xl mb-4"
+          style={{
+            background: feedback.ok ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)",
+            color: feedback.ok ? "var(--success)" : "var(--error)",
+          }}
+        >
+          {feedback.msg}
+        </div>
+      )}
+
+      {showComposer && (
+        <form
+          onSubmit={sendAnnouncement}
+          className="border rounded-2xl p-5 mb-6"
+          style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+        >
+          <select
+            value={announceForm.promoId}
+            onChange={(e) => setAnnounceForm({ ...announceForm, promoId: e.target.value })}
+            className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border mb-3"
+            style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
+            required
+          >
+            <option value="">{t("select_promo")}</option>
+            {promos.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}{p.track?.name ? ` — ${p.track.name}` : ""}
+              </option>
+            ))}
+          </select>
+          <input
+            value={announceForm.title}
+            onChange={(e) => setAnnounceForm({ ...announceForm, title: e.target.value })}
+            placeholder={t("announcement_title")}
+            className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border mb-3"
+            style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
+            required
+          />
+          <textarea
+            value={announceForm.content}
+            onChange={(e) => setAnnounceForm({ ...announceForm, content: e.target.value })}
+            placeholder={t("announcement_content")}
+            rows={4}
+            className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border mb-3"
+            style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
+            required
+          />
+          <button
+            disabled={sending}
+            type="submit"
+            className="text-sm text-white px-5 py-2.5 rounded-xl font-medium disabled:opacity-60"
+            style={{ background: "var(--primary)" }}
+          >
+            {sending ? t("publishing") : t("publish")}
+          </button>
+        </form>
+      )}
 
       <div className="flex gap-2 mb-6">
         {(["all", "flagged", "pinned"] as const).map((f) => (

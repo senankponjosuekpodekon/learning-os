@@ -262,7 +262,15 @@
     "flag": "Signaler",
     "unflag": "Retirer signalement",
     "delete": "Supprimer",
-    "delete_confirm": "Marquer ce post comme supprimé ?"
+    "delete_confirm": "Marquer ce post comme supprimé ?",
+    "new_announcement": "Nouvelle annonce",
+    "select_promo": "Choisir une promo",
+    "announcement_title": "Titre de l'annonce",
+    "announcement_content": "Contenu du message...",
+    "publish": "Publier",
+    "publishing": "Publication...",
+    "sent": "Annonce publiée dans le forum de la promo.",
+    "send_error": "Erreur lors de la publication."
   },
   "support": {
     "title": "Support",
