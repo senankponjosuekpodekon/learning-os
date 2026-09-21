@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import ConditionalNav from "./ConditionalNav";
 import KeepAlive from "./KeepAlive";
+import UserHydrator from "@/components/UserHydrator";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import ThemeProvider from "@/components/ThemeProvider";
 import SkipToContent from "@/components/SkipToContent";
@@ -61,6 +62,7 @@ export default async function RootLayout({
             <SkipToContent />
             <ServiceWorkerRegister />
             <KeepAlive />
+            <UserHydrator />
             <ConditionalNav />
             <main id="main-content" className="flex-1">
               {children}

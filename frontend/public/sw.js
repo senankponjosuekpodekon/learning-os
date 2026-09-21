@@ -1,4 +1,4 @@
-const CACHE_NAME = "learning-os-v2"
+const CACHE_NAME = "learning-os-v3"
 const STATIC_ASSETS = ["/", "/about", "/pricing", "/domains", "/contact", "/legal", "/privacy"]
 
 const OFFLINE_PAGE = "/"
@@ -39,6 +39,9 @@ self.addEventListener("notificationclick", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return
+  // Ignore les schemes non-http(s) — chrome-extension://, moz-extension://…
+  // cache.put() crasherait dessus ("Request scheme is unsupported").
+  if (!event.request.url.startsWith("http")) return
   if (event.request.url.includes("/api/")) return
 
   const url = new URL(event.request.url)
