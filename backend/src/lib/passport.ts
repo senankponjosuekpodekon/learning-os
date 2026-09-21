@@ -5,9 +5,11 @@ import { logger } from "./logger"
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
-const appUrl = process.env.APP_URL ?? process.env.FRONTEND_URL ?? "http://localhost:3000"
+// URL publique du BACKEND — Google redirige vers /api/auth/google/callback
+// qui vit sur l'API, pas sur le frontend. APP_URL/FRONTEND_URL = frontend.
+const backendUrl = process.env.BACKEND_URL ?? "http://localhost:3000"
 
-const callbackURL = `${appUrl}/api/auth/google/callback`.replace(/([^:])\/\//g, "$1/")
+const callbackURL = `${backendUrl}/api/auth/google/callback`.replace(/([^:])\/\//g, "$1/")
 
 if (googleClientId && googleClientSecret) {
   passport.use(
