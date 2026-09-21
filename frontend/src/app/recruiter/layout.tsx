@@ -1,6 +1,5 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { Briefcase } from "lucide-react"
 import { apiFetchServer } from "@/lib/api"
 import StaffShell from "@/components/StaffShell"
 
@@ -36,9 +35,9 @@ export default async function RecruiterLayout({
   return (
     <StaffShell
       title="Recruiter"
-      icon={Briefcase}
+      iconName="briefcase"
       namespace="recruiter"
-      items={[{ href: "/recruiter", icon: Briefcase, labelKey: "nav_dashboard", exact: true }]}
+      items={[{ href: "/recruiter", iconName: "briefcase", labelKey: "nav_dashboard", exact: true }]}
       userName={user?.name}
       userEmail={user?.email}
       initials={initials}

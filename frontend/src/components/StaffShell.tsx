@@ -3,12 +3,30 @@
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { LogOut, type LucideIcon } from "lucide-react"
+import {
+  LogOut,
+  ClipboardList,
+  LifeBuoy,
+  GraduationCap,
+  Briefcase,
+  type LucideIcon,
+} from "lucide-react"
 import { apiFetch } from "@/lib/api"
+
+// Registre d'icônes — les layouts (Server Components) passent des NOMS,
+// pas des composants : les fonctions ne traversent pas la frontière RSC.
+const ICONS = {
+  clipboard: ClipboardList,
+  lifebuoy: LifeBuoy,
+  graduation: GraduationCap,
+  briefcase: Briefcase,
+} as const
+
+export type StaffIconName = keyof typeof ICONS
 
 export type StaffNavItem = {
   href: string
-  icon: LucideIcon
+  iconName: StaffIconName
   labelKey: string
   exact?: boolean
 }
@@ -16,7 +34,7 @@ export type StaffNavItem = {
 type Props = {
   /** Titre affiché dans la sidebar (ex: "Reviewer", "Pédagogue"). */
   title: string
-  icon: LucideIcon
+  iconName: StaffIconName
   /** Namespace i18n contenant les labelKey des items (ex: "reviewer"). */
   namespace: string
   items: StaffNavItem[]
@@ -35,7 +53,7 @@ type Props = {
  */
 export default function StaffShell({
   title,
-  icon: TitleIcon,
+  iconName,
   namespace,
   items,
   userName,
@@ -49,6 +67,8 @@ export default function StaffShell({
   const tNav = useTranslations("nav")
   const pathname = usePathname()
   const router = useRouter()
+
+  const TitleIcon = ICONS[iconName]
 
   const isActive = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname.startsWith(href)
@@ -73,7 +93,7 @@ export default function StaffShell({
               fontWeight: active ? 600 : 400,
             }}
           >
-            <item.icon className="w-4 h-4 flex-shrink-0" />
+            {(() => { const ItemIcon = ICONS[item.iconName]; return <ItemIcon className="w-4 h-4 flex-shrink-0" /> })()}
             {t(item.labelKey)}
           </Link>
         )
@@ -160,7 +180,7 @@ export default function StaffShell({
                     fontWeight: active ? 600 : 400,
                   }}
                 >
-                  <item.icon className="w-3.5 h-3.5" />
+                  {(() => { const ItemIcon = ICONS[item.iconName]; return <ItemIcon className="w-3.5 h-3.5" /> })()}
                   {t(item.labelKey)}
                 </Link>
               )

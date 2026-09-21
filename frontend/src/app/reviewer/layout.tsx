@@ -1,6 +1,5 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { ClipboardList } from "lucide-react"
 import { apiFetchServer } from "@/lib/api"
 import StaffShell from "@/components/StaffShell"
 
@@ -32,9 +31,9 @@ export default async function ReviewerLayout({
   return (
     <StaffShell
       title="Reviewer"
-      icon={ClipboardList}
+      iconName="clipboard"
       namespace="reviewer"
-      items={[{ href: "/reviewer", icon: ClipboardList, labelKey: "nav_reviews", exact: true }]}
+      items={[{ href: "/reviewer", iconName: "clipboard", labelKey: "nav_reviews", exact: true }]}
       userName={user?.name}
       userEmail={user?.email}
       initials={initials}

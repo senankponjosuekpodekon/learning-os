@@ -19,14 +19,36 @@ export async function apiFetch(
   const token = getClientToken()
   // FormData : ne PAS fixer Content-Type — le browser ajoute le boundary multipart.
   const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData
-  return fetch(apiUrl(path), {
-    credentials: "include",
-    ...init,
-    headers: {
-      ...(isFormData ? {} : { "Content-Type": "application/json" }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers || {}),
-    },
+  const method = (init?.method ?? "GET").toUpperCase()
+  // Retry seulement sur les requêtes idempotentes (GET/HEAD) — jamais sur les
+  // mutations (POST/PUT/DELETE) pour éviter les double-soumissions.
+  const idempotent = method === "GET" || method === "HEAD"
+
+  const doFetch = () =>
+    fetch(apiUrl(path), {
+      credentials: "include",
+      ...init,
+      headers: {
+        ...(isFormData ? {} : { "Content-Type": "application/json" }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init?.headers || {}),
+      },
+    })
+
+  // Erreur réseau (backend down / cold-start Render) → retry GET puis 503 au
+  // lieu de throw. Évite le crash des Server Components (#441) qui utilisent
+  // apiFetch (pages publiques : /domains, /track, /offers…).
+  const attempts = idempotent ? 3 : 1
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await doFetch()
+    } catch {
+      if (i < attempts - 1) await new Promise((r) => setTimeout(r, 1500 * (i + 1)))
+    }
+  }
+  return new Response(JSON.stringify({ error: "backend_unavailable" }), {
+    status: 503,
+    headers: { "Content-Type": "application/json" },
   })
 }
 

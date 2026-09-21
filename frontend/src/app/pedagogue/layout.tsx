@@ -1,6 +1,5 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { LifeBuoy, GraduationCap } from "lucide-react"
 import { apiFetchServer } from "@/lib/api"
 import StaffShell from "@/components/StaffShell"
 
@@ -32,11 +31,11 @@ export default async function PedagogueLayout({
   return (
     <StaffShell
       title="Pédagogue"
-      icon={LifeBuoy}
+      iconName="lifebuoy"
       namespace="pedagogue"
       items={[
-        { href: "/pedagogue", icon: LifeBuoy, labelKey: "nav_overview", exact: true },
-        { href: "/pedagogue/internships", icon: GraduationCap, labelKey: "nav_internships", exact: false },
+        { href: "/pedagogue", iconName: "lifebuoy", labelKey: "nav_overview", exact: true },
+        { href: "/pedagogue/internships", iconName: "graduation", labelKey: "nav_internships", exact: false },
       ]}
       userName={user?.name}
       userEmail={user?.email}
