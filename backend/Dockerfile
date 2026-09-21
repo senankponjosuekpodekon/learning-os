@@ -57,6 +57,8 @@ COPY --from=builder /app/prisma ./prisma
 
 EXPOSE 3000
 
-# Apply migrations on container start, then start the API
-# DIRECT_URL tombe sur DATABASE_URL si non défini (Postgres direct)
-CMD ["sh", "-c", "DATABASE_URL=$DATABASE_URL DIRECT_URL=${DIRECT_URL:-$DATABASE_URL} npx prisma migrate deploy --schema=./prisma/schema.prisma && node dist/index.js"]
+# Démarre l'API directement.
+# Le schéma est géré via `prisma db push` (pas de dossier migrations copié ici) —
+# `migrate deploy` échouait au démarrage : advisory lock timeout sur le cold-start
+# Neon (>10s). La DB a déjà le schéma.
+CMD ["node", "dist/index.js"]
