@@ -43,6 +43,7 @@ export default function EntryTestPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [scores, setScores] = useState<Record<string, number>>({})
+  const [hasEnrollment, setHasEnrollment] = useState(false)
 
   const section = SECTIONS[sectionIdx]
   const question = section?.questions[questionIdx]
@@ -96,9 +97,11 @@ export default function EntryTestPage() {
         method: "POST",
         body: JSON.stringify(result),
       })
+      const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
         setSubmitError(data.error || t("save_error"))
+      } else {
+        setHasEnrollment(!!data.hasEnrollment)
       }
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : t("network_error"))
@@ -224,7 +227,7 @@ export default function EntryTestPage() {
           </div>
 
           <button
-            onClick={() => router.push("/dashboard")}
+            onClick={() => router.push(hasEnrollment ? "/dashboard" : "/domains")}
             className="w-full flex items-center justify-center gap-2 py-4 rounded-xl font-semibold text-sm text-white"
             style={{ background: "var(--primary)" }}
           >

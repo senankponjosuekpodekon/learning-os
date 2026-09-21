@@ -30,11 +30,13 @@ router.post("/submit", authMiddleware, async (req, res) => {
       include: { track: true },
     })
 
-    if (enrollment && req.user) {
+    // Sauvegarde toujours — trackId null si pas encore d'enrollment
+    // (le test précède le paiement ; lié à la track au webhook Stripe).
+    if (req.user) {
       await db.entryTest.create({
         data: {
           userId: req.user.userId,
-          trackId: enrollment.trackId,
+          trackId: enrollment?.trackId ?? null,
           status: "COMPLETED",
           logicScore: logic ?? null,
           problemScore: problem ?? null,
@@ -47,7 +49,7 @@ router.post("/submit", authMiddleware, async (req, res) => {
       })
     }
 
-    res.json({ success: true, placement, total })
+    res.json({ success: true, placement, total, hasEnrollment: !!enrollment })
   } catch (err) {
     logger.error("[entry-test] submit failed", { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: "Erreur serveur." })

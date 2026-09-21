@@ -35,6 +35,7 @@ import stripeRouter, { stripeWebhook } from "./routes/stripe"
 import submissionsRouter from "./routes/submissions"
 import supportRouter from "./routes/support"
 import uploadsRouter from "./routes/uploads"
+import usersRouter from "./routes/users"
 
 export const app = express()
 
@@ -140,6 +141,7 @@ app.use("/api/stripe", stripeRouter)
 app.use("/api/submissions", submissionsRouter)
 app.use("/api/support", supportRouter)
 app.use("/api/uploads", uploadsRouter)
+app.use("/api/users", usersRouter)
 
 // Error handler global : réponses JSON propres au lieu du HTML Express par défaut.
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

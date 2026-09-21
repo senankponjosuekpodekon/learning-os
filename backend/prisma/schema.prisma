@@ -194,6 +194,7 @@ model User {
   timezone      String?   @default("Europe/Paris")
   currentJob    String?
   weeklyHours   Int?
+  onboardingData Json?      // réponses du wizard : goal, sector, schedule, level, stack…
   isActive      Boolean   @default(true)
   companyId     String?
   createdAt     DateTime  @default(now())
@@ -535,7 +536,7 @@ model Review {
 model EntryTest {
   id          String          @id @default(cuid())
   userId      String
-  trackId     String
+  trackId     String?         // nullable : le test peut précéder l'enrollment
   status      EntryTestStatus @default(PENDING)
   logicScore  Float?
   problemScore Float?
@@ -547,7 +548,7 @@ model EntryTest {
   completedAt DateTime?
 
   user  User  @relation(fields: [userId], references: [id])
-  track Track @relation(fields: [trackId], references: [id])
+  track Track? @relation(fields: [trackId], references: [id])
 
   @@map("entry_tests")
 }

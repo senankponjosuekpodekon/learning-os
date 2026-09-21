@@ -1,5 +1,6 @@
 "use client"
 
+import { apiFetch } from "@/lib/api"
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -93,7 +94,11 @@ export default function OnboardingWizard() {
   const finish = async () => {
     setIsSubmitting(true)
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+      // Sauvegarde les réponses du wizard sur le profil (recommandation de track).
+      await apiFetch("/api/users/onboarding", {
+        method: "POST",
+        body: JSON.stringify(answers),
+      }).catch(() => null)
       router.push("/onboarding/entry-test")
     } finally {
       setIsSubmitting(false)

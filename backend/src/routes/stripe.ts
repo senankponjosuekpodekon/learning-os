@@ -135,6 +135,12 @@ export async function stripeWebhook(req: Request, res: Response) {
 
               await db.gPA.create({ data: { enrollmentId: enrollment.id, currentGpa: 0 } })
               await db.seriousnessScore.create({ data: { enrollmentId: enrollment.id } })
+
+              // Lie le dernier entry test passé avant l'enrollment à cette track.
+              await db.entryTest.updateMany({
+                where: { userId, trackId: null, status: "COMPLETED" },
+                data: { trackId },
+              })
             }
           }
         }
