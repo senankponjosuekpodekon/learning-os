@@ -1,7 +1,6 @@
 import Link from "next/link"
 import { ArrowRight, BookOpen, Award, Users, TrendingUp, Zap, Shield } from "lucide-react"
 import { getTranslations } from "next-intl/server"
-import HomeNav from "./HomeNav"
 
 const sectors = [
   { icon: "sector_1_icon", label: "sector_1_label", count: "sector_1_count", color: "from-indigo-500/20 to-indigo-600/5" },
@@ -56,8 +55,6 @@ export default async function HomePage() {
   const t = await getTranslations("home")
   return (
     <div className="min-h-screen" style={{ background: "var(--background)", color: "var(--foreground)" }}>
-      <HomeNav />
-
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse at top, rgba(99,102,241,0.1) 0%, transparent 60%)" }} />
