@@ -38,13 +38,42 @@ function isOwnerOrModerator(user: { userId: string; role: string }, post: { user
   return post.userId === user.userId || canModerate(user)
 }
 
+// Promo de l'utilisateur (null si pas membre). Les learners sont scopés à
+// leur promo ; les modérateurs peuvent voir/filtrer toutes les promos.
+async function userPromoId(userId: string): Promise<string | null> {
+  const m = await db.promoMember.findFirst({
+    where: { userId },
+    select: { promoId: true },
+  })
+  return m?.promoId ?? null
+}
+
+async function isPromoMember(userId: string, promoId: string): Promise<boolean> {
+  const m = await db.promoMember.findFirst({
+    where: { userId, promoId },
+    select: { id: true },
+  })
+  return !!m
+}
+
 router.get("/", authMiddleware, async (req, res) => {
   try {
     const { promoId, parentId } = req.query
+    let scopedPromoId: string | undefined
+    if (canModerate(req.user!)) {
+      scopedPromoId = promoId ? String(promoId) : undefined
+    } else {
+      const myPromo = await userPromoId(req.user!.userId)
+      if (!myPromo) {
+        res.json({ posts: [] })
+        return
+      }
+      scopedPromoId = myPromo
+    }
     const where = {
       parentId: parentId ? String(parentId) : null,
       isDeleted: false,
-      ...(promoId ? { promoId: String(promoId) } : {}),
+      ...(scopedPromoId ? { promoId: scopedPromoId } : {}),
     }
     const posts = await db.forumPost.findMany({
       where,
@@ -82,6 +111,11 @@ router.get("/:id", authMiddleware, async (req, res) => {
       res.status(404).json({ error: "Discussion non trouvée." })
       return
     }
+    // Un learner ne peut lire que les threads de sa promo.
+    if (!canModerate(req.user!) && !(await isPromoMember(req.user!.userId, thread.promoId))) {
+      res.status(403).json({ error: "Accès interdit." })
+      return
+    }
     res.json({ thread })
   } catch (err) {
     logger.error("[FORUM_GET]", { error: err instanceof Error ? err.message : String(err) })
@@ -98,6 +132,11 @@ router.post("/threads", authMiddleware, async (req, res) => {
     }
 
     const { promoId, title, content, category, moduleId } = parsed.data
+    // Un learner ne peut poster que dans sa propre promo.
+    if (!canModerate(req.user!) && !(await isPromoMember(req.user!.userId, promoId))) {
+      res.status(403).json({ error: "Vous n'êtes pas membre de cette promo." })
+      return
+    }
     const post = await db.forumPost.create({
       data: {
         promoId,
@@ -134,6 +173,11 @@ router.post("/replies", authMiddleware, async (req, res) => {
     })
     if (!parent) {
       res.status(404).json({ error: "Discussion parente non trouvée." })
+      return
+    }
+    // Un learner ne peut répondre que dans un thread de sa promo.
+    if (!canModerate(req.user!) && !(await isPromoMember(req.user!.userId, parent.promoId))) {
+      res.status(403).json({ error: "Vous n'êtes pas membre de cette promo." })
       return
     }
 

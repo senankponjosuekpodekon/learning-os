@@ -29,7 +29,8 @@ export default function ForumPage() {
   const [promoId, setPromoId] = useState<string | null>(null)
 
   const loadPromo = useCallback(async () => {
-    const res = await apiFetch("/api/promos/me")
+    // /api/promos/me n'existe pas — l'endpoint réel est /api/dashboard/promo.
+    const res = await apiFetch("/api/dashboard/promo")
     const data = (await res.json()) as { promo?: { id: string } }
     if (res.ok && data.promo?.id) setPromoId(data.promo.id)
   }, [])
