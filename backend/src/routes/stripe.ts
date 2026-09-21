@@ -16,21 +16,29 @@ const checkoutSchema = z.object({
 
 router.post("/checkout", authMiddleware, async (req, res) => {
   try {
+    const parsed = checkoutSchema.safeParse(req.body)
+    const plan = (parsed.success ? parsed.data.plan : "MONTHLY") as PlanKey
+    const trackId = parsed.success ? parsed.data.trackId : null
+    const appUrl = process.env.APP_URL ?? "http://localhost:3000"
+
+    // Bypass test : DISABLE_PAYMENT=true → enrollment direct sans Stripe.
+    if (process.env.DISABLE_PAYMENT === "true") {
+      await enrollInTrack(req.user!.userId, trackId ?? null)
+      logger.info("[STRIPE] Paiement bypassé (DISABLE_PAYMENT)", { userId: req.user!.userId, trackId })
+      res.json({ url: `${appUrl}/dashboard?payment=success` })
+      return
+    }
+
     if (!stripe) {
       res.status(503).json({ error: "Paiement désactivé (Stripe non configuré)." })
       return
     }
 
-    const parsed = checkoutSchema.safeParse(req.body)
-    const plan = (parsed.success ? parsed.data.plan : "MONTHLY") as PlanKey
-    const trackId = parsed.success ? parsed.data.trackId : null
     const planConfig = PLANS[plan]
     if (!planConfig) {
       res.status(400).json({ error: "Plan inconnu." })
       return
     }
-
-    const appUrl = process.env.APP_URL ?? "http://localhost:3000"
 
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -100,50 +108,7 @@ export async function stripeWebhook(req: Request, res: Response) {
         const { userId, trackId } = session.metadata ?? {}
         if (!userId) break
 
-        await db.user.update({
-          where: { id: userId },
-          data: { isActive: true },
-        })
-
-        let track: { name: string; levels: Array<{ modules: Array<{ id: string; title: string; code: string }> }> } | null = null
-        if (trackId) {
-          const existing = await db.enrollment.findUnique({
-            where: { userId_trackId: { userId, trackId } },
-          })
-          if (!existing) {
-            track = await db.track.findUnique({
-              where: { id: trackId },
-              include: { levels: { orderBy: { order: "asc" }, take: 1, include: { modules: { where: { isPublished: true }, orderBy: { order: "asc" }, take: 1 } } } },
-            })
-            if (track) {
-              const enrollment = await db.enrollment.create({
-                data: { userId, trackId, isActive: true },
-              })
-
-              const firstModule = track.levels[0]?.modules[0]
-              if (firstModule) {
-                await db.moduleProgress.create({
-                  data: {
-                    enrollmentId: enrollment.id,
-                    moduleId: firstModule.id,
-                    status: "UNLOCKED",
-                    unlockedAt: new Date(),
-                    deadline: computeDeadline(new Date()),
-                  },
-                })
-              }
-
-              await db.gPA.create({ data: { enrollmentId: enrollment.id, currentGpa: 0 } })
-              await db.seriousnessScore.create({ data: { enrollmentId: enrollment.id } })
-
-              // Lie le dernier entry test passé avant l'enrollment à cette track.
-              await db.entryTest.updateMany({
-                where: { userId, trackId: null, status: "COMPLETED" },
-                data: { trackId },
-              })
-            }
-          }
-        }
+        const track = await enrollInTrack(userId, trackId ?? null)
 
         const welcomeUser = await db.user.findUnique({ where: { id: userId }, select: { email: true, name: true, firstName: true } })
         const firstMod = track?.levels[0]?.modules[0]
@@ -183,6 +148,57 @@ function computeDeadline(from: Date): Date {
   d.setHours(22, 42, 0, 0)
   if (d <= from) d.setDate(d.getDate() + 1)
   return d
+}
+
+// Crée l'enrollment + progression initiale pour un user sur un track.
+// Partagé entre le webhook Stripe et le bypass DISABLE_PAYMENT.
+// Retourne le track (pour l'email de bienvenue) ou null.
+async function enrollInTrack(userId: string, trackId: string | null) {
+  await db.user.update({
+    where: { id: userId },
+    data: { isActive: true },
+  })
+
+  if (!trackId) return null
+
+  const existing = await db.enrollment.findUnique({
+    where: { userId_trackId: { userId, trackId } },
+  })
+  if (existing) return null
+
+  const track = await db.track.findUnique({
+    where: { id: trackId },
+    include: { levels: { orderBy: { order: "asc" }, take: 1, include: { modules: { where: { isPublished: true }, orderBy: { order: "asc" }, take: 1 } } } },
+  })
+  if (!track) return null
+
+  const enrollment = await db.enrollment.create({
+    data: { userId, trackId, isActive: true },
+  })
+
+  const firstModule = track.levels[0]?.modules[0]
+  if (firstModule) {
+    await db.moduleProgress.create({
+      data: {
+        enrollmentId: enrollment.id,
+        moduleId: firstModule.id,
+        status: "UNLOCKED",
+        unlockedAt: new Date(),
+        deadline: computeDeadline(new Date()),
+      },
+    })
+  }
+
+  await db.gPA.create({ data: { enrollmentId: enrollment.id, currentGpa: 0 } })
+  await db.seriousnessScore.create({ data: { enrollmentId: enrollment.id } })
+
+  // Lie le dernier entry test passé avant l'enrollment à cette track.
+  await db.entryTest.updateMany({
+    where: { userId, trackId: null, status: "COMPLETED" },
+    data: { trackId },
+  })
+
+  return track
 }
 
 export default router
