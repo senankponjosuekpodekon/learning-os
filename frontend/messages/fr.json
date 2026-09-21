@@ -19,6 +19,7 @@
     "internship": "Mon stage",
     "login": "Se connecter",
     "logout": "Se déconnecter",
+    "back_to_admin": "Retour à l'admin",
     "account": "Mon compte",
     "menu": "Menu",
     "open_menu": "Ouvrir le menu",
@@ -207,6 +208,7 @@
     "explore_free": "Explorer les parcours gratuits"
   },
   "recruiter": {
+    "nav_dashboard": "Tableau de bord",
     "title": "Espace recruteur",
     "subtitle": "Publie des offres et gère les candidatures de ta entreprise.",
     "active_offers": "Offres actives",
@@ -1378,6 +1380,7 @@
     "requirements_label": "Pré-requis :"
   },
   "reviewer": {
+    "nav_reviews": "Reviews",
     "title": "Espace Reviewer",
     "subtitle_all": "Toutes les reviews de la plateforme.",
     "subtitle_mine": "Reviews qui te sont assignées.",
@@ -1420,6 +1423,8 @@
     "unknown_error": "Erreur inconnue."
   },
   "pedagogue": {
+    "nav_overview": "Vue d'ensemble",
+    "nav_internships": "Stages",
     "title": "Espace Pédagogue",
     "subtitle": "Support apprenants, reviews et suivi pédagogique.",
     "back_to_dashboard": "Retour au dashboard",

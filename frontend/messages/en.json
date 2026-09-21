@@ -19,6 +19,7 @@
     "internship": "My internship",
     "login": "Log in",
     "logout": "Log out",
+    "back_to_admin": "Back to admin",
     "account": "My account",
     "menu": "Menu",
     "open_menu": "Open menu",
@@ -207,6 +208,7 @@
     "explore_free": "Explore free tracks"
   },
   "recruiter": {
+    "nav_dashboard": "Dashboard",
     "title": "Recruiter space",
     "subtitle": "Post offers and manage applications from your company.",
     "active_offers": "Active offers",
@@ -1378,6 +1380,7 @@
     "requirements_label": "Requirements:"
   },
   "reviewer": {
+    "nav_reviews": "Reviews",
     "title": "Reviewer space",
     "subtitle_all": "All reviews on the platform.",
     "subtitle_mine": "Reviews assigned to you.",
@@ -1420,6 +1423,8 @@
     "unknown_error": "Unknown error."
   },
   "pedagogue": {
+    "nav_overview": "Overview",
+    "nav_internships": "Internships",
     "title": "Pedagogue space",
     "subtitle": "Learner support, reviews and pedagogical follow-up.",
     "back_to_dashboard": "Back to dashboard",

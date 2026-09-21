@@ -1,6 +1,8 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { Briefcase } from "lucide-react"
 import { apiFetchServer } from "@/lib/api"
+import StaffShell from "@/components/StaffShell"
 
 export default async function RecruiterLayout({
   children,
@@ -14,7 +16,7 @@ export default async function RecruiterLayout({
   if (!res.ok) redirect("/auth/login")
 
   const data = (await res.json()) as {
-    user?: { role?: string; companyId?: string | null }
+    user?: { role?: string; companyId?: string | null; name?: string | null; email?: string | null }
   }
   const user = data.user
 
@@ -26,5 +28,24 @@ export default async function RecruiterLayout({
     redirect("/dashboard")
   }
 
-  return <>{children}</>
+  const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN"
+  const initials = user?.name
+    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+    : "?"
+
+  return (
+    <StaffShell
+      title="Recruiter"
+      icon={Briefcase}
+      namespace="recruiter"
+      items={[{ href: "/recruiter", icon: Briefcase, labelKey: "nav_dashboard", exact: true }]}
+      userName={user?.name}
+      userEmail={user?.email}
+      initials={initials}
+      homeHref={isAdmin ? "/admin" : undefined}
+      homeLabelKey={isAdmin ? "back_to_admin" : undefined}
+    >
+      {children}
+    </StaffShell>
+  )
 }

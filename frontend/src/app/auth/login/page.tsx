@@ -8,11 +8,30 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { Eye, EyeOff, ArrowRight, TrendingUp, Users, Award } from "lucide-react"
 
+// Home par rôle — chaque rôle atterrit sur son interface dédiée.
+function roleHome(role?: string | null): string {
+  switch (role) {
+    case "ADMIN":
+    case "SUPER_ADMIN":
+      return "/admin"
+    case "REVIEWER":
+      return "/reviewer"
+    case "PEDAGOGUE":
+      return "/pedagogue"
+    case "RECRUITER":
+      return "/recruiter"
+    default:
+      return "/dashboard"
+  }
+}
+
 export default function LoginPage() {
   const t = useTranslations("login")
   const router = useRouter()
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams?.get("callbackUrl") || "/dashboard"
+  // callbackUrl explicite (param) — sinon on redirige selon le rôle après login.
+  const callbackParam = searchParams?.get("callbackUrl")
+  const explicitCallback = callbackParam && callbackParam.startsWith("/") ? callbackParam : null
   const setUser = useAppStore((s) => s.setUser)
 
   const [email, setEmail] = useState("")
@@ -53,7 +72,7 @@ export default function LoginPage() {
         })
       }
 
-      const target = callbackUrl.startsWith("/") ? callbackUrl : "/dashboard"
+      const target = explicitCallback ?? roleHome(data?.user?.role)
       router.push(target)
     } catch (err) {
       console.error("[login] network error", err)
@@ -64,7 +83,7 @@ export default function LoginPage() {
   }
 
   function handleGoogle() {
-    const redirectTo = callbackUrl.startsWith("/") ? callbackUrl : "/dashboard"
+    const redirectTo = explicitCallback ?? "/dashboard"
     window.location.href = apiUrl(`/api/auth/google?redirectTo=${encodeURIComponent(redirectTo)}`)
   }
 
