@@ -24,7 +24,9 @@ const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-4o-mini"
 // ex. OPENAI_BASE_URL=https://api.groq.com/openai/v1
 const OPENAI_BASE_URL = process.env.OPENAI_BASE_URL ?? ""
 
-const DEFAULT_PROVIDER: LLMProvider = process.env.AI_PROVIDER === "openai" ? "openai" : "ollama"
+// Provider primaire : OpenAI-compatible par défaut ; Ollama = fallback automatique.
+// Mettre AI_PROVIDER=ollama pour forcer Ollama en primaire.
+const DEFAULT_PROVIDER: LLMProvider = process.env.AI_PROVIDER === "ollama" ? "ollama" : "openai"
 
 const openai = OPENAI_API_KEY
   ? new OpenAI({
@@ -89,7 +91,8 @@ async function generateWithOllama(opts: LLMGenerateOptions): Promise<string> {
           num_predict: opts.maxTokens ?? 800,
         },
       }),
-      signal: AbortSignal.timeout(opts.timeoutMs ?? 30_000),
+      // Ollama distant (CPU) : cold start du modèle peut dépasser 60 s — timeout large par défaut.
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 120_000),
     },
     { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
   )
