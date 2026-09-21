@@ -30,12 +30,12 @@ export default async function PortfolioPage() {
   const data = res.ok ? ((await res.json()) as { portfolio: Artifact[] }) : { portfolio: [] }
 
   return (
-    <main className="p-4 md:p-8 max-w-4xl mx-auto">
+    <div className="p-4 md:p-8 max-w-4xl mx-auto">
       <h1 className="text-2xl font-bold mb-2">{t("title")}</h1>
       <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
         {t("subtitle")}
       </p>
       <PortfolioClient initialPortfolio={data.portfolio} />
-    </main>
+    </div>
   )
 }

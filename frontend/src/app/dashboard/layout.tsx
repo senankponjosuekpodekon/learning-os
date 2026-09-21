@@ -43,8 +43,8 @@ export default async function DashboardLayout({
       {/* Mobile sidebar toggle + drawer */}
       <MobileSidebarToggle initials={initials} name={user.name} email={user.email} />
 
-      {/* Content — ml-60 seulement sur desktop */}
-      <main className="flex-1 lg:ml-60 min-h-screen">
+      {/* Content — ml-60 seulement sur desktop (div, pas main : le root layout fournit déjà <main>) */}
+      <div className="flex-1 lg:ml-60 min-h-screen">
         {/* Topbar mobile */}
         <div className="lg:hidden h-14 border-b flex items-center px-4 gap-3 sticky top-0 z-30"
           style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
@@ -57,7 +57,7 @@ export default async function DashboardLayout({
           </Link>
         </div>
         {children}
-      </main>
+      </div>
     </div>
   )
 }

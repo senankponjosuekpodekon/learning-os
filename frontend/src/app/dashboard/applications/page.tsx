@@ -35,12 +35,12 @@ export default async function ApplicationsPage() {
     : { kanban: {}, total: 0 }
 
   return (
-    <main className="p-4 md:p-8 max-w-6xl mx-auto">
+    <div className="p-4 md:p-8 max-w-6xl mx-auto">
       <h1 className="text-2xl font-bold mb-2">{t("title")}</h1>
       <p className="text-sm mb-6" style={{ color: "var(--foreground-muted)" }}>
         {t("subtitle", { count: data.total })}
       </p>
       <ApplicationsClient initialKanban={data.kanban} />
-    </main>
+    </div>
   )
 }

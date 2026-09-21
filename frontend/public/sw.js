@@ -1,4 +1,4 @@
-const CACHE_NAME = "learning-os-v1"
+const CACHE_NAME = "learning-os-v2"
 const STATIC_ASSETS = ["/", "/about", "/pricing", "/domains", "/contact", "/legal", "/privacy"]
 
 const OFFLINE_PAGE = "/"
@@ -41,16 +41,34 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return
   if (event.request.url.includes("/api/")) return
 
+  const url = new URL(event.request.url)
+  const isStaticAsset = url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icon") || url.pathname.endsWith(".svg") || url.pathname.endsWith(".woff2")
+
+  // Assets immutables (hash dans le nom) : cache-first safe.
+  if (isStaticAsset) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached
+        return fetch(event.request).then((response) => {
+          const clone = response.clone()
+          if (response.status === 200) {
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone))
+          }
+          return response
+        })
+      })
+    )
+    return
+  }
+
+  // HTML/pages : network-first — toujours la version fraîche, cache en fallback offline.
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached
-      return fetch(event.request).then((response) => {
-        const clone = response.clone()
-        if (response.status === 200) {
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone))
-        }
-        return response
-      }).catch(() => caches.match(OFFLINE_PAGE))
-    })
+    fetch(event.request).then((response) => {
+      const clone = response.clone()
+      if (response.status === 200) {
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone))
+      }
+      return response
+    }).catch(() => caches.match(event.request).then((cached) => cached || caches.match(OFFLINE_PAGE)))
   )
 })

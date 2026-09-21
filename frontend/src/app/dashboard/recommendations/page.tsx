@@ -26,19 +26,19 @@ export default async function RecommendationsPage() {
 
   if (!res.ok) {
     return (
-      <main className="p-4 md:p-8 max-w-3xl mx-auto">
+      <div className="p-4 md:p-8 max-w-3xl mx-auto">
         <h1 className="text-2xl font-bold mb-2">{t("title")}</h1>
         <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
           {t("empty")}
         </p>
-      </main>
+      </div>
     )
   }
 
   const data = (await res.json()) as RecommendationData
 
   return (
-    <main className="p-4 md:p-8 max-w-3xl mx-auto">
+    <div className="p-4 md:p-8 max-w-3xl mx-auto">
       <h1 className="text-2xl font-bold mb-2 flex items-center gap-2">
         <Sparkles className="w-6 h-6" style={{ color: "var(--accent)" }} />
         {t("title")}
@@ -69,6 +69,6 @@ export default async function RecommendationsPage() {
           </ul>
         </div>
       )}
-    </main>
+    </div>
   )
 }
