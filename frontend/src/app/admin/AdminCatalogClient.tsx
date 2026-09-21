@@ -20,10 +20,21 @@ export interface FieldSpec {
   step?: number
 }
 
+// Les pages admin sont des Server Components : on ne peut pas passer de
+// fonction en prop à ce Client Component (non sérialisable → React #441).
+// On passe un formatType (string) résolu ici via ce registre.
+export type ColumnFormatType = "boolean_yesno" | "nested_name" | "count_tracks"
+
+const FORMATTERS: Record<ColumnFormatType, (value: unknown, item: Record<string, unknown>) => React.ReactNode> = {
+  boolean_yesno: (v) => (v ? "Oui" : "Non"),
+  nested_name: (v) => (v as { name?: string })?.name ?? "-",
+  count_tracks: (v) => String((v as { tracks?: number })?.tracks ?? 0),
+}
+
 export interface ColumnSpec {
   key: string
   label: string
-  format?: (value: unknown, item: Record<string, unknown>) => string | React.ReactNode
+  formatType?: ColumnFormatType
 }
 
 interface AdminCatalogClientProps {
@@ -195,7 +206,7 @@ export default function AdminCatalogClient({ title, endpoint, fields, columns, i
               <tr key={String(item.id)} className="border-b" style={{ borderColor: "var(--border)" }}>
                 {columns.map((col) => (
                   <td key={col.key} className="px-4 py-3">
-                    {col.format ? col.format(item[col.key], item) : String(item[col.key] ?? "-")}
+                    {col.formatType ? FORMATTERS[col.formatType](item[col.key], item) : String(item[col.key] ?? "-")}
                   </td>
                 ))}
                 <td className="px-4 py-3">

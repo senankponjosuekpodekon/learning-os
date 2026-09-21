@@ -44,8 +44,8 @@ export default async function AdminDomainsPage() {
     { key: "slug", label: t("slug") },
     { key: "sector", label: t("sector") },
     { key: "trend", label: t("trend") },
-    { key: "isActive", label: t("active"), format: (v) => (v ? "Oui" : "Non") },
-    { key: "_count", label: t("tracks"), format: (v) => String((v as { tracks: number })?.tracks ?? 0) },
+    { key: "isActive", label: t("active"), formatType: "boolean_yesno" },
+    { key: "_count", label: t("tracks"), formatType: "count_tracks" },
   ]
 
   return (

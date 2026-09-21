@@ -37,11 +37,11 @@ export default async function AdminMarketSkillsPage() {
 
   const columns: ColumnSpec[] = [
     { key: "name", label: t("name") },
-    { key: "domain", label: t("domain"), format: (v) => (v as { name?: string })?.name ?? "-" },
+    { key: "domain", label: t("domain"), formatType: "nested_name" },
     { key: "horizon", label: t("horizon") },
     { key: "demandScore", label: t("demand_score") },
     { key: "avgSalary", label: t("avg_salary") },
-    { key: "isActive", label: t("active"), format: (v) => (v ? "Oui" : "Non") },
+    { key: "isActive", label: t("active"), formatType: "boolean_yesno" },
   ]
 
   return (

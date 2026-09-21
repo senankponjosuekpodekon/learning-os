@@ -50,11 +50,11 @@ export default async function AdminTracksPage() {
   const columns: ColumnSpec[] = [
     { key: "name", label: t("name") },
     { key: "slug", label: t("slug") },
-    { key: "domain", label: t("domain"), format: (v) => (v as { name?: string })?.name ?? "-" },
+    { key: "domain", label: t("domain"), formatType: "nested_name" },
     { key: "estimatedMonths", label: t("estimated_months") },
     { key: "mode", label: t("mode") },
     { key: "trackType", label: t("track_type") },
-    { key: "isPublished", label: t("published"), format: (v) => (v ? "Oui" : "Non") },
+    { key: "isPublished", label: t("published"), formatType: "boolean_yesno" },
   ]
 
   return (
