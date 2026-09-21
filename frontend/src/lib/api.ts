@@ -35,13 +35,29 @@ export async function apiFetchServer(
   token: string,
   init?: RequestInit
 ): Promise<Response> {
-  return fetch(apiUrl(path), {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-    },
-    cache: "no-store",
-    ...init,
+  const doFetch = () =>
+    fetch(apiUrl(path), {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        ...(init?.headers || {}),
+      },
+      cache: "no-store",
+      ...init,
+    })
+
+  // Le backend (Render free) peut être en cold-start : on retente sur erreur
+  // réseau, puis on renvoie un 503 au lieu de throw — évite le crash de la
+  // Server Component (page "Une erreur est survenue").
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await doFetch()
+    } catch {
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)))
+    }
+  }
+  return new Response(JSON.stringify({ error: "backend_unavailable" }), {
+    status: 503,
+    headers: { "Content-Type": "application/json" },
   })
 }
