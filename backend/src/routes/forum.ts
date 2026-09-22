@@ -3,8 +3,7 @@ import { z } from "zod"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
-import { sendNotificationEmail } from "../lib/email"
-import { sendPushToUser } from "./push"
+import { notifyPromoMembers } from "../lib/notify-promo"
 
 const router = Router()
 
@@ -67,38 +66,13 @@ async function broadcastAnnouncement(
   content: string,
   postId: string
 ) {
-  const members = await db.promoMember.findMany({
-    where: { promoId, userId: { not: authorId } },
-    include: { user: { select: { id: true, email: true, name: true } } },
+  await notifyPromoMembers(promoId, {
+    type: "ANNOUNCEMENT",
+    title,
+    message: content.slice(0, 200),
+    link: `/dashboard/forum/${postId}`,
+    excludeUserId: authorId,
   })
-  if (members.length === 0) return
-
-  const link = `/dashboard/forum/${postId}`
-  const message = content.slice(0, 200)
-
-  await db.notification.createMany({
-    data: members.map((m) => ({
-      userId: m.userId,
-      type: "ANNOUNCEMENT",
-      title,
-      message,
-      link,
-    })),
-  })
-
-  for (const m of members) {
-    sendPushToUser(m.userId, { title, message, link, type: "ANNOUNCEMENT" }).catch(() => null)
-    if (m.user.email) {
-      sendNotificationEmail({
-        to: m.user.email,
-        name: m.user.name,
-        title,
-        message,
-        link,
-        userId: m.userId,
-      }).catch(() => null)
-    }
-  }
 }
 
 router.get("/", authMiddleware, async (req, res) => {

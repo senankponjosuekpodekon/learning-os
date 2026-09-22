@@ -3,6 +3,7 @@ import { z } from "zod"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
+import { notifyPromoMembers } from "../lib/notify-promo"
 
 const router = Router()
 
@@ -810,6 +811,20 @@ router.post("/promos/:id/events", async (req, res) => {
         meetingUrl: body.meetingUrl?.trim() ?? null,
       },
     })
+
+    // Notifie les membres de la promo du nouvel événement (in-app + push + email).
+    notifyPromoMembers(req.params.id, {
+      type: "EVENT",
+      title: event.title,
+      message:
+        event.description ??
+        `Nouvel événement le ${event.scheduledAt.toLocaleDateString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`,
+      link: "/dashboard/promo",
+      excludeUserId: req.user!.userId,
+    }).catch((err) =>
+      logger.error("[ADMIN_EVENT_NOTIFY]", { error: err instanceof Error ? err.message : String(err) })
+    )
+
     res.status(201).json({ event })
   } catch (err) {
     logger.error("[ADMIN_PROMO_EVENTS_POST]", { error: err instanceof Error ? err.message : String(err) })

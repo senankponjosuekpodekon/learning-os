@@ -71,13 +71,13 @@ function PostCard({ post, promoId, t }: { post: Post; promoId: string; t: Return
     if (!replyContent.trim()) return
     setIsSubmitting(true)
     try {
-      const res = await apiFetch("/api/forum/post", {
+      const res = await apiFetch("/api/forum/replies", {
         method: "POST",
-        body: JSON.stringify({ promoId, content: replyContent, parentId: post.id }),
+        body: JSON.stringify({ content: replyContent, parentId: post.id }),
       })
       if (res.ok) {
-        const newReply = await res.json()
-        setLocalReplies((prev) => [...prev, newReply])
+        const data = await res.json()
+        setLocalReplies((prev) => [...prev, data.post])
         setReplyContent("")
       }
     } finally {
@@ -158,13 +158,19 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
     if (!newPost.trim()) return
     setIsPosting(true)
     try {
-      const res = await apiFetch("/api/forum/post", {
+      const res = await apiFetch("/api/forum/threads", {
         method: "POST",
-        body: JSON.stringify({ promoId: promo.id, content: newPost }),
+        body: JSON.stringify({
+          promoId: promo.id,
+          // Le schéma exige un titre — on le dérive du contenu (quick-post).
+          title: newPost.trim().slice(0, 160),
+          content: newPost.trim(),
+          category: "GENERAL",
+        }),
       })
       if (res.ok) {
-        const post = await res.json()
-        setPosts((prev) => [post, ...prev])
+        const data = await res.json()
+        setPosts((prev) => [data.post, ...prev])
         setNewPost("")
       }
     } finally {
