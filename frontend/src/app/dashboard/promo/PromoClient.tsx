@@ -65,7 +65,8 @@ function PostCard({ post, promoId, t }: { post: Post; promoId: string; t: Return
   const [showReplies, setShowReplies] = useState(false)
   const [replyContent, setReplyContent] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [localReplies, setLocalReplies] = useState(post.replies)
+  // post.replies peut être absent (réponse POST /threads ne l'inclut pas).
+  const [localReplies, setLocalReplies] = useState(post.replies ?? [])
 
   const submitReply = async () => {
     if (!replyContent.trim()) return
@@ -170,7 +171,9 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
       })
       if (res.ok) {
         const data = await res.json()
-        setPosts((prev) => [data.post, ...prev])
+        // La réponse POST /threads n'inclut pas replies — on l'initialise à []
+        // pour que PostCard (localReplies.length/map) ne crash pas.
+        setPosts((prev) => [{ ...data.post, replies: [] }, ...prev])
         setNewPost("")
       }
     } finally {
