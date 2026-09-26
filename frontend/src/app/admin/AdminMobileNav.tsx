@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl"
 import { useState, useEffect, useLayoutEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu, X, LayoutDashboard, BookOpen, Users, FolderOpen, ShieldCheck, Sparkles, ArrowLeft, Globe, Route, TrendingUp, Building, MessageSquare, FileCheck } from "lucide-react"
+import { Menu, X, LayoutDashboard, BookOpen, Users, FolderOpen, ShieldCheck, Sparkles, ArrowLeft, Globe, Route, TrendingUp, Building, MessageSquare, FileCheck, Inbox } from "lucide-react"
 
 const navItems = [
   { href: "/admin", icon: LayoutDashboard, labelKey: "nav_overview" },
@@ -12,6 +12,7 @@ const navItems = [
   { href: "/admin/domains", icon: Globe, labelKey: "nav_domains" },
   { href: "/admin/tracks", icon: Route, labelKey: "nav_tracks" },
   { href: "/admin/tracks/generate", icon: Sparkles, labelKey: "nav_generate_track" },
+  { href: "/admin/track-requests", icon: Inbox, labelKey: "nav_track_requests" },
   { href: "/admin/market-skills", icon: TrendingUp, labelKey: "nav_market_skills" },
   { href: "/admin/modules", icon: BookOpen, labelKey: "nav_modules" },
   { href: "/admin/modules/generate", icon: Sparkles, labelKey: "nav_generate_module" },

@@ -67,7 +67,7 @@ async function broadcastAnnouncement(
   postId: string
 ) {
   await notifyPromoMembers(promoId, {
-    type: "ANNOUNCEMENT",
+    type: "announcement",
     title,
     message: content.slice(0, 200),
     link: `/dashboard/forum/${postId}`,

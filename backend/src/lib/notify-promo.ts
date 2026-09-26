@@ -58,3 +58,48 @@ export async function notifyPromoMembers(
     }
   }
 }
+
+// Notifie un utilisateur unique — in-app + push + email.
+// Fire-and-forget : à appeler avec .catch() depuis la route.
+export async function notifyUser(
+  userId: string,
+  opts: {
+    type: string
+    title: string
+    message?: string | null
+    link?: string | null
+  }
+) {
+  await db.notification.create({
+    data: {
+      userId,
+      type: opts.type,
+      title: opts.title,
+      message: opts.message ?? null,
+      link: opts.link ?? null,
+    },
+  })
+
+  sendPushToUser(userId, {
+    title: opts.title,
+    message: opts.message,
+    link: opts.link,
+    type: opts.type,
+  }).catch(() => null)
+
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, name: true } })
+  if (user?.email) {
+    sendNotificationEmail({
+      to: user.email,
+      name: user.name,
+      title: opts.title,
+      message: opts.message,
+      link: opts.link,
+      userId,
+    }).catch((err) =>
+      logger.error("[NOTIFY_USER_EMAIL]", {
+        error: err instanceof Error ? err.message : String(err),
+      })
+    )
+  }
+}

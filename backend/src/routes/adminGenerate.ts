@@ -4,6 +4,13 @@ import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { llmGenerateJson, jsonSchemaSpec, type LLMProvider, type LLMLang } from "../lib/llm"
+import { notifyUser } from "../lib/notify-promo"
+import {
+  generateTrack,
+  type GeneratedExercise,
+  type MarketContext,
+  type LearnerContext,
+} from "../lib/track-generator"
 
 const router = Router()
 
@@ -33,44 +40,6 @@ const MODULE_JSON_SCHEMA = {
   },
 }
 
-const TRACK_JSON_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["name", "description", "targetJob", "levels"],
-  properties: {
-    name: { type: "string" },
-    description: { type: "string" },
-    targetJob: { type: "string" },
-    levels: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["name", "description", "modules"],
-        properties: {
-          name: { type: "string" },
-          description: { type: "string" },
-          modules: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              required: ["title", "description", "level", "exercises", "skills"],
-              properties: {
-                title: { type: "string" },
-                description: { type: "string" },
-                level: { type: "string", enum: ["BEGINNER", "INTERMEDIATE", "ADVANCED"] },
-                exercises: { type: "array", items: EXERCISE_JSON_SCHEMA },
-                skills: { type: "array", items: { type: "string" } },
-              },
-            },
-          },
-        },
-      },
-    },
-  },
-}
-
 router.use(authMiddleware)
 
 router.use((req, res, next) => {
@@ -81,34 +50,50 @@ router.use((req, res, next) => {
   next()
 })
 
+// ─── Contextes partagés ───────────────────────────────────────────────────────
+
+// Compétences en demande pour un domaine — aligne la génération sur le marché.
+async function loadMarketContext(domainId: string, trend?: string): Promise<MarketContext> {
+  const skills = await db.marketSkill.findMany({
+    where: { domainId, isActive: true },
+    orderBy: { demandScore: "desc" },
+    take: 15,
+    select: { name: true, demandScore: true, horizon: true },
+  })
+  return { trend, skills }
+}
+
+// Profil learner (onboarding + entry test) — personnalise la génération.
+// Utilisé quand un track est généré pour une TrackRequest précise.
+async function loadLearnerContext(userId: string): Promise<LearnerContext> {
+  const [user, entryTest] = await Promise.all([
+    db.user.findUnique({
+      where: { id: userId },
+      select: { weeklyHours: true, currentJob: true, onboardingData: true },
+    }),
+    db.entryTest.findFirst({
+      where: { userId, status: "COMPLETED" },
+      orderBy: { completedAt: "desc" },
+      select: { placementLevel: true },
+    }),
+  ])
+  const onboarding = (user?.onboardingData ?? {}) as Record<string, unknown>
+  return {
+    level: entryTest?.placementLevel ?? (typeof onboarding.level === "string" ? onboarding.level.toUpperCase() : null),
+    weeklyHours: user?.weeklyHours ?? null,
+    goal: typeof onboarding.goal === "string" ? onboarding.goal : null,
+    stack: typeof onboarding.stack === "string" ? onboarding.stack : null,
+    background: user?.currentJob ?? null,
+  }
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type ModuleData = {
   code: string
   title: string
   description: string
-  exercises: { title: string; description: string; order: number; difficulty: number; isDefi: boolean }[]
-  skills: string[]
-}
-
-type TrackData = {
-  name: string
-  description: string
-  targetJob: string
-  levels: LevelData[]
-}
-
-type LevelData = {
-  name: string
-  description: string
-  modules: TrackModuleData[]
-}
-
-type TrackModuleData = {
-  title: string
-  description: string
-  level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED"
-  exercises: { title: string; description: string; order: number; difficulty: number; isDefi: boolean }[]
+  exercises: GeneratedExercise[]
   skills: string[]
 }
 
@@ -145,6 +130,8 @@ router.post("/modules/generate", async (req, res) => {
     const prefix = domain.replace(/[^A-Z]/gi, "").substring(0, 3).toUpperCase() || "MOD"
     const code = `${prefix}-AI-${Date.now().toString().slice(-4)}`
 
+    const market = await loadMarketContext(levelRef.track.domainId, levelRef.track.domain.trend)
+
     let generated: ModuleData
     let source: "ollama" | "openai" | "fallback"
     const provider = parsed.data.provider as LLMProvider | undefined
@@ -152,7 +139,7 @@ router.post("/modules/generate", async (req, res) => {
     const lang: LLMLang = parsed.data.lang ?? admin?.language ?? "FR"
 
     try {
-      const result = await generateModuleWithLLM({ topic, level, durationDays, domain, code, provider, lang })
+      const result = await generateModuleWithLLM({ topic, level, durationDays, domain, code, provider, lang, market })
       generated = result.data
       source = result.source
     } catch (err) {
@@ -194,12 +181,15 @@ type RawGeneratedModule = {
   skills?: string[]
 }
 
-function buildModulePrompt({ topic, level, durationDays, domain }: {
-  topic: string; level: string; durationDays: number; domain: string
+function buildModulePrompt({ topic, level, durationDays, domain, market }: {
+  topic: string; level: string; durationDays: number; domain: string; market?: MarketContext
 }) {
   const levelLabel = level === "ADVANCED" ? "avancé" : level === "INTERMEDIATE" ? "intermédiaire" : "débutant"
+  const marketBlock = market && market.skills.length > 0
+    ? `\nCompétences en demande sur ce marché : ${market.skills.slice(0, 10).map((s) => s.name).join(", ")} — intègre-les si pertinent.`
+    : ""
   return `Génère un module de formation complet sur : "${topic}"
-Niveau : ${levelLabel} | Durée : ${durationDays} jours | Domaine : ${domain}
+Niveau : ${levelLabel} | Durée : ${durationDays} jours | Domaine : ${domain}${marketBlock}
 
 Structure JSON exacte attendue :
 {
@@ -214,13 +204,13 @@ Structure JSON exacte attendue :
 }`
 }
 
-async function generateModuleWithLLM({ topic, level, durationDays, domain, code, provider, lang }: {
-  topic: string; level: string; durationDays: number; domain: string; code: string; provider?: LLMProvider; lang?: LLMLang
+async function generateModuleWithLLM({ topic, level, durationDays, domain, code, provider, lang, market }: {
+  topic: string; level: string; durationDays: number; domain: string; code: string; provider?: LLMProvider; lang?: LLMLang; market?: MarketContext
 }): Promise<{ data: ModuleData; source: LLMProvider }> {
   const levelLabel = level === "ADVANCED" ? "avancé" : level === "INTERMEDIATE" ? "intermédiaire" : "débutant"
   const { data: parsed, source } = await llmGenerateJson<RawGeneratedModule>({
     system: `Tu es un expert en ingénierie pédagogique spécialisé dans le domaine "${domain}". Réponds UNIQUEMENT en JSON valide, sans markdown ni balises de code.`,
-    prompt: buildModulePrompt({ topic, level, durationDays, domain }),
+    prompt: buildModulePrompt({ topic, level, durationDays, domain, market }),
     temperature: 0.7,
     maxTokens: 800,
     provider,
@@ -270,7 +260,7 @@ function generateModuleFallback({ topic, level, durationDays, domain, code }: {
   }
 }
 
-// ─── Track generation ─────────────────────────────────────────────────────────
+// ─── Track generation (2 passes + contexte marché/learner + critique) ─────────
 
 const trackGenerateSchema = z.object({
   domainId: z.string().min(1),
@@ -283,6 +273,8 @@ const trackGenerateSchema = z.object({
   durationDays: z.number().optional(),
   provider: z.string().optional(),
   lang: z.enum(["FR", "EN"]).optional(),
+  forUserId: z.string().optional(),       // personnalise pour un learner précis (TrackRequest)
+  trackRequestId: z.string().optional(),  // lie la demande au track généré
 })
 
 router.post("/tracks/generate", async (req, res) => {
@@ -311,21 +303,22 @@ router.post("/tracks/generate", async (req, res) => {
     const levelTotal = Math.max(1, Math.min(6, Number(levelCount)))
     const days = Math.max(1, Math.min(14, Number(durationDays)))
 
-    let generated: TrackData
-    let source: "ollama" | "openai" | "fallback"
     const provider = parsed.data.provider as LLMProvider | undefined
     const admin = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
     const lang: LLMLang = parsed.data.lang ?? admin?.language ?? "FR"
 
-    try {
-      const result = await generateTrackWithLLM({ name, targetJob, domain: domain.name, description, levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days, provider, lang })
-      generated = result.data
-      source = result.source
-    } catch (err) {
-      logger.warn("[AI_TRACK] providers failed, fallback", { error: err instanceof Error ? err.message : String(err) })
-      generated = generateTrackFallback({ name, targetJob, domain: domain.name, levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days })
-      source = "fallback"
-    }
+    const [market, learner] = await Promise.all([
+      loadMarketContext(domainId, domain.trend),
+      parsed.data.forUserId ? loadLearnerContext(parsed.data.forUserId) : Promise.resolve(undefined),
+    ])
+
+    const result = await generateTrack({
+      name, targetJob, domain: domain.name, description,
+      levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days,
+      market, learner, provider, lang,
+    })
+    const generated = result.data
+    const source = result.source
 
     const track = await db.track.create({
       data: {
@@ -334,7 +327,7 @@ router.post("/tracks/generate", async (req, res) => {
         slug: normalizedSlug,
         description: generated.description,
         targetJob: generated.targetJob ?? targetJob,
-        estimatedMonths: Math.ceil((levelTotal * levelModuleCount * days) / 30),
+        estimatedMonths: Math.ceil((levelTotal * levelModuleCount * result.durationDays) / 30),
         language: "FR",
         mode: "AI_GENERATED",
         trackType: "FULL_RECONVERSION",
@@ -351,7 +344,7 @@ router.post("/tracks/generate", async (req, res) => {
                 description: module.description,
                 level: module.level,
                 order: moduleIndex + 1,
-                durationDays: days,
+                durationDays: result.durationDays,
                 gpaWeight: module.level === "ADVANCED" ? 3 : module.level === "INTERMEDIATE" ? 2 : 1,
                 isPublished: false,
                 exercises: {
@@ -392,166 +385,29 @@ router.post("/tracks/generate", async (req, res) => {
       },
     })
 
-    logger.info("[AI_TRACK] generated", { trackId: track.id, source })
-    res.status(201).json({ success: true, track, source })
+    // Lie la TrackRequest d'origine au track généré (statut GENERATED) + notifie le learner.
+    if (parsed.data.trackRequestId) {
+      const request = await db.trackRequest.findUnique({ where: { id: parsed.data.trackRequestId } })
+      if (request && ["PENDING", "REVIEWING"].includes(request.status)) {
+        await db.trackRequest.update({
+          where: { id: request.id },
+          data: { status: "GENERATED", trackId: track.id },
+        })
+        notifyUser(request.userId, {
+          type: "track_request",
+          title: "Ton parcours est en préparation",
+          message: `Ta demande "${request.topic}" est en cours de génération : "${track.name}". Tu seras notifié à sa publication.`,
+          link: `/track/${track.slug}`,
+        }).catch((err) => logger.error("[TRACK_REQUEST_NOTIFY]", { error: err instanceof Error ? err.message : String(err) }))
+      }
+    }
+
+    logger.info("[AI_TRACK] generated", { trackId: track.id, source, durationDays: result.durationDays, critique: result.critique })
+    res.status(201).json({ success: true, track, source, critique: result.critique, durationDays: result.durationDays })
   } catch (err) {
     logger.error("[AI_TRACK_GENERATE]", { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: "Erreur serveur." })
   }
 })
-
-function buildTrackPrompt(opts: {
-  name: string
-  targetJob: string
-  domain: string
-  description?: string
-  levelCount: number
-  modulesPerLevel: number
-  durationDays: number
-}) {
-  return `Tu es un architecte pédagogique expert en reconversion professionnelle.
-Conçois un parcours complet intitulé "${opts.name}" menant au métier de ${opts.targetJob} dans le domaine "${opts.domain}".
-${opts.description ? `Contexte : ${opts.description}` : ""}
-
-Le parcours contient ${opts.levelCount} niveaux, chacun avec ${opts.modulesPerLevel} modules de ${opts.durationDays} jours.
-Chaque module comprend 3 exercices (2 classiques puis 1 défi) et 3 à 5 compétences acquises.
-
-Réponds UNIQUEMENT en JSON valide, sans markdown, avec cette structure exacte :
-{
-  "name": "Titre du parcours",
-  "description": "Description du parcours (150-250 caractères)",
-  "targetJob": "Intitulé métier visé",
-  "levels": [
-    {
-      "name": "Nom du niveau 1",
-      "description": "Objectifs du niveau",
-      "modules": [
-        {
-          "title": "Titre du module",
-          "description": "Description pédagogique",
-          "level": "BEGINNER" | "INTERMEDIATE" | "ADVANCED",
-          "exercises": [
-            { "title": "...", "description": "...", "order": 1, "difficulty": 1, "isDefi": false },
-            { "title": "...", "description": "...", "order": 2, "difficulty": 2, "isDefi": false },
-            { "title": "...", "description": "...", "order": 3, "difficulty": 3, "isDefi": true }
-          ],
-          "skills": ["Compétence 1", "Compétence 2", "Compétence 3"]
-        }
-      ]
-    }
-  ]
-}
-
-JSON :`
-}
-
-async function generateTrackWithLLM(opts: Parameters<typeof buildTrackPrompt>[0] & { provider?: LLMProvider; lang?: LLMLang }): Promise<{ data: TrackData; source: LLMProvider }> {
-  const { provider, lang, ...promptOpts } = opts
-  const { data: parsed, source } = await llmGenerateJson<unknown>({
-    system: "Tu es un architecte pédagogique expert en reconversion professionnelle. Réponds UNIQUEMENT en JSON valide, sans markdown ni balises de code.",
-    prompt: buildTrackPrompt(promptOpts),
-    temperature: 0.7,
-    maxTokens: 2500,
-    provider,
-    timeoutMs: 120_000,
-    jsonSchema: jsonSchemaSpec("generated_track", TRACK_JSON_SCHEMA),
-    lang,
-  })
-  return { data: normalizeTrackData(parsed), source }
-}
-
-function normalizeTrackData(parsed: unknown): TrackData {
-  const p = parsed as Record<string, unknown>
-  return {
-    name: typeof p.name === "string" ? p.name : "Parcours généré",
-    description: typeof p.description === "string" ? p.description : "",
-    targetJob: typeof p.targetJob === "string" ? p.targetJob : "",
-    levels: ((p.levels ?? []) as unknown[]).map((level: unknown, li: number) => {
-      const l = level as Record<string, unknown>
-      return {
-        name: typeof l.name === "string" ? l.name : `Niveau ${li + 1}`,
-        description: typeof l.description === "string" ? l.description : "",
-        modules: ((l.modules ?? []) as unknown[]).map((module: unknown, mi: number) => {
-          const m = module as Record<string, unknown>
-          const levelLabel = typeof m.level === "string" ? m.level.toUpperCase() : "BEGINNER"
-          const level = ["BEGINNER", "INTERMEDIATE", "ADVANCED"].includes(levelLabel)
-            ? (levelLabel as "BEGINNER" | "INTERMEDIATE" | "ADVANCED")
-            : "BEGINNER"
-          const exercises = ((m.exercises ?? []) as unknown[]).map((ex: unknown, i: number) => {
-            const e = ex as Record<string, unknown>
-            const difficulty = Math.min(Math.max(Number(e.difficulty) || 1, 1), 3)
-            return {
-              title: typeof e.title === "string" ? e.title : `Exercice ${i + 1}`,
-              description: typeof e.description === "string" ? e.description : "",
-              order: Number(e.order) || i + 1,
-              difficulty,
-              isDefi: Boolean(e.isDefi) || difficulty === 3,
-            }
-          })
-          if (exercises.length === 0) {
-            const difficulties = level === "ADVANCED" ? [2, 3, 3] : level === "INTERMEDIATE" ? [1, 2, 3] : [1, 1, 2]
-            exercises.push(
-              { title: "Découverte", description: "Explore les concepts fondamentaux.", order: 1, difficulty: difficulties[0], isDefi: false },
-              { title: "Application", description: "Mets en pratique sur un mini-projet.", order: 2, difficulty: difficulties[1], isDefi: false },
-              { title: "Défi", description: "Va plus loin avec un défi technique.", order: 3, difficulty: difficulties[2], isDefi: true }
-            )
-          }
-          return {
-            title: typeof m.title === "string" ? m.title : `Module ${mi + 1}`,
-            description: typeof m.description === "string" ? m.description : "",
-            level,
-            exercises,
-            skills: ((m.skills ?? []) as unknown[]).map((s) => String(s)),
-          }
-        }),
-      }
-    }),
-  }
-}
-
-function generateTrackFallback(opts: {
-  name: string
-  targetJob: string
-  domain: string
-  levelCount: number
-  modulesPerLevel: number
-  durationDays: number
-}): TrackData {
-  const levels: LevelData[] = []
-  const levelNames = ["Fondamentaux", "Pratique professionnelle", "Maîtrise avancée", "Spécialisation", "Expertise", "Projet final"]
-  const moduleLevelFor = (levelIndex: number, totalLevels: number): "BEGINNER" | "INTERMEDIATE" | "ADVANCED" => {
-    if (levelIndex < totalLevels / 3) return "BEGINNER"
-    if (levelIndex < (2 * totalLevels) / 3) return "INTERMEDIATE"
-    return "ADVANCED"
-  }
-
-  for (let li = 0; li < opts.levelCount; li++) {
-    const levelName = levelNames[li] ?? `Niveau ${li + 1}`
-    const modules: TrackModuleData[] = []
-    for (let mi = 0; mi < opts.modulesPerLevel; mi++) {
-      const level = moduleLevelFor(li, opts.levelCount)
-      const difficulties = level === "ADVANCED" ? [2, 3, 3] : level === "INTERMEDIATE" ? [1, 2, 3] : [1, 1, 2]
-      modules.push({
-        title: `${opts.name} — ${levelName} · Module ${mi + 1}`,
-        description: `Module ${mi + 1} du niveau ${levelName} pour le parcours ${opts.name}.`,
-        level,
-        exercises: [
-          { title: "Découverte", description: "Explore les concepts fondamentaux.", order: 1, difficulty: difficulties[0], isDefi: false },
-          { title: "Application", description: "Mets en pratique sur un mini-projet.", order: 2, difficulty: difficulties[1], isDefi: false },
-          { title: "Défi", description: "Va plus loin avec un défi technique.", order: 3, difficulty: difficulties[2], isDefi: true },
-        ],
-        skills: ["Comprendre les fondamentaux", "Produire un livrable", "Documenter son travail"],
-      })
-    }
-    levels.push({ name: levelName, description: `Objectifs du niveau ${levelName}.`, modules })
-  }
-
-  return {
-    name: opts.name,
-    description: `Parcours IA généré pour devenir ${opts.targetJob} en ${opts.domain}.`,
-    targetJob: opts.targetJob,
-    levels,
-  }
-}
 
 export default router

@@ -83,7 +83,7 @@ router.post("/", authMiddleware, async (req, res) => {
 
     // Notifie les membres de la promo du nouvel événement (in-app + push + email).
     notifyPromoMembers(event.promoId, {
-      type: "EVENT",
+      type: "event",
       title: event.title,
       message:
         event.description ??

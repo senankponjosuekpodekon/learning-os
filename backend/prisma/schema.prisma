@@ -178,6 +178,14 @@ enum EnrollmentStatus {
   SUSPENDED
 }
 
+enum TrackRequestStatus {
+  PENDING
+  REVIEWING
+  GENERATED
+  PUBLISHED
+  REJECTED
+}
+
 // ─── MODELS ───────────────────────────────────────────────────────────────────
 
 model User {
@@ -221,6 +229,7 @@ model User {
   pushSubscriptions PushSubscription[]
   artifacts       Artifact[]
   aiUsageEvents   AiUsageEvent[]
+  trackRequests   TrackRequest[]
 
   @@map("users")
 }
@@ -293,6 +302,7 @@ model Domain {
 
   tracks       Track[]
   marketSkills MarketSkill[]
+  trackRequests TrackRequest[]
 
   @@map("domains")
 }
@@ -321,6 +331,7 @@ model Track {
   entryTests  EntryTest[]
   promos      Promo[]
   certificates Certificate[]
+  trackRequests TrackRequest[]
 
   @@map("tracks")
 }
@@ -867,4 +878,32 @@ model AiUsageEvent {
 
   @@index([userId, tool, createdAt])
   @@map("ai_usage_events")
+}
+
+// Demande de parcours par un learner — brief détaillé qui alimente la génération IA.
+// Cycle de vie : PENDING → REVIEWING → GENERATED → PUBLISHED (ou REJECTED).
+model TrackRequest {
+  id           String             @id @default(cuid())
+  userId       String
+  // Brief structuré — chaque champ alimente le prompt de génération.
+  topic        String             // sujet à apprendre (ex: "Rust pour l'embarqué")
+  goal         String             // objectif : métier visé, projet, compétence
+  currentLevel String?            // niveau actuel autodéclaré (BEGINNER…ADVANCED)
+  background   String?            // expérience / connaissances existantes
+  weeklyHours  Int?               // disponibilité hebdo (h)
+  deadline     String?            // échéance souhaitée ("3 mois", "avant septembre"…)
+  context      String?            // contexte libre : contraintes, matériel, préférences
+  domainId     String?            // domaine suggéré par le learner
+  status       TrackRequestStatus @default(PENDING)
+  trackId      String?            // track produit à partir de cette demande
+  adminNotes   String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  domain Domain? @relation(fields: [domainId], references: [id], onDelete: SetNull)
+  track  Track?  @relation(fields: [trackId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("track_requests")
 }

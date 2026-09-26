@@ -3,7 +3,7 @@ import { z } from "zod"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
-import { notifyPromoMembers } from "../lib/notify-promo"
+import { notifyPromoMembers, notifyUser } from "../lib/notify-promo"
 
 const router = Router()
 
@@ -814,7 +814,7 @@ router.post("/promos/:id/events", async (req, res) => {
 
     // Notifie les membres de la promo du nouvel événement (in-app + push + email).
     notifyPromoMembers(req.params.id, {
-      type: "EVENT",
+      type: "event",
       title: event.title,
       message:
         event.description ??
@@ -1348,6 +1348,106 @@ router.put("/prompts/:key", async (req, res) => {
     res.json({ override })
   } catch (err) {
     logger.error("[ADMIN_PROMPT_PUT]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
+// ─── Track requests (demandes de parcours des learners) ───────────────────────
+
+// Liste les demandes, filtrables par status.
+router.get("/track-requests", async (req, res) => {
+  try {
+    const status = typeof req.query.status === "string" ? req.query.status : undefined
+    const requests = await db.trackRequest.findMany({
+      where: status ? { status: status as "PENDING" | "REVIEWING" | "GENERATED" | "PUBLISHED" | "REJECTED" } : {},
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: {
+        user: { select: { id: true, name: true, email: true, weeklyHours: true, onboardingData: true } },
+        domain: { select: { id: true, name: true } },
+        track: { select: { id: true, name: true, slug: true, isPublished: true } },
+      },
+    })
+    res.json({ requests })
+  } catch (err) {
+    logger.error("[ADMIN_TRACK_REQUESTS]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
+const trackRequestPatchSchema = z.object({
+  status: z.enum(["PENDING", "REVIEWING", "GENERATED", "PUBLISHED", "REJECTED"]).optional(),
+  adminNotes: z.string().max(2000).optional(),
+  trackId: z.string().nullable().optional(),
+})
+
+// Met à jour une demande — et notifie le learner sur les transitions clés
+// (GENERATED : parcours en préparation / PUBLISHED : parcours dispo).
+router.patch("/track-requests/:id", async (req, res) => {
+  try {
+    const parsed = trackRequestPatchSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: "Payload invalide." })
+      return
+    }
+    const existing = await db.trackRequest.findUnique({
+      where: { id: req.params.id },
+      include: { track: { select: { slug: true, name: true, isPublished: true } } },
+    })
+    if (!existing) {
+      res.status(404).json({ error: "Demande introuvable." })
+      return
+    }
+
+    const { status, adminNotes, trackId } = parsed.data
+    if (trackId) {
+      const track = await db.track.findUnique({ where: { id: trackId } })
+      if (!track) {
+        res.status(404).json({ error: "Track introuvable." })
+        return
+      }
+    }
+
+    const request = await db.trackRequest.update({
+      where: { id: req.params.id },
+      data: {
+        ...(status ? { status } : {}),
+        ...(adminNotes !== undefined ? { adminNotes } : {}),
+        ...(trackId !== undefined ? { trackId } : {}),
+      },
+      include: {
+        user: { select: { id: true, name: true } },
+        track: { select: { slug: true, name: true, isPublished: true } },
+      },
+    })
+
+    // Notifications learner selon la transition.
+    if (status === "GENERATED" && existing.status !== "GENERATED" && request.track) {
+      notifyUser(request.user.id, {
+        type: "track_request",
+        title: "Ton parcours est en préparation",
+        message: `Ta demande "${existing.topic}" est en cours de génération : "${request.track.name}". Tu seras notifié à sa publication.`,
+        link: `/track/${request.track.slug}`,
+      }).catch((err) => logger.error("[TRACK_REQUEST_NOTIFY]", { error: err instanceof Error ? err.message : String(err) }))
+    } else if (status === "PUBLISHED" && existing.status !== "PUBLISHED" && request.track) {
+      notifyUser(request.user.id, {
+        type: "track_request",
+        title: "Ton parcours est disponible",
+        message: `"${request.track.name}" — le parcours que tu avais demandé est publié.`,
+        link: `/track/${request.track.slug}`,
+      }).catch((err) => logger.error("[TRACK_REQUEST_NOTIFY]", { error: err instanceof Error ? err.message : String(err) }))
+    } else if (status === "REJECTED" && existing.status !== "REJECTED") {
+      notifyUser(request.user.id, {
+        type: "track_request",
+        title: "Demande de parcours",
+        message: `Ta demande "${existing.topic}" n'a pas pu être retenue pour l'instant.${adminNotes ? ` ${adminNotes}` : ""}`,
+        link: "/request-track",
+      }).catch((err) => logger.error("[TRACK_REQUEST_NOTIFY]", { error: err instanceof Error ? err.message : String(err) }))
+    }
+
+    res.json({ request })
+  } catch (err) {
+    logger.error("[ADMIN_TRACK_REQUEST_PATCH]", { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: "Erreur serveur." })
   }
 })

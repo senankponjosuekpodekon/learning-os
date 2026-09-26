@@ -1,6 +1,6 @@
 import { create } from "zustand"
 
-export type NotifType = "deadline" | "unlocked" | "passed" | "failed" | "alert" | "trophy"
+export type NotifType = "deadline" | "unlocked" | "passed" | "failed" | "alert" | "trophy" | "announcement" | "event" | "track_request"
 
 export type Notif = {
   id: string

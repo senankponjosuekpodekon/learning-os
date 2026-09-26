@@ -34,6 +34,7 @@ import reviewsRouter from "./routes/reviews"
 import stripeRouter, { stripeWebhook } from "./routes/stripe"
 import submissionsRouter from "./routes/submissions"
 import supportRouter from "./routes/support"
+import trackRequestsRouter from "./routes/track-requests"
 import uploadsRouter from "./routes/uploads"
 import usersRouter from "./routes/users"
 
@@ -140,6 +141,7 @@ app.use("/api/reviews", reviewsRouter)
 app.use("/api/stripe", stripeRouter)
 app.use("/api/submissions", submissionsRouter)
 app.use("/api/support", supportRouter)
+app.use("/api/track-requests", trackRequestsRouter)
 app.use("/api/uploads", uploadsRouter)
 app.use("/api/users", usersRouter)
 

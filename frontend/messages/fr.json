@@ -786,7 +786,9 @@
     "via_openai": "☁️ via OpenAI",
     "via_fallback": "📐 fallback structuré",
     "regenerate": "Régénérer",
-    "view_tracks": "Voir les tracks"
+    "view_tracks": "Voir les tracks",
+    "critique_title": "Revue qualité — points d'attention",
+    "generate_from_request": "Pré-rempli depuis la demande : \"{topic}\". Le parcours sera personnalisé au profil du demandeur et lié à sa requête."
   },
   "admin_reviews": {
     "title": "Reviews",
@@ -1318,7 +1320,8 @@
     "trend_growing": "En forte demande",
     "trend_stable": "Marché stable",
     "trend_emerging": "Émergent",
-    "trend_declining": "En déclin"
+    "trend_declining": "En déclin",
+    "cta_request": "Tu ne trouves pas ton parcours ? Demande-le"
   },
   "offers_page": {
     "metadata_title": "Offres d'alternance et de stage",
@@ -1715,18 +1718,34 @@
     "users_shown": "{filtered} utilisateur affiché sur {total}",
     "users_shown_plural": "{filtered} utilisateurs affichés sur {total}",
     "users_role_error": "Erreur lors du changement de rôle.",
-    "nav_prompts": "Prompts IA"
+    "nav_prompts": "Prompts IA",
+    "nav_track_requests": "Demandes de parcours"
   },
   "job_search": {
     "metadata_title": "Recherche d'emploi",
     "title": "Recherche d'emploi",
     "subtitle": "Tous les outils pour préparer ta candidature et décrocher le poste.",
     "tools": {
-      "career_studio": { "title": "Career Studio", "description": "Explore les métiers et construis ton projet professionnel." },
-      "portfolio": { "title": "Portfolio", "description": "Tes documents professionnels versionnés : CV, lettres, pitchs." },
-      "document_review": { "title": "Revue de documents", "description": "Fais relire et améliorer ton CV et tes lettres par l'IA." },
-      "interview": { "title": "Entretiens", "description": "Prépare tes entretiens avec des simulations et des questions." },
-      "applications": { "title": "Candidatures", "description": "Suis tes candidatures et tes relances dans un tableau." }
+      "career_studio": {
+        "title": "Career Studio",
+        "description": "Explore les métiers et construis ton projet professionnel."
+      },
+      "portfolio": {
+        "title": "Portfolio",
+        "description": "Tes documents professionnels versionnés : CV, lettres, pitchs."
+      },
+      "document_review": {
+        "title": "Revue de documents",
+        "description": "Fais relire et améliorer ton CV et tes lettres par l'IA."
+      },
+      "interview": {
+        "title": "Entretiens",
+        "description": "Prépare tes entretiens avec des simulations et des questions."
+      },
+      "applications": {
+        "title": "Candidatures",
+        "description": "Suis tes candidatures et tes relances dans un tableau."
+      }
     }
   },
   "portfolio": {
@@ -1873,5 +1892,83 @@
     "saved": "Enregistré",
     "reset": "Réinitialiser",
     "error": "Erreur lors de l'enregistrement."
+  },
+  "request_track": {
+    "metadata_title": "Demander un parcours",
+    "metadata_description": "Tu ne trouves pas le parcours qu'il te faut ? Décris ton objectif et l'équipe génère un parcours sur mesure.",
+    "badge": "Parcours sur mesure",
+    "title": "Demande ton parcours",
+    "subtitle": "Le parcours que tu cherches n'existe pas encore ? Décris précisément ce que tu veux apprendre — notre équipe le génère avec l'IA et te notifie quand il est prêt.",
+    "section_subject": "Ce que tu veux apprendre",
+    "topic_label": "Le sujet",
+    "topic_placeholder": "ex : Rust pour l'embarqué, Data engineering, Design system Figma, Droit du travail…",
+    "topic_hint": "Sois précis : un bon sujet est une compétence ou un métier, pas un thème vague. \"Python pour l'analyse financière\" > \"l'informatique\".",
+    "goal_label": "Ton objectif",
+    "goal_placeholder": "ex : décrocher un poste de data analyst junior d'ici 6 mois / livrer un MVP de mon app / préparer la certification AWS SAA…",
+    "goal_hint": "Qu'est-ce que tu veux pouvoir FAIRE ou OBTENIR à la fin ? C'est ce qui guide toute la structure du parcours.",
+    "domain_label": "Domaine le plus proche (optionnel)",
+    "domain_none": "— Aucun / je ne sais pas —",
+    "section_level": "Où tu en es",
+    "level_label": "Ton niveau actuel sur ce sujet",
+    "level_BEGINNER": "Débutant",
+    "level_INTERMEDIATE": "Intermédiaire",
+    "level_ADVANCED": "Avancé",
+    "background_label": "Ce que tu sais déjà (optionnel)",
+    "background_placeholder": "ex : formations suivies, expériences pro, outils ou langages maîtrisés…",
+    "background_hint": "Le parcours partira de ce qui est déjà acquis — pas de révisions inutiles.",
+    "section_constraints": "Tes contraintes",
+    "weekly_hours_label": "Temps disponible par semaine",
+    "hours_3": "< 5h",
+    "hours_7": "5–10h",
+    "hours_15": "10–20h",
+    "hours_25": "20h et +",
+    "weekly_hours_hint": "Sert à calibrer le rythme et la durée des modules.",
+    "deadline_label": "Échéance (optionnel)",
+    "deadline_placeholder": "ex : 3 mois, avant septembre, pas de deadline",
+    "context_label": "Autre chose à savoir ? (optionnel)",
+    "context_placeholder": "ex : je préfère apprendre par la pratique, j'ai un Mac M2, je veux des ressources en anglais, je suis en reconversion depuis la compta…",
+    "context_hint": "Contraintes matérielles, préférences pédagogiques, situation — tout ce qui peut aider à personnaliser.",
+    "submit": "Envoyer ma demande",
+    "submitting": "Envoi en cours…",
+    "error_generic": "Une erreur est survenue. Réessaie.",
+    "success_title": "Demande envoyée",
+    "success_message": "Ton brief est entre les mains de l'équipe. Tu recevas une notification dès que ton parcours sera en préparation, puis à sa publication.",
+    "new_request": "Nouvelle demande",
+    "back_dashboard": "Retour au dashboard",
+    "my_requests": "Mes demandes",
+    "status_pending": "En attente",
+    "status_reviewing": "En revue",
+    "status_generated": "En préparation",
+    "status_published": "Publié",
+    "status_rejected": "Non retenue",
+    "view_track": "Voir le parcours"
+  },
+  "admin_track_requests": {
+    "badge": "Boîte à demandes",
+    "title": "Demandes de parcours",
+    "subtitle": "Briefs soumis par les learners. Prends en charge, génère via le formulaire pré-rempli, puis marque publié pour notifier le demandeur.",
+    "empty": "Aucune demande pour le moment.",
+    "goal": "Objectif",
+    "background": "Expérience",
+    "context": "Contexte",
+    "level": "Niveau",
+    "hours": "Dispo",
+    "deadline": "Échéance",
+    "domain": "Domaine",
+    "email": "Email",
+    "linked_track": "Parcours lié",
+    "track_published": "publié",
+    "track_unpublished": "non publié",
+    "notes_placeholder": "Note interne (ex: priorité, remarque pour le learner…)",
+    "action_review": "Prendre en charge",
+    "action_generate": "Générer le parcours",
+    "action_reject": "Rejeter",
+    "action_publish": "Marquer publié + notifier",
+    "publish_track_first": "Publie le track dans /admin/tracks d'abord",
+    "status_pending": "En attente",
+    "status_reviewing": "En revue",
+    "status_generated": "En préparation",
+    "status_published": "Publié",
+    "status_rejected": "Rejetée"
   }
 }

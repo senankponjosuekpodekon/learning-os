@@ -32,17 +32,26 @@ function getProviders(t: ReturnType<typeof useTranslations>) {
   ]
 }
 
-export default function GenerateTrackClient({ domains }: { domains: Domain[] }) {
+export type RequestPrefill = {
+  trackRequestId: string
+  forUserId: string
+  name: string
+  targetJob: string
+  description: string
+  domainId?: string
+}
+
+export default function GenerateTrackClient({ domains, prefill }: { domains: Domain[]; prefill?: RequestPrefill | null }) {
   const t = useTranslations("admin_track")
   const PROVIDERS = getProviders(t)
   const router = useRouter()
 
   const [form, setForm] = useState({
-    domainId: domains[0]?.id ?? "",
-    name: "",
-    slug: "",
-    targetJob: "",
-    description: "",
+    domainId: prefill?.domainId ?? domains[0]?.id ?? "",
+    name: prefill?.name ?? "",
+    slug: prefill?.name ? prefill.name.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") : "",
+    targetJob: prefill?.targetJob ?? "",
+    description: prefill?.description ?? "",
     levelCount: 3,
     modulesPerLevel: 4,
     durationDays: 3,
@@ -50,7 +59,12 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
   })
 
   const [status, setStatus] = useState<"idle" | "generating" | "done" | "error">("idle")
-  const [result, setResult] = useState<{ track: GeneratedTrack; source: string } | null>(null)
+  const [result, setResult] = useState<{
+    track: GeneratedTrack
+    source: string
+    durationDays?: number
+    critique?: { approved: boolean; issues: string[] } | null
+  } | null>(null)
   const [error, setError] = useState("")
 
   const updateField = (field: keyof typeof form, value: string | number) => {
@@ -72,7 +86,10 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
     try {
       const res = await apiFetch("/api/admin/tracks/generate", {
         method: "POST",
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          ...(prefill ? { trackRequestId: prefill.trackRequestId, forUserId: prefill.forUserId } : {}),
+        }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -275,6 +292,20 @@ export default function GenerateTrackClient({ domains }: { domains: Domain[] }) 
               <h3 className="font-bold text-lg">{result.track.name}</h3>
               <p className="text-sm font-mono" style={{ color: "var(--foreground-muted)" }}>{result.track.slug}</p>
             </div>
+
+            {result.critique && result.critique.issues.length > 0 && (
+              <div className="border rounded-xl px-4 py-3 text-sm"
+                style={{ background: "rgba(245,158,11,0.05)", borderColor: "rgba(245,158,11,0.25)" }}>
+                <div className="font-medium mb-1" style={{ color: "var(--warning)" }}>
+                  {t("critique_title")}
+                </div>
+                <ul className="list-disc pl-4 space-y-0.5 text-xs" style={{ color: "var(--foreground-muted)" }}>
+                  {result.critique.issues.map((issue, i) => (
+                    <li key={i}>{issue}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="space-y-3">
               {result.track.levels.map((level) => (

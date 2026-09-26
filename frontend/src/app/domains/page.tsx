@@ -229,6 +229,15 @@ export default async function DomainsPage() {
           >
             {t("cta_button")} <ArrowRight className="w-4 h-4" />
           </Link>
+          <div className="mt-4">
+            <Link
+              href={isLoggedIn ? "/request-track" : "/auth/register"}
+              className="text-sm font-medium inline-flex items-center gap-1"
+              style={{ color: "var(--primary)" }}
+            >
+              {t("cta_request")} <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
       </div>
     </div>

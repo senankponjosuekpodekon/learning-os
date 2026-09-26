@@ -786,7 +786,9 @@
     "via_openai": "☁️ via OpenAI",
     "via_fallback": "📐 structured fallback",
     "regenerate": "Regenerate",
-    "view_tracks": "View tracks"
+    "view_tracks": "View tracks",
+    "critique_title": "Quality review — points of attention",
+    "generate_from_request": "Pre-filled from request: \"{topic}\". The track will be personalized to the requester's profile and linked to their request."
   },
   "admin_reviews": {
     "title": "Reviews",
@@ -1318,7 +1320,8 @@
     "trend_growing": "High demand",
     "trend_stable": "Stable market",
     "trend_emerging": "Emerging",
-    "trend_declining": "Declining"
+    "trend_declining": "Declining",
+    "cta_request": "Can't find your track? Request it"
   },
   "offers_page": {
     "metadata_title": "Work-study and internship offers",
@@ -1715,18 +1718,34 @@
     "users_shown": "{filtered} user shown out of {total}",
     "users_shown_plural": "{filtered} users shown out of {total}",
     "users_role_error": "Error changing role.",
-    "nav_prompts": "AI Prompts"
+    "nav_prompts": "AI Prompts",
+    "nav_track_requests": "Track requests"
   },
   "job_search": {
     "metadata_title": "Job search",
     "title": "Job search",
     "subtitle": "All the tools to prepare your application and land the job.",
     "tools": {
-      "career_studio": { "title": "Career Studio", "description": "Explore careers and build your professional project." },
-      "portfolio": { "title": "Portfolio", "description": "Your versioned professional documents: resumes, cover letters, pitches." },
-      "document_review": { "title": "Document review", "description": "Have your resume and cover letters reviewed and improved by AI." },
-      "interview": { "title": "Interviews", "description": "Prepare for interviews with simulations and practice questions." },
-      "applications": { "title": "Applications", "description": "Track your applications and follow-ups in one board." }
+      "career_studio": {
+        "title": "Career Studio",
+        "description": "Explore careers and build your professional project."
+      },
+      "portfolio": {
+        "title": "Portfolio",
+        "description": "Your versioned professional documents: resumes, cover letters, pitches."
+      },
+      "document_review": {
+        "title": "Document review",
+        "description": "Have your resume and cover letters reviewed and improved by AI."
+      },
+      "interview": {
+        "title": "Interviews",
+        "description": "Prepare for interviews with simulations and practice questions."
+      },
+      "applications": {
+        "title": "Applications",
+        "description": "Track your applications and follow-ups in one board."
+      }
     }
   },
   "portfolio": {
@@ -1873,5 +1892,83 @@
     "saved": "Saved",
     "reset": "Reset",
     "error": "Error while saving."
+  },
+  "request_track": {
+    "metadata_title": "Request a track",
+    "metadata_description": "Can't find the track you need? Describe your goal and our team will generate a custom track.",
+    "badge": "Custom track",
+    "title": "Request your track",
+    "subtitle": "The track you're looking for doesn't exist yet? Describe precisely what you want to learn — our team generates it with AI and notifies you when it's ready.",
+    "section_subject": "What you want to learn",
+    "topic_label": "The topic",
+    "topic_placeholder": "e.g.: Rust for embedded systems, Data engineering, Figma design systems, Labor law…",
+    "topic_hint": "Be specific: a good topic is a skill or a job, not a vague theme. \"Python for financial analysis\" > \"computers\".",
+    "goal_label": "Your goal",
+    "goal_placeholder": "e.g.: land a junior data analyst job within 6 months / ship my app's MVP / prepare for the AWS SAA certification…",
+    "goal_hint": "What do you want to be able to DO or OBTAIN at the end? This drives the whole track structure.",
+    "domain_label": "Closest domain (optional)",
+    "domain_none": "— None / not sure —",
+    "section_level": "Where you stand",
+    "level_label": "Your current level on this topic",
+    "level_BEGINNER": "Beginner",
+    "level_INTERMEDIATE": "Intermediate",
+    "level_ADVANCED": "Advanced",
+    "background_label": "What you already know (optional)",
+    "background_placeholder": "e.g.: courses taken, work experience, tools or languages mastered…",
+    "background_hint": "The track will build on what you've already mastered — no useless reviews.",
+    "section_constraints": "Your constraints",
+    "weekly_hours_label": "Time available per week",
+    "hours_3": "< 5h",
+    "hours_7": "5–10h",
+    "hours_15": "10–20h",
+    "hours_25": "20h+",
+    "weekly_hours_hint": "Used to calibrate the pace and duration of modules.",
+    "deadline_label": "Deadline (optional)",
+    "deadline_placeholder": "e.g.: 3 months, before September, no deadline",
+    "context_label": "Anything else we should know? (optional)",
+    "context_placeholder": "e.g.: I prefer learning by doing, I have a Mac M2, I want English resources, I'm retraining from accounting…",
+    "context_hint": "Hardware constraints, learning preferences, situation — anything that helps personalize.",
+    "submit": "Send my request",
+    "submitting": "Sending…",
+    "error_generic": "Something went wrong. Please retry.",
+    "success_title": "Request sent",
+    "success_message": "Your brief is in the team's hands. You'll get a notification when your track is being prepared, then when it's published.",
+    "new_request": "New request",
+    "back_dashboard": "Back to dashboard",
+    "my_requests": "My requests",
+    "status_pending": "Pending",
+    "status_reviewing": "In review",
+    "status_generated": "In preparation",
+    "status_published": "Published",
+    "status_rejected": "Declined",
+    "view_track": "View track"
+  },
+  "admin_track_requests": {
+    "badge": "Request inbox",
+    "title": "Track requests",
+    "subtitle": "Briefs submitted by learners. Take charge, generate via the pre-filled form, then mark published to notify the requester.",
+    "empty": "No requests yet.",
+    "goal": "Goal",
+    "background": "Background",
+    "context": "Context",
+    "level": "Level",
+    "hours": "Availability",
+    "deadline": "Deadline",
+    "domain": "Domain",
+    "email": "Email",
+    "linked_track": "Linked track",
+    "track_published": "published",
+    "track_unpublished": "unpublished",
+    "notes_placeholder": "Internal note (e.g.: priority, remark for the learner…)",
+    "action_review": "Take charge",
+    "action_generate": "Generate track",
+    "action_reject": "Reject",
+    "action_publish": "Mark published + notify",
+    "publish_track_first": "Publish the track in /admin/tracks first",
+    "status_pending": "Pending",
+    "status_reviewing": "In review",
+    "status_generated": "In preparation",
+    "status_published": "Published",
+    "status_rejected": "Rejected"
   }
 }

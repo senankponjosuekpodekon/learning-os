@@ -5,7 +5,7 @@ import type { Notif } from "@/lib/store"
 
 import { useTranslations } from "next-intl"
 import { useEffect, useCallback } from "react"
-import { Bell, Clock, CheckCircle2, Unlock, Trophy, AlertTriangle } from "lucide-react"
+import { Bell, Clock, CheckCircle2, Unlock, Trophy, AlertTriangle, Megaphone, Calendar, Sparkles } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { LoadingSpinner } from "@/components/loading-spinner"
 import PushSubscriber from "@/components/PushSubscriber"
@@ -19,6 +19,9 @@ const notifConfig: Record<NotifType, { icon: typeof Bell; color: string; bg: str
   failed: { icon: AlertTriangle, color: "var(--error)", bg: "rgba(239,68,68,0.1)" },
   alert: { icon: AlertTriangle, color: "var(--error)", bg: "rgba(239,68,68,0.1)" },
   trophy: { icon: Trophy, color: "var(--warning)", bg: "rgba(245,158,11,0.1)" },
+  announcement: { icon: Megaphone, color: "var(--primary)", bg: "rgba(99,102,241,0.1)" },
+  event: { icon: Calendar, color: "var(--info)", bg: "rgba(59,130,246,0.1)" },
+  track_request: { icon: Sparkles, color: "var(--primary)", bg: "rgba(99,102,241,0.1)" },
 }
 
 export default function NotificationsPage() {
