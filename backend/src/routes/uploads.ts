@@ -1,10 +1,15 @@
 import { Router } from "express"
 import multer from "multer"
-import path from "path"
-import fs from "fs"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
-import { s3, uploadFileToS3 } from "../lib/s3"
+import { hitRateLimit } from "../lib/rate-limit"
+import {
+  validateUpload,
+  safeUploadFilename,
+  storeUpload,
+  uploadPublicUrl,
+  getUploadBuffer,
+} from "../lib/uploads"
 
 const router = Router()
 
@@ -13,19 +18,26 @@ const storage = multer.memoryStorage()
 const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
-  fileFilter: (_req, file, cb) => {
-    const allowed = ["application/pdf", "image/png", "image/jpeg", "image/webp", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
-    if (allowed.includes(file.mimetype)) {
-      cb(null, true)
-    } else {
-      cb(new Error("Type de fichier non autorisé."))
-    }
-  },
 })
 
 const allowedFields = ["cv", "coverLetter", "internshipAgreement", "identity", "other"]
 
-router.post("/", authMiddleware, upload.single("file"), async (req, res) => {
+// Rôles autorisés à lire l'upload d'un tiers (ex. pédagogue qui consulte une
+// convention de stage, admin en modération).
+const DOWNLOAD_ROLES = new Set(["ADMIN", "SUPER_ADMIN", "PEDAGOGUE", "REVIEWER"])
+
+router.post("/", authMiddleware, async (req, res, next) => {
+  try {
+    const limiter = await hitRateLimit({ identifier: `upload:${req.user!.userId}`, limit: 10, windowMs: 10 * 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop d'uploads. Réessaie dans ${limiter.retryAfter}s.` })
+      return
+    }
+    next()
+  } catch {
+    next()
+  }
+}, upload.single("file"), async (req, res) => {
   try {
     if (!req.file) {
       res.status(400).json({ error: "Aucun fichier fourni." })
@@ -38,21 +50,19 @@ router.post("/", authMiddleware, upload.single("file"), async (req, res) => {
       return
     }
 
-    const ext = path.extname(req.file.originalname) || ".bin"
-    const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`
-    const key = `uploads/${req.user!.userId}/${filename}`
-
-    let publicUrl: string
-
-    if (s3) {
-      publicUrl = await uploadFileToS3(key, req.file.buffer, req.file.mimetype)
-    } else {
-      const localDir = "uploads"
-      fs.mkdirSync(localDir, { recursive: true })
-      const localPath = path.join(localDir, filename)
-      fs.writeFileSync(localPath, req.file.buffer)
-      publicUrl = `${process.env.APP_URL || "http://localhost:4000"}/uploads/${filename}`
+    const validation = validateUpload(req.file.originalname, req.file.mimetype, req.file.buffer)
+    if (!validation.ok) {
+      res.status(400).json({ error: validation.reason })
+      return
     }
+
+    const filename = safeUploadFilename(req.file.originalname)
+    await storeUpload(req.user!.userId, filename, req.file.buffer, req.file.mimetype)
+
+    // Origin dérivée de la requête (trust proxy actif) — pas d'APP_URL qui
+    // pointerait vers le frontend alors que le fichier est servi par l'API.
+    const origin = `${req.protocol}://${req.get("host")}`
+    const publicUrl = uploadPublicUrl(req.user!.userId, filename, origin)
 
     res.status(201).json({
       url: publicUrl,
@@ -64,6 +74,41 @@ router.post("/", authMiddleware, upload.single("file"), async (req, res) => {
   } catch (err) {
     logger.error("[UPLOAD]", { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: "Erreur lors de l'upload." })
+  }
+})
+
+// Téléchargement authentifié : propriétaire ou rôle staff.
+// Content-Disposition: attachment → le fichier n'est jamais exécuté/rendu
+// inline sur le domaine API (protection XSS stocké).
+router.get("/file/:ownerId/:filename", authMiddleware, async (req, res) => {
+  try {
+    const { ownerId, filename } = req.params
+
+    if (ownerId !== req.user!.userId && !DOWNLOAD_ROLES.has(req.user!.role)) {
+      res.status(403).json({ error: "Accès interdit." })
+      return
+    }
+
+    const limiter = await hitRateLimit({ identifier: `download:${req.user!.userId}`, limit: 60, windowMs: 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop de requêtes. Réessaie dans ${limiter.retryAfter}s.` })
+      return
+    }
+
+    const file = await getUploadBuffer(ownerId, filename)
+    if (!file) {
+      res.status(404).json({ error: "Fichier introuvable." })
+      return
+    }
+
+    res.setHeader("Content-Type", file.contentType)
+    res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(filename)}"`)
+    res.setHeader("X-Content-Type-Options", "nosniff")
+    res.setHeader("Cache-Control", "private, max-age=300")
+    res.send(file.buffer)
+  } catch (err) {
+    logger.error("[UPLOAD_DOWNLOAD]", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur lors du téléchargement." })
   }
 })
 

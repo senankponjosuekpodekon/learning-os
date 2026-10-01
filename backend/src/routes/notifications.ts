@@ -5,6 +5,7 @@ import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { sendPushToUser } from "./push"
 import { sendNotificationEmail } from "../lib/email"
+import { pingNotifications, subscribeToNotifications } from "../lib/notification-events"
 
 const router = Router()
 
@@ -67,6 +68,7 @@ router.post("/", authMiddleware, async (req, res) => {
     const notification = await db.notification.create({
       data: { userId, type, title, message, link },
     })
+    pingNotifications(userId)
 
     const user = await db.user.findUnique({
       where: { id: userId },
@@ -104,19 +106,26 @@ router.get("/stream", authMiddleware, (req, res) => {
     try {
       res.write(`data: ${JSON.stringify(data)}\n\n`)
     } catch {
-      clearInterval(interval)
+      cleanup()
     }
   }
 
   send({ type: "connected", userId: req.user!.userId })
 
   let lastCheck = new Date()
+  let fetching = false
 
-  const interval = setInterval(async () => {
+  // Refetch des notifs récentes — déclenché par le ping (création d'une notif
+  // dans CE process) ou par la réconciliation lente (notifs créées sur une
+  // autre instance, ou ping manqué).
+  const pushRecent = async () => {
+    if (fetching) return
+    fetching = true
     try {
       const notifications = await db.notification.findMany({
         where: { userId: req.user!.userId, createdAt: { gt: lastCheck } },
         orderBy: { createdAt: "asc" },
+        take: 50,
       })
       if (notifications.length > 0) {
         lastCheck = notifications[notifications.length - 1].createdAt
@@ -124,11 +133,23 @@ router.get("/stream", authMiddleware, (req, res) => {
       }
     } catch (err) {
       logger.error("[SSE_NOTIFICATIONS]", { error: err instanceof Error ? err.message : String(err) })
+    } finally {
+      fetching = false
     }
-  }, 5000)
+  }
+
+  const unsubscribe = subscribeToNotifications(req.user!.userId, () => void pushRecent())
+  // Réconciliation toutes les 60s (au lieu du poll 5s) — filet de sécurité
+  // pour les notifs créées sur une autre instance ou avant la connexion.
+  const interval = setInterval(() => void pushRecent(), 60_000)
+
+  const cleanup = () => {
+    clearInterval(interval)
+    unsubscribe()
+  }
 
   const close = () => {
-    clearInterval(interval)
+    cleanup()
     res.end()
   }
 

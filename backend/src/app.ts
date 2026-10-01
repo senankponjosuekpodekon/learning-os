@@ -52,7 +52,13 @@ app.set("trust proxy", 1)
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (allowedOrigins.length === 0) return callback(null, true)
+      // Fail-closed en prod : une FRONTEND_URL mal configurée ne doit pas
+      // ouvrir l'API credentialed à toutes les origines.
+      if (allowedOrigins.length === 0) {
+        return callback(null, process.env.NODE_ENV !== "production")
+      }
+      // Pas d'Origin = client non-browser (curl, server-to-server) — CORS
+      // ne protège pas ces requêtes, l'auth JWT s'applique normalement.
       if (!origin) return callback(null, true)
       if (allowedOrigins.includes(origin)) return callback(null, true)
       return callback(null, false)
@@ -61,6 +67,8 @@ app.use(
   })
 )
 
+// Session + Passport ne servent qu'au flux OAuth Google (/api/auth/google*).
+// Le scope à /api/auth évite un round-trip Redis sur chaque requête API.
 const sessionSecret = process.env.SESSION_SECRET || process.env.JWT_SECRET || "dev-session-secret"
 // Store Redis si dispo (sessions persistantes entre restarts) — sinon MemoryStore (dev only).
 const sessionStore = redis
@@ -69,30 +77,28 @@ const sessionStore = redis
 if (!sessionStore) {
   logger.warn("[session] REDIS_URL absent — MemoryStore utilisé (sessions perdues au restart).")
 }
-app.use(
-  session({
-    store: sessionStore,
-    secret: sessionSecret,
-    resave: false,
-    saveUninitialized: false,
-    name: "learning_os_session",
-    cookie: {
-      maxAge: 10 * 60 * 1000,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-    },
-  })
-)
-app.use(passport.initialize())
-app.use(passport.session())
+const sessionMiddleware = session({
+  store: sessionStore,
+  secret: sessionSecret,
+  resave: false,
+  saveUninitialized: false,
+  name: "learning_os_session",
+  cookie: {
+    maxAge: 10 * 60 * 1000,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  },
+})
+app.use("/api/auth", sessionMiddleware, passport.initialize(), passport.session())
 
 // Stripe webhook : body brut requis pour vérifier la signature
 app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), stripeWebhook)
 
 app.use(compression())
 app.use(express.json({ limit: "1mb" }))
-app.use("/uploads", express.static("uploads"))
+// Les fichiers uploadés (CV, pièces d'identité…) ne sont PAS servis en static :
+// voir la route authentifiée GET /api/uploads/file/:userId/:filename.
 
 app.get("/health", async (_req, res) => {
   try {

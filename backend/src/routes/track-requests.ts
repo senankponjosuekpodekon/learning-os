@@ -4,6 +4,7 @@ import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { hitRateLimit } from "../lib/rate-limit"
+import { pingNotificationsMany } from "../lib/notification-events"
 
 const router = Router()
 
@@ -72,7 +73,7 @@ router.post("/", async (req, res) => {
             message: `"${brief.topic}" — ${brief.goal.slice(0, 120)}`,
             link: "/admin/track-requests",
           })),
-        })
+        }).then(() => pingNotificationsMany(admins.map((a) => a.id)))
       )
       .catch((err) => logger.error("[TRACK_REQUEST_NOTIFY_ADMINS]", { error: err instanceof Error ? err.message : String(err) }))
 

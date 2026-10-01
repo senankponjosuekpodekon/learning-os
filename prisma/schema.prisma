@@ -435,6 +435,7 @@ model Enrollment {
   certificate     Certificate?
 
   @@unique([userId, trackId])
+  @@index([userId, isActive])
   @@map("enrollments")
 }
 
@@ -481,6 +482,9 @@ model Submission {
   module Module  @relation(fields: [moduleId], references: [id])
   exam   Exam?   @relation(fields: [examId], references: [id])
 
+  @@index([userId, submittedAt])
+  @@index([moduleId])
+  @@index([status, submittedAt])
   @@map("submissions")
 }
 
@@ -540,6 +544,8 @@ model Review {
   reviewer User   @relation("ReviewerReviews", fields: [reviewerId], references: [id])
   module   Module @relation(fields: [moduleId], references: [id])
 
+  @@index([reviewerId, scheduledAt])
+  @@index([learnerId])
   @@map("reviews")
 }
 
@@ -560,6 +566,7 @@ model EntryTest {
   user  User  @relation(fields: [userId], references: [id])
   track Track? @relation(fields: [trackId], references: [id])
 
+  @@index([userId])
   @@map("entry_tests")
 }
 
@@ -582,6 +589,7 @@ model Certificate {
   user       User       @relation(fields: [userId], references: [id])
   track      Track      @relation(fields: [trackId], references: [id])
 
+  @@index([userId])
   @@map("certificates")
 }
 
@@ -615,6 +623,7 @@ model PromoMember {
   user  User  @relation(fields: [userId], references: [id])
 
   @@unique([promoId, userId])
+  @@index([userId])
   @@map("promo_members")
 }
 
@@ -638,6 +647,8 @@ model ForumPost {
   parent   ForumPost?  @relation("Replies", fields: [parentId], references: [id])
   replies  ForumPost[] @relation("Replies")
 
+  @@index([promoId, createdAt])
+  @@index([parentId])
   @@map("forum_posts")
 }
 
@@ -815,6 +826,7 @@ model Internship {
   jobOffer    JobOffer? @relation(fields: [jobOfferId], references: [id])
   validatedBy User?     @relation(fields: [validatedById], references: [id], name: "ValidatedInternships")
 
+  @@index([userId])
   @@map("internships")
 }
 
@@ -830,6 +842,8 @@ model Notification {
 
   user User @relation(fields: [userId], references: [id])
 
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
   @@map("notifications")
 }
 

@@ -194,22 +194,38 @@ export function buildCertificateHtml(data: CertificateData) {
 let browserPromise: Promise<Browser> | null = null
 
 async function getBrowser(): Promise<Browser> {
-  if (browserPromise) return browserPromise
+  if (browserPromise) {
+    const existing = await browserPromise.catch(() => null)
+    if (existing?.connected !== false) return browserPromise
+    // Browser mort (crash Chromium) : on relance une nouvelle instance
+    // au lieu d'échouer jusqu'au prochain restart.
+    browserPromise = null
+  }
   browserPromise = puppeteer.launch({
     executablePath: CHROME_PATH,
     args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
     headless: true,
   })
-  return browserPromise
+  const browser = await browserPromise.catch((err) => {
+    browserPromise = null
+    throw err
+  })
+  return browser
 }
 
 async function withPage<T>(fn: (page: Page) => Promise<T>): Promise<T> {
-  const browser = await getBrowser()
-  const page = await browser.newPage()
+  let page: Page | null = null
   try {
+    const browser = await getBrowser()
+    page = await browser.newPage()
     return await fn(page)
+  } catch (err) {
+    // Échec possible d'un browser déconnecté : reset pour réessai au prochain appel.
+    const current = await browserPromise?.catch(() => null)
+    if (current && !current.connected) browserPromise = null
+    throw err
   } finally {
-    await page.close()
+    await page?.close().catch(() => null)
   }
 }
 
@@ -286,21 +302,8 @@ export async function issueCertificate({
     },
   })
 
-  // Génération du PDF en arrière-plan (ne bloque pas la réponse)
-  void generateCertificatePdf({
-    name: user.name ?? `${user.firstName} ${user.lastName}`,
-    trackName: track.name,
-    domainName: track.domain.name,
-    targetJob: track.targetJob,
-    gpa: finalGpa,
-    seriousness: seriousnessScore,
-    completedModules,
-    verificationCode,
-    verificationUrl: publicVerifyUrl,
-    issuedAt,
-  })
-    .then(() => logger.info("[certificate] PDF généré", { userId, trackId, verificationCode }))
-    .catch((err) => logger.error("[certificate] génération PDF échouée", { error: err instanceof Error ? err.message : String(err) }))
+  // Le PDF n'est pas pré-généré : il est rendu à la demande par GET /:code
+  // (la génération précédente produisait un buffer jamais persisté — gaspillage CPU).
 
   if (user.email) {
     void sendCertificateEmail({

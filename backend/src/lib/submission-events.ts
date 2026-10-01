@@ -24,11 +24,29 @@ export type SubmissionLiveEvent =
 const emitter = new EventEmitter()
 emitter.setMaxListeners(0)
 
+// Buffer de replay : un EventSource qui se connecte après le début du
+// traitement (ou qui se reconnecte) ne doit pas perdre les événements déjà
+// émis. Cap à 50 événements par canal — largement suffisant pour un flux
+// de correction.
+const MAX_REPLAY_EVENTS = 50
+const channelBuffers = new Map<string, SubmissionLiveEvent[]>()
+
 export function emitSubmissionEvent(channel: string, event: SubmissionLiveEvent) {
+  const buffer = channelBuffers.get(channel)
+  if (buffer) {
+    if (buffer.length >= MAX_REPLAY_EVENTS) buffer.shift()
+    buffer.push(event)
+  } else {
+    channelBuffers.set(channel, [event])
+  }
   emitter.emit(channel, event)
 }
 
 export function subscribeToSubmission(channel: string, handler: (event: SubmissionLiveEvent) => void) {
+  // Rejoue les événements déjà émis avant d'abonner au flux live.
+  for (const event of channelBuffers.get(channel) ?? []) {
+    handler(event)
+  }
   emitter.on(channel, handler)
   return () => emitter.off(channel, handler)
 }
@@ -56,6 +74,9 @@ export function getChannelOwner(channel: string): string | undefined {
 setInterval(() => {
   const now = Date.now()
   for (const [channel, entry] of channelOwners) {
-    if (entry.expiresAt < now) channelOwners.delete(channel)
+    if (entry.expiresAt < now) {
+      channelOwners.delete(channel)
+      channelBuffers.delete(channel)
+    }
   }
 }, 10 * 60_000).unref()

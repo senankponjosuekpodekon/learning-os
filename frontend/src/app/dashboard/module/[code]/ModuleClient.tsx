@@ -323,8 +323,6 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
       }
     }
 
-    connect()
-
     try {
       const res = await apiFetch("/api/submissions/create", {
         method: "POST",
@@ -345,6 +343,9 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
       if (!data.success) {
         throw new Error(data.message ?? t("submit_error"))
       }
+      // Connexion SSE après la création : le canal est enregistré côté serveur
+      // (fail-closed), et le buffer de replay rejoue les événements déjà émis.
+      connect()
       pushFeed(data.message ?? t("accepted"), "info")
       setGithubUrl("")
       setContent("")

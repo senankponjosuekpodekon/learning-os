@@ -811,3 +811,25 @@ function computeDeadline(from: Date): Date {
   if (d <= from) d.setDate(d.getDate() + 1)
   return d
 }
+
+// ── Reaper ────────────────────────────────────────────────────────────────────
+// Le traitement est in-process : un restart/deploy (SIGTERM) laisse des
+// soumissions en CORRECTING éternel. Ce sweep les marque FAILED pour que le
+// learner puisse resoumettre — appelé au boot et périodiquement.
+const STALE_CORRECTING_MS = 15 * 60_000
+
+export async function reapStaleSubmissions(): Promise<number> {
+  const cutoff = new Date(Date.now() - STALE_CORRECTING_MS)
+  const result = await db.submission.updateMany({
+    where: { status: "CORRECTING", submittedAt: { lt: cutoff } },
+    data: {
+      status: "FAILED",
+      feedback: { note: "Correction interrompue (restart serveur). Resoumet le livrable." },
+      correctedAt: new Date(),
+    },
+  })
+  if (result.count > 0) {
+    logger.warn("[REAPER] soumissions CORRECTING figées → FAILED", { count: result.count })
+  }
+  return result.count
+}

@@ -2,6 +2,7 @@ import { db } from "./db"
 import { logger } from "./logger"
 import { sendNotificationEmail } from "./email"
 import { sendPushToUser } from "../routes/push"
+import { pingNotifications, pingNotificationsMany } from "./notification-events"
 
 // Notifie tous les membres d'une promo — in-app (createMany) + push + email.
 // excludeUserId permet de ne pas notifier l'auteur de l'action.
@@ -34,6 +35,7 @@ export async function notifyPromoMembers(
       link: opts.link ?? null,
     })),
   })
+  pingNotificationsMany(members.map((m) => m.userId))
 
   for (const m of members) {
     sendPushToUser(m.userId, {
@@ -79,6 +81,7 @@ export async function notifyUser(
       link: opts.link ?? null,
     },
   })
+  pingNotifications(userId)
 
   sendPushToUser(userId, {
     title: opts.title,

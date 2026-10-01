@@ -54,6 +54,8 @@ COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
+# Migrations nécessaires au preDeployCommand (prisma migrate deploy).
+COPY prisma/migrations ./prisma/migrations
 
 EXPOSE 3000
 

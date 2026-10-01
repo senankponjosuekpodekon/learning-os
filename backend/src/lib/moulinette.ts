@@ -7,6 +7,7 @@ import { performance } from "node:perf_hooks"
 import AdmZip from "adm-zip"
 import { fetchWithRetry } from "./fetch-retry"
 import { githubApiHeaders } from "./github"
+import { parseUploadUrl, getUploadBuffer } from "./uploads"
 
 const DEFAULT_TIMEOUT_MS = 30_000
 const DEFAULT_WEIGHT = 6
@@ -123,13 +124,16 @@ async function prepareWorkspace({
 }
 
 // Whitelist anti-SSRF : fileUrl ne peut pointer que vers nos propres uploads
-// (APP_URL/uploads/… ou le bucket S3/R2 configuré). Toute autre URL est rejetée.
+// (route API /api/uploads/file/… ou — legacy — le bucket S3/R2 configuré).
 export function isAllowedFileUrl(url: string): boolean {
   try {
+    // Route API authentifiée — reconnue indépendamment de l'origine configurée.
+    if (parseUploadUrl(url)) return true
     const parsed = new URL(url)
     if (!["http:", "https:"].includes(parsed.protocol)) return false
     const allowedBases = [
       process.env.APP_URL,
+      process.env.BACKEND_URL,
       process.env.S3_PUBLIC_URL,
       process.env.R2_PUBLIC_URL,
       process.env.S3_ENDPOINT,
@@ -166,24 +170,35 @@ function isSafeZipEntry(entryName: string): boolean {
 }
 
 async function downloadArchive(archiveUrl: string, workspaceRoot: string): Promise<string> {
-  const res = await fetchWithRetry(
-    archiveUrl,
-    {
-      headers: githubApiHeaders(),
-      signal: AbortSignal.timeout(20_000),
-    },
-    { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
-  )
-  if (!res.ok) {
-    throw new Error(`Téléchargement impossible (${res.status})`)
+  // Upload de la plateforme → lecture directe du stockage (la route est
+  // authentifiée ; un fetch HTTP échouerait sans token).
+  const uploadRef = parseUploadUrl(archiveUrl)
+  let buffer: Buffer
+  if (uploadRef) {
+    const stored = await getUploadBuffer(uploadRef.ownerId, uploadRef.filename)
+    if (!stored) throw new Error("Fichier introuvable dans le stockage.")
+    buffer = stored.buffer
+  } else {
+    const res = await fetchWithRetry(
+      archiveUrl,
+      {
+        headers: githubApiHeaders(),
+        signal: AbortSignal.timeout(20_000),
+      },
+      { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
+    )
+    if (!res.ok) {
+      throw new Error(`Téléchargement impossible (${res.status})`)
+    }
+
+    // Cap de taille : Content-Length si présent + vérification du buffer réel.
+    const contentLength = Number(res.headers.get("content-length") ?? 0)
+    if (contentLength > MAX_ARCHIVE_BYTES) {
+      throw new Error(`Archive trop volumineuse (${Math.round(contentLength / 1024 / 1024)} Mo > ${MAX_ARCHIVE_BYTES / 1024 / 1024} Mo)`)
+    }
+    buffer = Buffer.from(await res.arrayBuffer())
   }
 
-  // Cap de taille : Content-Length si présent + vérification du buffer réel.
-  const contentLength = Number(res.headers.get("content-length") ?? 0)
-  if (contentLength > MAX_ARCHIVE_BYTES) {
-    throw new Error(`Archive trop volumineuse (${Math.round(contentLength / 1024 / 1024)} Mo > ${MAX_ARCHIVE_BYTES / 1024 / 1024} Mo)`)
-  }
-  const buffer = Buffer.from(await res.arrayBuffer())
   if (buffer.length > MAX_ARCHIVE_BYTES) {
     throw new Error(`Archive trop volumineuse (${Math.round(buffer.length / 1024 / 1024)} Mo > ${MAX_ARCHIVE_BYTES / 1024 / 1024} Mo)`)
   }
@@ -237,6 +252,20 @@ export async function verifyArchiveUrl(fileUrl: string): Promise<{ ok: boolean; 
     return { ok: false, detail: "URL non autorisée — seuls les fichiers uploadés via la plateforme sont acceptés." }
   }
   try {
+    // Upload de la plateforme : lecture directe du stockage — pas de fetch HTTP
+    // (pas de dépendance à l'auth de la route, pas de surface SSRF).
+    const uploadRef = parseUploadUrl(fileUrl)
+    if (uploadRef) {
+      const stored = await getUploadBuffer(uploadRef.ownerId, uploadRef.filename)
+      if (!stored) return { ok: false, detail: "Fichier introuvable dans le stockage." }
+      const buffer = stored.buffer
+      if (buffer.length === 0) return { ok: false, detail: "Fichier vide." }
+      if (buffer.length > MAX_ARCHIVE_BYTES) {
+        return { ok: false, detail: `Fichier trop volumineux (> ${MAX_ARCHIVE_BYTES / 1024 / 1024} Mo).` }
+      }
+      return { ok: true, detail: `Fichier reçu (${Math.round(buffer.length / 1024)} Ko).`, buffer }
+    }
+
     const res = await fetchWithRetry(
       fileUrl,
       { headers: { "User-Agent": "learning-os-moulinette" }, signal: AbortSignal.timeout(20_000) },
@@ -291,6 +320,24 @@ async function runScriptInSandbox(projectDir: string, script: SandboxScript): Pr
       exitCode: null,
       weight,
       durationMs: 0,
+    }
+  }
+
+  // SÉCURITÉ : le code du repo learner peut exécuter du code arbitraire via les
+  // scripts lifecycle (npm install/test, make…). Sur l'hôte, un script malveillant
+  // lirait /proc/<pid>/environ → secrets (DATABASE_URL, JWT_SECRET, Stripe).
+  // Règle : jamais d'exécution hôte sans MOULINETTE_ALLOW_HOST_EXEC=true — y
+  // compris quand MOULINETTE_USE_DOCKER=false (ce flag signifie "pas de Docker",
+  // pas "exécuter sur l'hôte").
+  if (!shouldUseDocker() && !allowHostExec()) {
+    return {
+      name: script.name,
+      command: script.command,
+      passed: false,
+      output: "Sandbox indisponible — script ignoré (Docker requis, ou MOULINETTE_ALLOW_HOST_EXEC=true en dev).",
+      exitCode: null,
+      weight,
+      durationMs: Math.round(performance.now() - start),
     }
   }
 

@@ -1,5 +1,7 @@
 import { apiFetch } from "@/lib/api"
 import { getTranslations } from "next-intl/server"
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
 import { Sparkles } from "lucide-react"
 import RequestTrackClient from "./RequestTrackClient"
 
@@ -14,6 +16,11 @@ export async function generateMetadata() {
 type Domain = { id: string; name: string }
 
 export default async function RequestTrackPage() {
+  // POST /api/track-requests exige un token — les visiteurs anonymes sont
+  // renvoyés vers le login plutôt que de remplir un formulaire voué au 401.
+  const token = (await cookies()).get("auth-token")?.value
+  if (!token) redirect("/auth/login?redirectTo=/request-track")
+
   const t = await getTranslations("request_track")
   const res = await apiFetch("/api/catalog/domains", { cache: "no-store" })
   const data = (await res.json().catch(() => ({}))) as { domains?: Domain[] }

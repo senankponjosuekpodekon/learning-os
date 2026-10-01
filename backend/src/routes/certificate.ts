@@ -57,6 +57,17 @@ router.get("/generate", authMiddleware, async (req, res) => {
 
 router.get("/verify/:code", async (req, res) => {
   try {
+    // Endpoint public de vérification — rate-limit par IP pour limiter
+    // l'énumération des codes (même si l'espace est large).
+    const ip = typeof req.headers["x-forwarded-for"] === "string"
+      ? req.headers["x-forwarded-for"].split(",")[0]?.trim() ?? "unknown"
+      : "unknown"
+    const limiter = await hitRateLimit({ identifier: `cert-verify:${ip}`, limit: 30, windowMs: 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop de requêtes. Réessaie dans ${limiter.retryAfter}s.` })
+      return
+    }
+
     const certificate = await db.certificate.findUnique({
       where: { verificationCode: req.params.code.toUpperCase() },
     })
@@ -78,7 +89,9 @@ router.get("/verify/:code", async (req, res) => {
   }
 })
 
-router.get("/:code", async (req, res) => {
+// Téléchargement du PDF : authentifié — le PDF est un document personnel
+// (nom, scores) et sa génération (Chromium) est coûteuse en CPU.
+router.get("/:code", authMiddleware, async (req, res) => {
   try {
     const certificate = await db.certificate.findUnique({
       where: { verificationCode: req.params.code },
@@ -90,6 +103,18 @@ router.get("/:code", async (req, res) => {
 
     if (!certificate) {
       res.status(404).json({ error: "Certificat introuvable." })
+      return
+    }
+
+    const isAdmin = ["ADMIN", "SUPER_ADMIN"].includes(req.user!.role)
+    if (certificate.userId !== req.user!.userId && !isAdmin) {
+      res.status(403).json({ error: "Ce certificat ne t'appartient pas." })
+      return
+    }
+
+    const limiter = await hitRateLimit({ identifier: `cert-pdf:${req.user!.userId}`, limit: 10, windowMs: 10 * 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop de téléchargements. Réessaie dans ${limiter.retryAfter}s.` })
       return
     }
 

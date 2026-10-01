@@ -28,9 +28,15 @@ router.get("/live", authMiddleware, (req, res) => {
   }
 
   // Le canal appartient à un learner précis — seuls lui et un admin peuvent écouter.
+  // Fail-closed : canal inconnu/expiré → 404 (évite qu'un user authentifié
+  // écoute le flux d'un autre après restart ou TTL expiré).
   const owner = getChannelOwner(channel)
   const isAdmin = ["ADMIN", "SUPER_ADMIN"].includes(req.user!.role)
-  if (owner && owner !== req.user!.userId && !isAdmin) {
+  if (!owner) {
+    res.status(404).json({ error: "Flux introuvable ou expiré." })
+    return
+  }
+  if (owner !== req.user!.userId && !isAdmin) {
     res.status(403).json({ error: "Ce flux de correction ne t'appartient pas." })
     return
   }

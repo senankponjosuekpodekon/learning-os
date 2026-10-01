@@ -33,9 +33,13 @@ router.get("/", async (req, res) => {
         },
         orderBy: { scheduledAt: "asc" },
       }),
+      // Les reviewers doivent pouvoir choisir un learner pour planifier, mais
+      // sans exposer leur email — l'admin seul reçoit l'email.
       db.user.findMany({
         where: { role: "LEARNER", isActive: true },
-        select: { id: true, name: true, firstName: true, lastName: true, email: true },
+        select: isAdmin
+          ? { id: true, name: true, firstName: true, lastName: true, email: true }
+          : { id: true, name: true, firstName: true, lastName: true },
         orderBy: { name: "asc" },
         take: 200,
       }),

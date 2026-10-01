@@ -49,6 +49,16 @@ router.post("/checkout", authMiddleware, async (req, res) => {
         plan,
         trackId: trackId ?? "",
       },
+      // Propagé sur la subscription : permet de retrouver le userId dans les
+      // events customer.subscription.* / invoice.* qui ne portent pas les
+      // metadata de la checkout session.
+      subscription_data: {
+        metadata: {
+          userId: req.user!.userId,
+          plan,
+          trackId: trackId ?? "",
+        },
+      },
       line_items: [
         {
           price_data: {
@@ -127,8 +137,59 @@ export async function stripeWebhook(req: Request, res: Response) {
       }
 
       case "customer.subscription.deleted": {
-        const sub = event.data.object as { customer: string }
-        logger.info("[STRIPE] Abonnement annulé", { customerId: sub.customer })
+        const sub = event.data.object as { metadata?: Record<string, string> }
+        const userId = sub.metadata?.userId
+        if (userId) {
+          const updated = await db.enrollment.updateMany({
+            where: { userId, isActive: true },
+            data: { isActive: false },
+          })
+          logger.info("[STRIPE] Abonnement annulé — enrollments désactivés", { userId, count: updated.count })
+        } else {
+          logger.warn("[STRIPE] Abonnement annulé sans userId en metadata — enrollment non désactivé")
+        }
+        break
+      }
+
+      case "invoice.payment_failed": {
+        // L'invoice ne porte pas userId directement — on remonte à la
+        // subscription qui a reçu les metadata à la création du checkout.
+        const invoice = event.data.object as { subscription?: string | { id: string } | null }
+        const subId = typeof invoice.subscription === "string" ? invoice.subscription : invoice.subscription?.id
+        let userId: string | undefined
+        if (subId && stripe) {
+          const sub = await stripe.subscriptions.retrieve(subId).catch(() => null)
+          userId = sub?.metadata?.userId
+        }
+        if (userId) {
+          // Échec de paiement : on suspend l'accès (Stripe retentera le prélèvement ;
+          // si la subscription finit annulée, customer.subscription.deleted confirme).
+          const updated = await db.enrollment.updateMany({
+            where: { userId, isActive: true },
+            data: { isActive: false },
+          })
+          logger.warn("[STRIPE] Paiement échoué — enrollments suspendus", { userId, count: updated.count })
+        }
+        break
+      }
+
+      case "invoice.payment_succeeded": {
+        // Réactivation après suspension pour échec de paiement (retry Stripe OK).
+        const invoice = event.data.object as { subscription?: string | { id: string } | null }
+        const subId = typeof invoice.subscription === "string" ? invoice.subscription : invoice.subscription?.id
+        if (subId && stripe) {
+          const sub = await stripe.subscriptions.retrieve(subId).catch(() => null)
+          const userId = sub?.metadata?.userId
+          if (userId) {
+            const updated = await db.enrollment.updateMany({
+              where: { userId, isActive: false },
+              data: { isActive: true },
+            })
+            if (updated.count > 0) {
+              logger.info("[STRIPE] Paiement reçu — enrollments réactivés", { userId, count: updated.count })
+            }
+          }
+        }
         break
       }
 

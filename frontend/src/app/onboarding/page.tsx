@@ -1,4 +1,6 @@
 import { getTranslations } from "next-intl/server"
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
 import OnboardingWizard from "./OnboardingWizard"
 
 export async function generateMetadata() {
@@ -16,6 +18,10 @@ export async function generateMetadata() {
   }
 }
 
-export default function OnboardingPage() {
+export default async function OnboardingPage() {
+  // Garde serveur : le wizard appelle des API authentifiées — sans session,
+  // on redirige vers le login au lieu de rendre un formulaire qui échouera.
+  const token = (await cookies()).get("auth-token")?.value
+  if (!token) redirect("/auth/login")
   return <OnboardingWizard />
 }

@@ -170,14 +170,6 @@ router.post("/logout", (_req, res) => {
   res.json({ ok: true })
 })
 
-router.get("/dashboard", authMiddleware, async (req, res) => {
-  res.json({
-    message: "Données dashboard",
-    user: req.user,
-    stats: { completedModules: 0, gpa: 0 },
-  })
-})
-
 router.get("/me", authMiddleware, async (req, res) => {
   try {
     const user = await db.user.findUnique({

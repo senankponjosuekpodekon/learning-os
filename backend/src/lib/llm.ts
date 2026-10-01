@@ -155,6 +155,11 @@ async function generateWithOpenAI(opts: LLMGenerateOptions): Promise<string> {
  * Génère du texte via le provider demandé (ou AI_PROVIDER par défaut),
  * avec bascule automatique sur l'autre provider en cas d'échec.
  */
+// Budget total primaire + fallback : une chaîne primaire timeout (120s Ollama)
+// + fallback (30s) dépasserait le timeout proxy (~100s Render) → 504 alors que
+// le travail LLM continue et est facturé. On plafonne à 80s au total.
+const TOTAL_LLM_BUDGET_MS = 80_000
+
 export async function llmGenerate(opts: LLMGenerateOptions): Promise<LLMResult> {
   const primary = opts.provider ?? DEFAULT_PROVIDER
   const secondary: LLMProvider = primary === "ollama" ? "openai" : "ollama"
@@ -164,7 +169,14 @@ export async function llmGenerate(opts: LLMGenerateOptions): Promise<LLMResult> 
     ? { ...opts, system: [opts.system, LANG_DIRECTIVE[opts.lang]].filter(Boolean).join("\n") }
     : opts
 
-  const run = (p: LLMProvider) => (p === "ollama" ? generateWithOllama(effective) : generateWithOpenAI(effective))
+  const deadline = Date.now() + TOTAL_LLM_BUDGET_MS
+  const budgeted = (base: LLMGenerateOptions): LLMGenerateOptions => {
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) throw new Error("Budget LLM écoulé (primaire + fallback).")
+    return { ...base, timeoutMs: Math.min(base.timeoutMs ?? remaining, remaining) }
+  }
+
+  const run = (p: LLMProvider) => (p === "ollama" ? generateWithOllama(budgeted(effective)) : generateWithOpenAI(budgeted(effective)))
 
   try {
     return { text: await run(primary), source: primary }

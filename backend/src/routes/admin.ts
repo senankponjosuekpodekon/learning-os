@@ -1,7 +1,7 @@
 import { Router } from "express"
 import { z } from "zod"
 import { db } from "../lib/db"
-import { authMiddleware } from "../middleware/auth"
+import { authMiddleware, invalidateUserState } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { notifyPromoMembers, notifyUser } from "../lib/notify-promo"
 
@@ -1134,6 +1134,8 @@ router.patch("/users/:id/role", async (req, res) => {
         data: { isActive: Boolean(isActive) },
         select: { id: true, email: true, isActive: true },
       })
+      // Invalide le cache d'état : la désactivation prend effet immédiatement.
+      invalidateUserState(req.params.id)
       res.json({ success: true, user: updated })
       return
     }
@@ -1176,6 +1178,7 @@ router.patch("/users/:id/role", async (req, res) => {
       },
       select: { id: true, email: true, role: true, companyId: true },
     })
+    invalidateUserState(req.params.id)
 
     res.json({ success: true, user: updated })
   } catch (err) {

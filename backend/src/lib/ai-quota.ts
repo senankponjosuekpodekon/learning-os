@@ -6,6 +6,10 @@ export type AiTool = "document_review" | "interview" | "career_studio"
 // Quota mensuel par outil pour les utilisateurs sans enrollment actif (freemium).
 const FREE_MONTHLY_LIMIT = 3
 
+// Plafond journalier par outil MÊME pour les inscrits — un compte payant ne
+// doit pas pouvoir vider le budget LLM (abus, script, token fuité).
+const ENROLLED_DAILY_LIMIT = 50
+
 export type QuotaResult = {
   allowed: boolean
   remaining: number | null // null = illimité (enrolled)
@@ -23,7 +27,18 @@ export async function consumeAiQuota(userId: string, tool: AiTool): Promise<Quot
     select: { id: true },
   })
   if (enrollment) {
-    return { allowed: true, remaining: null, limit: null }
+    // Inscrit : quota mensuel illimité mais plafond journalier anti-abus.
+    const dayStart = new Date()
+    dayStart.setUTCHours(0, 0, 0, 0)
+    const usedToday = await db.aiUsageEvent.count({
+      where: { userId, tool, createdAt: { gte: dayStart } },
+    })
+    if (usedToday >= ENROLLED_DAILY_LIMIT) {
+      logger.warn("[AI_QUOTA_DAILY_CAP]", { userId, tool, usedToday, limit: ENROLLED_DAILY_LIMIT })
+      return { allowed: false, remaining: 0, limit: ENROLLED_DAILY_LIMIT }
+    }
+    await db.aiUsageEvent.create({ data: { userId, tool } })
+    return { allowed: true, remaining: ENROLLED_DAILY_LIMIT - usedToday - 1, limit: ENROLLED_DAILY_LIMIT }
   }
 
   const monthStart = new Date()
