@@ -2,7 +2,7 @@
 import { apiFetch, apiUrl } from "@/lib/api"
 
 import { useTranslations } from "next-intl"
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -16,6 +16,9 @@ import {
   Loader2,
   Send,
   Star,
+  Copy,
+  Check,
+  Sparkles,
 } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorAlert } from "@/components/error-alert"
@@ -45,6 +48,10 @@ type ModuleProgress = {
   deadline: string | null
 }
 
+type PromptEntry = { title?: string; prompt?: string }
+type LessonSection = { heading?: string; body?: string; bullets?: string[] }
+type ArtifactOption = { id: string; title: string; type: string }
+
 type ModuleData = {
   id: string
   code: string
@@ -53,6 +60,9 @@ type ModuleData = {
   level: string
   durationDays: number
   gpaWeight: number
+  deliverableType: string
+  promptLibrary: PromptEntry[] | null
+  pdfContent: { sections?: LessonSection[] } | null
   exercises: Exercise[]
   skills: Skill[]
   levelRef: {
@@ -144,8 +154,15 @@ const LIVE_TONE_STYLES: Record<LiveFeedItem["tone"], { bg: string; color: string
 export default function ModuleClient({ module, progress, submissions }: Props) {
   const t = useTranslations("module")
   const router = useRouter()
+  const isCode = module.deliverableType === "CODE"
   const [githubUrl, setGithubUrl] = useState("")
   const [content, setContent] = useState("")
+  const [fileUrl, setFileUrl] = useState("")
+  const [fileName, setFileName] = useState("")
+  const [uploading, setUploading] = useState(false)
+  const [artifactId, setArtifactId] = useState("")
+  const [artifacts, setArtifacts] = useState<ArtifactOption[]>([])
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState("")
   const [result, setResult] = useState<SubmissionResult | null>(null)
@@ -155,14 +172,61 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
   const status = progress?.status ?? "LOCKED"
   const cfg = getStatusConfig(t, status)
 
+  // Charge les artifacts du portfolio pour les livrables non-code.
+  useEffect(() => {
+    if (isCode) return
+    apiFetch("/api/portfolio")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const list = d?.artifacts ?? d?.portfolio ?? []
+        if (Array.isArray(list)) {
+          setArtifacts(list.map((a: { id: string; title: string; type: string }) => ({ id: a.id, title: a.title, type: a.type })))
+        }
+      })
+      .catch(() => {})
+  }, [isCode])
+
+  const uploadFile = async (file: File) => {
+    setUploading(true)
+    setError("")
+    try {
+      const form = new FormData()
+      form.append("file", file)
+      form.append("type", "other")
+      const res = await apiFetch("/api/uploads", { method: "POST", body: form })
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data?.url) throw new Error(data?.error ?? t("upload_error"))
+      setFileUrl(data.url)
+      setFileName(file.name)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("upload_error"))
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const copyPrompt = async (prompt: string, idx: number) => {
+    try {
+      await navigator.clipboard.writeText(prompt)
+      setCopiedIdx(idx)
+      setTimeout(() => setCopiedIdx(null), 1500)
+    } catch {
+      // clipboard indisponible — pas bloquant
+    }
+  }
+
   const pushFeed = (label: string, tone: LiveFeedItem["tone"] = "muted") => {
     setLiveFeed((prev) => [...prev, { id: `${Date.now()}-${Math.random()}`, label, tone }])
   }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!githubUrl.trim()) {
+    if (isCode && !githubUrl.trim()) {
       setError(t("github_required"))
+      return
+    }
+    if (!isCode && !fileUrl && !content.trim() && !artifactId) {
+      setError(t("deliverable_required"))
       return
     }
     setIsSubmitting(true)
@@ -264,7 +328,14 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
     try {
       const res = await apiFetch("/api/submissions/create", {
         method: "POST",
-        body: JSON.stringify({ moduleId: module.id, githubUrl, content: content || null, clientRequestId }),
+        body: JSON.stringify({
+          moduleId: module.id,
+          githubUrl: isCode ? githubUrl : null,
+          fileUrl: fileUrl || null,
+          content: content || null,
+          artifactId: artifactId || null,
+          clientRequestId,
+        }),
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
@@ -277,6 +348,9 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
       pushFeed(data.message ?? t("accepted"), "info")
       setGithubUrl("")
       setContent("")
+      setFileUrl("")
+      setFileName("")
+      setArtifactId("")
     } catch (err) {
       if (esRef.current) esRef.current.close()
       setError(err instanceof Error ? err.message : t("unknown_error"))
@@ -348,6 +422,66 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
         )}
       </div>
 
+      {/* Contenu de la leçon */}
+      {module.pdfContent?.sections && module.pdfContent.sections.length > 0 && (
+        <div className="border rounded-2xl overflow-hidden mb-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+          <div className="px-5 py-4 border-b flex items-center gap-2 text-sm font-semibold" style={{ borderColor: "var(--border)" }}>
+            <BookOpen className="w-4 h-4" style={{ color: "var(--primary)" }} />
+            {t("lesson")}
+          </div>
+          <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+            {module.pdfContent.sections.map((s, i) => (
+              <div key={i} className="px-5 py-4">
+                {s.heading && <h3 className="text-sm font-semibold mb-1.5">{s.heading}</h3>}
+                {s.body && <p className="text-sm leading-relaxed" style={{ color: "var(--foreground-muted)" }}>{s.body}</p>}
+                {s.bullets && s.bullets.length > 0 && (
+                  <ul className="mt-2 space-y-1">
+                    {s.bullets.map((b, j) => (
+                      <li key={j} className="text-sm flex items-start gap-2" style={{ color: "var(--foreground-muted)" }}>
+                        <span style={{ color: "var(--primary)" }}>•</span> {b}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Bibliothèque de prompts IA */}
+      {module.promptLibrary && module.promptLibrary.length > 0 && (
+        <div className="border rounded-2xl overflow-hidden mb-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+          <div className="px-5 py-4 border-b flex items-center gap-2 text-sm font-semibold" style={{ borderColor: "var(--border)" }}>
+            <Sparkles className="w-4 h-4" style={{ color: "var(--primary)" }} />
+            {t("prompt_library")}
+          </div>
+          <div className="divide-y" style={{ borderColor: "var(--border)" }}>
+            {module.promptLibrary.map((p, i) => (
+              <div key={i} className="px-5 py-4">
+                <div className="flex items-center justify-between gap-3 mb-1.5">
+                  <span className="text-sm font-medium">{p.title ?? `${t("prompt")} ${i + 1}`}</span>
+                  {p.prompt && (
+                    <button
+                      type="button"
+                      onClick={() => copyPrompt(p.prompt!, i)}
+                      className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg transition-colors hover:opacity-80"
+                      style={{ background: "var(--surface-2)", color: "var(--foreground-muted)" }}
+                    >
+                      {copiedIdx === i ? <Check className="w-3.5 h-3.5" style={{ color: "var(--success)" }} /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedIdx === i ? t("copied") : t("copy")}
+                    </button>
+                  )}
+                </div>
+                {p.prompt && (
+                  <pre className="text-xs whitespace-pre-wrap rounded-lg p-3" style={{ background: "var(--surface-2)", color: "var(--foreground-muted)" }}>{p.prompt}</pre>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Exercices */}
         <div className="border rounded-2xl overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
@@ -391,22 +525,63 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
 
             {error && <ErrorAlert message={error} className="text-xs mb-3" />}
 
-            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("github_label")}</label>
-            <input
-              type="url"
-              value={githubUrl}
-              onChange={(e) => setGithubUrl(e.target.value)}
-              placeholder={t("github_placeholder")}
-              className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border mb-3"
-              style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
-            />
+            {isCode ? (
+              <>
+                <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("github_label")}</label>
+                <input
+                  type="url"
+                  value={githubUrl}
+                  onChange={(e) => setGithubUrl(e.target.value)}
+                  placeholder={t("github_placeholder")}
+                  className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border mb-3"
+                  style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
+                />
+              </>
+            ) : (
+              <>
+                {/* Upload fichier */}
+                <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("file_label")}</label>
+                <div className="mb-3">
+                  <label className="flex items-center justify-center gap-2 w-full rounded-xl px-3 py-2.5 text-sm border border-dashed cursor-pointer transition-colors hover:opacity-80" style={{ borderColor: "var(--border)", color: fileUrl ? "var(--success)" : "var(--foreground-muted)", background: "var(--surface-2)" }}>
+                    {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                    {fileUrl ? fileName : t("file_cta")}
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,.txt,.md,.zip"
+                      className="hidden"
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadFile(f) }}
+                    />
+                  </label>
+                </div>
 
-            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("notes_label")}</label>
+                {/* Artifact du portfolio */}
+                {artifacts.length > 0 && (
+                  <>
+                    <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>{t("artifact_label")}</label>
+                    <select
+                      value={artifactId}
+                      onChange={(e) => setArtifactId(e.target.value)}
+                      className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border mb-3"
+                      style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
+                    >
+                      <option value="">{t("artifact_none")}</option>
+                      {artifacts.map((a) => (
+                        <option key={a.id} value={a.id}>{a.title} — {a.type}</option>
+                      ))}
+                    </select>
+                  </>
+                )}
+              </>
+            )}
+
+            <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--foreground-muted)" }}>
+              {isCode ? t("notes_label") : t("content_label")}
+            </label>
             <textarea
-              rows={4}
+              rows={isCode ? 4 : 8}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder={t("notes_placeholder")}
+              placeholder={isCode ? t("notes_placeholder") : t("content_placeholder")}
               className="w-full rounded-xl px-3 py-2.5 text-sm outline-none border resize-none mb-4"
               style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--foreground)" }}
             />

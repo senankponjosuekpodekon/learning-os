@@ -15,7 +15,8 @@ const createSchema = z.object({
   moduleId: z.string().min(1),
   githubUrl: z.string().nullable().default(null),
   fileUrl: z.string().nullable().default(null),
-  content: z.string().max(2000).nullable().default(null),
+  content: z.string().max(30_000).nullable().default(null),
+  artifactId: z.string().nullable().default(null),
   clientRequestId: z.string().optional(),
 })
 
@@ -69,12 +70,21 @@ router.post("/create", authMiddleware, async (req, res) => {
       return
     }
 
-    const { moduleId, githubUrl, fileUrl, content, clientRequestId } = parsed.data
+    const { moduleId, githubUrl, fileUrl, content, artifactId, clientRequestId } = parsed.data
 
     // Anti-SSRF : fileUrl ne peut venir que de nos propres uploads.
     if (fileUrl && !isAllowedFileUrl(fileUrl)) {
       res.status(400).json({ error: "L'URL du fichier doit provenir des uploads de la plateforme." })
       return
+    }
+
+    // Un artifact soumis doit appartenir au demandeur.
+    if (artifactId) {
+      const artifact = await db.artifact.findFirst({ where: { id: artifactId, userId: req.user!.userId } })
+      if (!artifact) {
+        res.status(404).json({ error: "Artifact introuvable dans ton portfolio." })
+        return
+      }
     }
 
     const channel: string = clientRequestId || randomUUID()
@@ -118,6 +128,17 @@ router.post("/create", authMiddleware, async (req, res) => {
       return
     }
 
+    // Le type de livrable attendu dépend du module : CODE exige un dépôt GitHub,
+    // les autres acceptent fichier, texte ou artifact portfolio.
+    if (moduleData.deliverableType === "CODE" && !githubUrl) {
+      res.status(400).json({ error: "Ce module attend un dépôt GitHub." })
+      return
+    }
+    if (moduleData.deliverableType !== "CODE" && !githubUrl && !fileUrl && !content && !artifactId) {
+      res.status(400).json({ error: "Ajoute un livrable : fichier, texte ou artifact du portfolio." })
+      return
+    }
+
     // ── Créer la soumission ────────────────────────────────────────────────────
     const submission = await db.submission.create({
       data: {
@@ -127,6 +148,7 @@ router.post("/create", authMiddleware, async (req, res) => {
         githubUrl: githubUrl ?? null,
         fileUrl: fileUrl ?? null,
         content: content ?? null,
+        artifactId: artifactId ?? null,
         status: "CORRECTING",
       },
     })
@@ -142,6 +164,8 @@ router.post("/create", authMiddleware, async (req, res) => {
       progress,
       githubUrl,
       fileUrl,
+      content,
+      artifactId,
       channel,
     }).catch((err) => {
       logger.error("[submissions] create failed", { error: err instanceof Error ? err.message : String(err) })

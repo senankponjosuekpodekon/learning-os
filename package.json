@@ -12,7 +12,8 @@
     "seed": "dotenv -e .env.local -- tsx prisma/seed.ts",
     "test": "vitest run",
     "e2e": "playwright test",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "seed:job-search": "dotenv -e .env.local -- tsx prisma/seed-job-search.ts"
   },
   "prisma": {
     "seed": "dotenv -e .env.local -- tsx prisma/seed.ts"

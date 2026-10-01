@@ -37,6 +37,7 @@ export default function CareerStudioClient() {
   const [statementHistory, setStatementHistory] = useState<string[]>([])
   const [paths, setPaths] = useState<Path[]>([])
   const [saved, setSaved] = useState(false)
+  const [pathsSaved, setPathsSaved] = useState(false)
 
   async function post<T>(path: string, body: object): Promise<T | null> {
     const res = await apiFetch(`/api/career-studio${path}`, {
@@ -139,6 +140,24 @@ export default function CareerStudioClient() {
       }),
     })
     if (res.ok) setSaved(true)
+  }
+
+  // Sauvegarde les pistes de carrière comme artifact JOB_PLAN — réutilisable
+  // comme livrable dans les modules non-code du parcours.
+  async function savePaths() {
+    if (paths.length === 0) return
+    const content = paths
+      .map((p) => `${p.title}\n${p.matchReason}\nForces : ${p.skillsOverlap.join(", ")}\nÀ développer : ${p.gapSkills.join(", ")}`)
+      .join("\n\n")
+    const res = await apiFetch("/api/portfolio", {
+      method: "POST",
+      body: JSON.stringify({
+        type: "JOB_PLAN",
+        title: `${t("steps.paths.title")} — ${role}`,
+        content,
+      }),
+    })
+    if (res.ok) setPathsSaved(true)
   }
 
   function toggle(set: Set<string>, id: string, setter: (s: Set<string>) => void) {
@@ -389,14 +408,25 @@ export default function CareerStudioClient() {
               )}
             </div>
           ))}
-          <button
-            onClick={() => setStep(3)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm"
-            style={{ border: "1px solid var(--border)", color: "var(--foreground-muted)" }}
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t("back")}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setStep(3)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm"
+              style={{ border: "1px solid var(--border)", color: "var(--foreground-muted)" }}
+            >
+              <ArrowLeft className="w-4 h-4" />
+              {t("back")}
+            </button>
+            <button
+              onClick={savePaths}
+              disabled={pathsSaved}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm"
+              style={{ border: "1px solid var(--border)", color: pathsSaved ? "var(--success)" : "var(--foreground)" }}
+            >
+              {pathsSaved ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+              {pathsSaved ? t("saved") : t("save_to_portfolio")}
+            </button>
+          </div>
         </div>
       )}
     </div>

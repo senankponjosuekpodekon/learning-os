@@ -13,6 +13,7 @@ import {
 } from "./moulinette"
 import { githubApiHeaders } from "./github"
 import { llmGenerateJson, jsonSchemaSpec } from "./llm"
+import { extractTextFromBuffer } from "./document-review"
 
 const DEADLINE_HOUR = 22
 const DEADLINE_MINUTE = 42
@@ -68,14 +69,18 @@ export async function processSubmissionAsync(args: {
   progress: ProgressForMoulinette | null
   githubUrl: string | null
   fileUrl: string | null
+  content: string | null
+  artifactId: string | null
   channel: string
 }) {
-  const { submissionId, userId, moduleId, moduleData, enrollment, progress, githubUrl, fileUrl, channel } = args
+  const { submissionId, userId, moduleId, moduleData, enrollment, progress, githubUrl, fileUrl, content, artifactId, channel } = args
 
   try {
     const results = await runMoulinette({
       githubUrl,
       fileUrl,
+      content,
+      artifactId,
       module: { title: moduleData.title, description: moduleData.description, exercises: moduleData.exercises },
       exam: moduleData.exams[0] ?? null,
       liveChannel: channel,
@@ -200,9 +205,14 @@ export async function processSubmissionAsync(args: {
   }
 }
 
+// Longueur minimale d'un livrable texte — en dessous, impossible d'évaluer quoi que ce soit.
+const MIN_TEXT_LENGTH = 100
+
 async function runMoulinette({
   githubUrl,
   fileUrl,
+  content,
+  artifactId,
   module,
   exam,
   liveChannel,
@@ -210,6 +220,8 @@ async function runMoulinette({
 }: {
   githubUrl: string | null
   fileUrl: string | null
+  content: string | null
+  artifactId: string | null
   module: { title: string; description: string; exercises: Array<{ title: string; description: string }> }
   exam: { gradingCriteria?: unknown; passingScore?: number; maxScore?: number } | null
   liveChannel?: string
@@ -223,6 +235,11 @@ async function runMoulinette({
   }
 
   let sourceOk = false
+  // Texte du livrable à faire relire par l'IA — repo snapshot (GitHub), texte extrait
+  // (document uploadé), contenu d'artifact portfolio, ou texte collé directement.
+  let deliverableText: string | null = null
+  let deliverableKind: "repo" | "document" | "artifact" | "text" | null = null
+
   if (githubUrl) {
     push({ type: "CHECK_START", name: "URL GitHub" })
     const urlCheck = checkGithubUrl(githubUrl)
@@ -248,17 +265,44 @@ async function runMoulinette({
     push({ type: "CHECK_RESULT", name: contentCheck.name, passed: contentCheck.passed, feedback: contentCheck.feedback, points: contentCheck.points })
 
     sourceOk = repoCheck.passed
+    deliverableKind = "repo"
   } else if (fileUrl) {
-    push({ type: "CHECK_START", name: "Archive livrable" })
-    const archiveCheck = await checkArchive(fileUrl)
-    checks.push(archiveCheck)
-    push({ type: "CHECK_RESULT", name: archiveCheck.name, passed: archiveCheck.passed, feedback: archiveCheck.feedback, points: archiveCheck.points })
-    sourceOk = archiveCheck.passed
-    if (!archiveCheck.passed) {
+    push({ type: "CHECK_START", name: "Fichier livrable" })
+    const docCheck = await checkDocument(fileUrl)
+    checks.push(docCheck.check)
+    push({ type: "CHECK_RESULT", name: docCheck.check.name, passed: docCheck.check.passed, feedback: docCheck.check.feedback, points: docCheck.check.points })
+    sourceOk = docCheck.check.passed
+    deliverableText = docCheck.text
+    deliverableKind = docCheck.text ? "document" : null
+    if (!docCheck.check.passed) {
       return { passed: false, score: 0, details: checks, scriptResults, aiReview: null }
     }
+  } else if (artifactId) {
+    push({ type: "CHECK_START", name: "Artifact portfolio" })
+    const artifact = await db.artifact.findFirst({ where: { id: artifactId, userId } })
+    const artifactCheck: CheckResult = artifact && artifact.content.trim().length >= MIN_TEXT_LENGTH
+      ? { name: "Artifact portfolio", passed: true, feedback: `« ${artifact.title} » (${artifact.type})`, points: STRUCTURAL_CAP }
+      : { name: "Artifact portfolio", passed: false, feedback: artifact ? "Contenu trop court pour être évalué." : "Artifact introuvable.", points: 0 }
+    checks.push(artifactCheck)
+    push({ type: "CHECK_RESULT", name: artifactCheck.name, passed: artifactCheck.passed, feedback: artifactCheck.feedback, points: artifactCheck.points })
+    sourceOk = artifactCheck.passed
+    deliverableText = artifact?.content ?? null
+    deliverableKind = "artifact"
+    if (!artifactCheck.passed) {
+      return { passed: false, score: 0, details: checks, scriptResults, aiReview: null }
+    }
+  } else if (content && content.trim().length >= MIN_TEXT_LENGTH) {
+    const textCheck: CheckResult = { name: "Livrable texte", passed: true, feedback: `${content.trim().length} caractères.`, points: STRUCTURAL_CAP }
+    checks.push(textCheck)
+    push({ type: "CHECK_RESULT", name: textCheck.name, passed: true, feedback: textCheck.feedback, points: textCheck.points })
+    sourceOk = true
+    deliverableText = content
+    deliverableKind = "text"
   } else {
-    checks.push({ name: "Livrable", passed: false, feedback: "Aucun livrable (GitHub ou fichier) fourni.", points: 0 })
+    const feedback = content
+      ? `Texte trop court (${content.trim().length} caractères — minimum ${MIN_TEXT_LENGTH}).`
+      : "Aucun livrable (GitHub, fichier, texte ou artifact) fourni."
+    checks.push({ name: "Livrable", passed: false, feedback, points: 0 })
     return { passed: false, score: 0, details: checks, scriptResults, aiReview: null }
   }
 
@@ -289,9 +333,14 @@ async function runMoulinette({
 
   let aiReview: string | null = null
   let aiScore = 0
-  if (githubUrl && sourceOk) {
-    push({ type: "AI_REVIEW", message: "Analyse IA du dépôt" })
-    const review = await generateAIReview({ githubUrl, module, userId }).catch(() => null)
+  if (sourceOk && (deliverableKind === "repo" ? githubUrl : deliverableText)) {
+    push({ type: "AI_REVIEW", message: "Analyse IA du livrable" })
+    const review = await generateAIReview({
+      githubUrl: deliverableKind === "repo" ? githubUrl! : undefined,
+      text: deliverableKind !== "repo" ? deliverableText! : undefined,
+      module,
+      userId,
+    }).catch(() => null)
     if (review) {
       aiReview = review.text
       aiScore = review.score
@@ -312,9 +361,48 @@ async function runMoulinette({
   return { passed, score: rawScore, details: checks, scriptResults, aiReview }
 }
 
-async function checkArchive(fileUrl: string): Promise<CheckResult> {
+// Vérifie un fichier soumis : zip (projet) ou document (PDF/DOCX/TXT).
+// Pour un document, on extrait aussi le texte pour la review IA.
+async function checkDocument(fileUrl: string): Promise<{ check: CheckResult; text: string | null }> {
   const result = await verifyArchiveUrl(fileUrl)
-  return { name: "Archive livrable", passed: result.ok, feedback: result.detail, points: STRUCTURAL_CAP }
+  if (!result.ok || !result.buffer) {
+    return { check: { name: "Fichier livrable", passed: false, feedback: result.detail, points: 0 }, text: null }
+  }
+
+  const filename = decodeURIComponent(fileUrl.split("/").pop() ?? "").toLowerCase()
+  const isZip = filename.endsWith(".zip") || (result.buffer.length > 4 && result.buffer.readUInt32LE(0) === 0x04034b50)
+
+  if (isZip) {
+    return {
+      check: { name: "Archive livrable", passed: true, feedback: result.detail, points: STRUCTURAL_CAP },
+      text: null, // pour un zip, la review IA s'appuie sur les scripts sandbox si définis
+    }
+  }
+
+  // Document (PDF, DOCX, texte) — extraction du texte pour évaluation du contenu.
+  try {
+    const text = await extractTextFromBuffer(result.buffer, "", filename)
+    const trimmed = text.trim()
+    if (trimmed.length < MIN_TEXT_LENGTH) {
+      return {
+        check: { name: "Fichier livrable", passed: false, feedback: `Document quasi vide (${trimmed.length} caractères extraits).`, points: 0 },
+        text: null,
+      }
+    }
+    return {
+      check: { name: "Fichier livrable", passed: true, feedback: `Document reçu — ${trimmed.length} caractères extraits.`, points: STRUCTURAL_CAP },
+      text: trimmed.slice(0, 20_000),
+    }
+  } catch (err) {
+    return {
+      check: {
+        name: "Fichier livrable",
+        passed: false,
+        feedback: `Lecture du document impossible : ${err instanceof Error ? err.message : "format non supporté"}`,
+      points: 0 },
+      text: null,
+    }
+  }
 }
 
 function forwardSandboxEvent(event: SandboxEvent, push: (event: Parameters<typeof emitSubmissionEvent>[1]) => void) {
@@ -529,21 +617,34 @@ async function fetchRepoSnapshot(owner: string, repo: string): Promise<string | 
   }
 }
 
-// Review IA qui lit réellement le code soumis et le note de 0 à AI_REVIEW_MAX_POINTS.
+// Review IA qui lit réellement le livrable soumis et le note de 0 à AI_REVIEW_MAX_POINTS.
 // Le score alimente la note finale — le fond compte, pas seulement la forme.
 async function generateAIReview({
   githubUrl,
+  text,
   module,
   userId,
 }: {
-  githubUrl: string
+  githubUrl?: string
+  text?: string
   module: { title: string; description: string; exercises: Array<{ title: string; description: string }> }
   userId: string
 }): Promise<{ text: string; score: number } | null> {
   const exerciseList = module.exercises.map((e, i) => `${i + 1}. ${e.title} — ${e.description}`).join("\n")
 
-  const match = githubUrl.match(/github\.com\/([\w.-]+)\/([\w.-]+)/)
-  const snapshot = match ? await fetchRepoSnapshot(match[1], match[2].replace(/\.git$/, "")) : null
+  let snapshot: string | null = null
+  let sourceDesc: string
+  if (githubUrl) {
+    const match = githubUrl.match(/github\.com\/([\w.-]+)\/([\w.-]+)/)
+    snapshot = match ? await fetchRepoSnapshot(match[1], match[2].replace(/\.git$/, "")) : null
+    sourceDesc = snapshot
+      ? `Contenu réel du dépôt :\n${snapshot}`
+      : `Le dépôt n'a pas pu être lu (API inaccessible). Repo : ${githubUrl} — note 0 et explique que le contenu n'a pas pu être vérifié.`
+  } else if (text) {
+    sourceDesc = `Contenu du livrable :\n"""\n${text.slice(0, 15_000)}\n"""`
+  } else {
+    return null
+  }
 
   const prompt = `Tu es un reviewer pédagogique exigeant qui évalue un livrable de formation.
 Module : "${module.title}"
@@ -551,14 +652,12 @@ Description : ${module.description}
 Exercices attendus :
 ${exerciseList}
 
-${snapshot
-    ? `Contenu réel du dépôt :\n${snapshot}`
-    : `Le dépôt n'a pas pu être lu (API inaccessible). Repo : ${githubUrl} — note 0 et explique que le contenu n'a pas pu être vérifié.`}
+${sourceDesc}
 
 Évalue si le livrable répond aux exercices demandés. Attribue une note de 0 à ${AI_REVIEW_MAX_POINTS} :
-- ${AI_REVIEW_MAX_POINTS} : tous les exercices sont traités avec du code pertinent et fonctionnel
+- ${AI_REVIEW_MAX_POINTS} : tous les exercices sont traités avec un contenu pertinent et de qualité
 - ~${Math.round(AI_REVIEW_MAX_POINTS / 2)} : partiellement traité ou qualité inégale
-- 0-3 : hors sujet, repo vide de sens, ou contenu non vérifiable
+- 0-3 : hors sujet, livrable vide de sens, ou contenu non vérifiable
 
 Fournis aussi un feedback de 3-4 phrases : 1 point fort, 1 amélioration concrète, 1 question de compréhension. Direct, sans markdown.
 

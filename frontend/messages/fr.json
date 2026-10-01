@@ -610,7 +610,20 @@
     "submissions": "Mes soumissions",
     "no_submissions_title": "Aucune soumission",
     "no_submissions_description": "Tu n'as pas encore soumis de travail pour ce module.",
-    "in_correction": "En correction"
+    "in_correction": "En correction",
+    "lesson": "Leçon",
+    "prompt_library": "Prompts IA",
+    "prompt": "Prompt",
+    "copy": "Copier",
+    "copied": "Copié !",
+    "file_label": "Fichier (PDF, DOCX, ZIP…)",
+    "file_cta": "Choisir un fichier à téléverser",
+    "upload_error": "Échec de l'upload.",
+    "artifact_label": "Ou choisir un artifact de ton portfolio",
+    "artifact_none": "— Aucun artifact —",
+    "content_label": "Ton livrable (texte)",
+    "content_placeholder": "Colle ici ton livrable : statement, lettre, réponses STAR, plan…",
+    "deliverable_required": "Ajoute un livrable : fichier, texte ou artifact."
   },
   "reviews": {
     "title": "Mes reviews",

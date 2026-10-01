@@ -610,7 +610,20 @@
     "submissions": "My submissions",
     "no_submissions_title": "No submissions",
     "no_submissions_description": "You haven't submitted any work for this module yet.",
-    "in_correction": "In grading"
+    "in_correction": "In grading",
+    "lesson": "Lesson",
+    "prompt_library": "AI prompts",
+    "prompt": "Prompt",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "file_label": "File (PDF, DOCX, ZIP…)",
+    "file_cta": "Choose a file to upload",
+    "upload_error": "Upload failed.",
+    "artifact_label": "Or pick an artifact from your portfolio",
+    "artifact_none": "— No artifact —",
+    "content_label": "Your deliverable (text)",
+    "content_placeholder": "Paste your deliverable here: statement, cover letter, STAR answers, plan…",
+    "deliverable_required": "Add a deliverable: file, text or artifact."
   },
   "reviews": {
     "title": "My reviews",

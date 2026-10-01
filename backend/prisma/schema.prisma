@@ -469,6 +469,7 @@ model Submission {
   content     String?
   fileUrl     String?
   githubUrl   String?
+  artifactId  String?
   isLate      Boolean          @default(false)
   attempt     Int              @default(1)
   status      SubmissionStatus @default(PENDING)

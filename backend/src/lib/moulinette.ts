@@ -231,7 +231,8 @@ async function fetchDefaultBranch(owner: string, repo: string): Promise<string |
 // Vérifie qu'une archive soumise via fileUrl est téléchargeable et non vide —
 // structural check équivalent aux vérifications GitHub. Ne télécharge pas deux fois :
 // le contenu est inspecté ici (nombre d'entrées zip / taille du fichier).
-export async function verifyArchiveUrl(fileUrl: string): Promise<{ ok: boolean; detail: string }> {
+// Le buffer est retourné pour permettre l'extraction de texte (PDF/DOCX) sans re-fetch.
+export async function verifyArchiveUrl(fileUrl: string): Promise<{ ok: boolean; detail: string; buffer?: Buffer }> {
   if (!isAllowedFileUrl(fileUrl)) {
     return { ok: false, detail: "URL non autorisée — seuls les fichiers uploadés via la plateforme sont acceptés." }
   }
@@ -255,9 +256,9 @@ export async function verifyArchiveUrl(fileUrl: string): Promise<{ ok: boolean; 
       const zip = new AdmZip(buffer)
       const safeEntries = zip.getEntries().filter((e) => isSafeZipEntry(e.entryName) && !e.isDirectory)
       if (safeEntries.length === 0) return { ok: false, detail: "Archive vide ou sans fichier exploitable." }
-      return { ok: true, detail: `Archive valide — ${safeEntries.length} fichier(s).` }
+      return { ok: true, detail: `Archive valide — ${safeEntries.length} fichier(s).`, buffer }
     } catch {
-      return { ok: true, detail: `Fichier reçu (${Math.round(buffer.length / 1024)} Ko).` }
+      return { ok: true, detail: `Fichier reçu (${Math.round(buffer.length / 1024)} Ko).`, buffer }
     }
   } catch (err) {
     return { ok: false, detail: `Téléchargement impossible : ${err instanceof Error ? err.message : "erreur"}` }
