@@ -4,8 +4,9 @@ import { randomUUID } from "node:crypto"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
-import { emitSubmissionEvent, subscribeToSubmission } from "../lib/submission-events"
+import { emitSubmissionEvent, subscribeToSubmission, registerChannelOwner, getChannelOwner } from "../lib/submission-events"
 import { processSubmissionAsync } from "../lib/submission-processor"
+import { isAllowedFileUrl } from "../lib/moulinette"
 import { hitRateLimit } from "../lib/rate-limit"
 
 const router = Router()
@@ -18,10 +19,18 @@ const createSchema = z.object({
   clientRequestId: z.string().optional(),
 })
 
-router.get("/live", (req, res) => {
+router.get("/live", authMiddleware, (req, res) => {
   const channel = typeof req.query.requestId === "string" ? req.query.requestId : ""
   if (!channel) {
     res.status(400).json({ error: "requestId requis" })
+    return
+  }
+
+  // Le canal appartient à un learner précis — seuls lui et un admin peuvent écouter.
+  const owner = getChannelOwner(channel)
+  const isAdmin = ["ADMIN", "SUPER_ADMIN"].includes(req.user!.role)
+  if (owner && owner !== req.user!.userId && !isAdmin) {
+    res.status(403).json({ error: "Ce flux de correction ne t'appartient pas." })
     return
   }
 
@@ -61,8 +70,16 @@ router.post("/create", authMiddleware, async (req, res) => {
     }
 
     const { moduleId, githubUrl, fileUrl, content, clientRequestId } = parsed.data
+
+    // Anti-SSRF : fileUrl ne peut venir que de nos propres uploads.
+    if (fileUrl && !isAllowedFileUrl(fileUrl)) {
+      res.status(400).json({ error: "L'URL du fichier doit provenir des uploads de la plateforme." })
+      return
+    }
+
     const channel: string = clientRequestId || randomUUID()
     liveChannel = channel
+    registerChannelOwner(channel, req.user!.userId)
 
     const moduleData = await db.module.findUnique({
       where: { id: moduleId },

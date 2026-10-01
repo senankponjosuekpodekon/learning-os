@@ -32,3 +32,30 @@ export function subscribeToSubmission(channel: string, handler: (event: Submissi
   emitter.on(channel, handler)
   return () => emitter.off(channel, handler)
 }
+
+// ── Propriété des canaux ──────────────────────────────────────────────────────
+// Le requestId est fourni par le client — on enregistre son propriétaire à la
+// création de la soumission pour empêcher un tiers d'écouter le flux /live.
+const CHANNEL_TTL_MS = 30 * 60_000
+const channelOwners = new Map<string, { userId: string; expiresAt: number }>()
+
+export function registerChannelOwner(channel: string, userId: string) {
+  channelOwners.set(channel, { userId, expiresAt: Date.now() + CHANNEL_TTL_MS })
+}
+
+export function getChannelOwner(channel: string): string | undefined {
+  const entry = channelOwners.get(channel)
+  if (!entry) return undefined
+  if (entry.expiresAt < Date.now()) {
+    channelOwners.delete(channel)
+    return undefined
+  }
+  return entry.userId
+}
+
+setInterval(() => {
+  const now = Date.now()
+  for (const [channel, entry] of channelOwners) {
+    if (entry.expiresAt < now) channelOwners.delete(channel)
+  }
+}, 10 * 60_000).unref()

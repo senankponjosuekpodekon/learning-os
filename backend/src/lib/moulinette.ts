@@ -2,14 +2,17 @@ import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { spawn } from "node:child_process"
+import { randomUUID } from "node:crypto"
 import { performance } from "node:perf_hooks"
 import AdmZip from "adm-zip"
 import { fetchWithRetry } from "./fetch-retry"
+import { githubApiHeaders } from "./github"
 
 const DEFAULT_TIMEOUT_MS = 30_000
 const DEFAULT_WEIGHT = 6
 const MAX_OUTPUT_LENGTH = 2_500
 const MAX_COMMAND_LENGTH = 500
+const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024 // 50 Mo — une soumission ne devrait jamais dépasser
 
 const DANGEROUS_PATTERNS = [
   /\n/,
@@ -109,9 +112,40 @@ async function prepareWorkspace({
     return downloadGithubProject(githubUrl, workspaceRoot)
   }
   if (fileUrl) {
+    // Défense en profondeur : la route valide déjà, mais tout appelant interne
+    // doit respecter la whitelist anti-SSRF.
+    if (!isAllowedFileUrl(fileUrl)) {
+      throw new Error("URL de livrable non autorisée.")
+    }
     return downloadArchive(fileUrl, workspaceRoot)
   }
   throw new Error("Aucun livrable fourni pour la correction.")
+}
+
+// Whitelist anti-SSRF : fileUrl ne peut pointer que vers nos propres uploads
+// (APP_URL/uploads/… ou le bucket S3/R2 configuré). Toute autre URL est rejetée.
+export function isAllowedFileUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    if (!["http:", "https:"].includes(parsed.protocol)) return false
+    const allowedBases = [
+      process.env.APP_URL,
+      process.env.S3_PUBLIC_URL,
+      process.env.R2_PUBLIC_URL,
+      process.env.S3_ENDPOINT,
+      process.env.R2_ENDPOINT,
+    ].filter(Boolean) as string[]
+    return allowedBases.some((base) => {
+      try {
+        const b = new URL(base)
+        return parsed.origin === b.origin && parsed.pathname.startsWith(b.pathname.replace(/\/$/, "") + "/")
+      } catch {
+        return false
+      }
+    })
+  } catch {
+    return false
+  }
 }
 
 async function downloadGithubProject(githubUrl: string, workspaceRoot: string): Promise<string> {
@@ -125,11 +159,17 @@ async function downloadGithubProject(githubUrl: string, workspaceRoot: string): 
   return downloadArchive(archiveUrl, workspaceRoot)
 }
 
+// Une entrée zip est sûre si elle ne sort pas du répertoire cible (zip-slip).
+function isSafeZipEntry(entryName: string): boolean {
+  const normalized = entryName.replace(/\\/g, "/")
+  return !normalized.startsWith("/") && !normalized.split("/").includes("..")
+}
+
 async function downloadArchive(archiveUrl: string, workspaceRoot: string): Promise<string> {
   const res = await fetchWithRetry(
     archiveUrl,
     {
-      headers: { "User-Agent": "learning-os-moulinette" },
+      headers: githubApiHeaders(),
       signal: AbortSignal.timeout(20_000),
     },
     { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
@@ -138,16 +178,28 @@ async function downloadArchive(archiveUrl: string, workspaceRoot: string): Promi
     throw new Error(`Téléchargement impossible (${res.status})`)
   }
 
+  // Cap de taille : Content-Length si présent + vérification du buffer réel.
+  const contentLength = Number(res.headers.get("content-length") ?? 0)
+  if (contentLength > MAX_ARCHIVE_BYTES) {
+    throw new Error(`Archive trop volumineuse (${Math.round(contentLength / 1024 / 1024)} Mo > ${MAX_ARCHIVE_BYTES / 1024 / 1024} Mo)`)
+  }
   const buffer = Buffer.from(await res.arrayBuffer())
+  if (buffer.length > MAX_ARCHIVE_BYTES) {
+    throw new Error(`Archive trop volumineuse (${Math.round(buffer.length / 1024 / 1024)} Mo > ${MAX_ARCHIVE_BYTES / 1024 / 1024} Mo)`)
+  }
 
   try {
     const zip = new AdmZip(buffer)
-    zip.extractAllTo(workspaceRoot, true)
-
     const entries = zip.getEntries()
     const rootFolder = entries
       .map((entry) => entry.entryName.split("/")[0])
       .find((name) => Boolean(name))
+
+    // Extraction entrée par entrée en sautant les chemins dangereux (zip-slip).
+    for (const entry of entries) {
+      if (!isSafeZipEntry(entry.entryName)) continue
+      zip.extractEntryTo(entry, workspaceRoot, true, true)
+    }
 
     const projectDir = rootFolder ? join(workspaceRoot, rootFolder) : workspaceRoot
     return realpath(projectDir)
@@ -163,7 +215,7 @@ async function fetchDefaultBranch(owner: string, repo: string): Promise<string |
     const res = await fetchWithRetry(
       `https://api.github.com/repos/${owner}/${repo}`,
       {
-        headers: { "User-Agent": "learning-os-moulinette" },
+        headers: githubApiHeaders(),
         signal: AbortSignal.timeout(5_000),
       },
       { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
@@ -173,6 +225,42 @@ async function fetchDefaultBranch(owner: string, repo: string): Promise<string |
     return typeof data.default_branch === "string" ? data.default_branch : null
   } catch {
     return null
+  }
+}
+
+// Vérifie qu'une archive soumise via fileUrl est téléchargeable et non vide —
+// structural check équivalent aux vérifications GitHub. Ne télécharge pas deux fois :
+// le contenu est inspecté ici (nombre d'entrées zip / taille du fichier).
+export async function verifyArchiveUrl(fileUrl: string): Promise<{ ok: boolean; detail: string }> {
+  if (!isAllowedFileUrl(fileUrl)) {
+    return { ok: false, detail: "URL non autorisée — seuls les fichiers uploadés via la plateforme sont acceptés." }
+  }
+  try {
+    const res = await fetchWithRetry(
+      fileUrl,
+      { headers: { "User-Agent": "learning-os-moulinette" }, signal: AbortSignal.timeout(20_000) },
+      { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
+    )
+    if (!res.ok) return { ok: false, detail: `Fichier inaccessible (${res.status}).` }
+    const contentLength = Number(res.headers.get("content-length") ?? 0)
+    if (contentLength > MAX_ARCHIVE_BYTES) {
+      return { ok: false, detail: `Archive trop volumineuse (> ${MAX_ARCHIVE_BYTES / 1024 / 1024} Mo).` }
+    }
+    const buffer = Buffer.from(await res.arrayBuffer())
+    if (buffer.length === 0) return { ok: false, detail: "Fichier vide." }
+    if (buffer.length > MAX_ARCHIVE_BYTES) {
+      return { ok: false, detail: `Archive trop volumineuse (> ${MAX_ARCHIVE_BYTES / 1024 / 1024} Mo).` }
+    }
+    try {
+      const zip = new AdmZip(buffer)
+      const safeEntries = zip.getEntries().filter((e) => isSafeZipEntry(e.entryName) && !e.isDirectory)
+      if (safeEntries.length === 0) return { ok: false, detail: "Archive vide ou sans fichier exploitable." }
+      return { ok: true, detail: `Archive valide — ${safeEntries.length} fichier(s).` }
+    } catch {
+      return { ok: true, detail: `Fichier reçu (${Math.round(buffer.length / 1024)} Ko).` }
+    }
+  } catch (err) {
+    return { ok: false, detail: `Téléchargement impossible : ${err instanceof Error ? err.message : "erreur"}` }
   }
 }
 
@@ -207,8 +295,11 @@ async function runScriptInSandbox(projectDir: string, script: SandboxScript): Pr
 
   const useDocker = shouldUseDocker()
   const dockerImage = script.image ?? process.env.MOULINETTE_SANDBOX_IMAGE ?? "node:20-alpine"
+  const containerName = useDocker ? `los-mo-${randomUUID().slice(0, 8)}` : undefined
 
-  const args = useDocker ? buildDockerArgs({ cwd, image: dockerImage, command: script.command }) : ["-lc", script.command]
+  const args = useDocker
+    ? buildDockerArgs({ cwd, image: dockerImage, command: script.command, name: containerName! })
+    : ["-c", script.command]
   const command = useDocker ? "docker" : "bash"
   const env = useDocker ? buildSandboxEnv() : { ...buildSandboxEnv(), ...script.env }
 
@@ -217,13 +308,35 @@ async function runScriptInSandbox(projectDir: string, script: SandboxScript): Pr
   let exitCode: number | null = null
 
   try {
-    const result = await runProcess(command, args, { cwd: useDocker ? undefined : cwd, env, timeoutMs })
+    const result = await runProcess(command, args, {
+      cwd: useDocker ? undefined : cwd,
+      env,
+      timeoutMs,
+      // Le code du repo peut lancer des sous-process — on tue le groupe entier
+      // (bash) ou le conteneur (docker) plutôt que le shell/client seul.
+      killTree: useDocker
+        ? () => { spawn("docker", ["kill", containerName!], { stdio: "ignore" }).unref() }
+        : undefined,
+    })
     stdout = result.stdout
     stderr = result.stderr
     exitCode = result.exitCode
   } catch (err) {
     if (useDocker && isDockerMissing(err)) {
-      return runScriptInSandboxWithoutDocker(cwd, script)
+      // SÉCURITÉ : exécuter le code learner sur l'hôte est un risque — n'autorisé
+      // qu'avec MOULINETTE_ALLOW_HOST_EXEC=true (dev/local uniquement).
+      if (allowHostExec()) {
+        return runScriptInSandboxWithoutDocker(cwd, script)
+      }
+      return {
+        name: script.name,
+        command: script.command,
+        passed: false,
+        output: "Sandbox Docker indisponible — script ignoré (configurer Docker ou MOULINETTE_ALLOW_HOST_EXEC).",
+        exitCode: null,
+        weight,
+        durationMs: Math.round(performance.now() - start),
+      }
     }
     stderr = err instanceof Error ? err.message : String(err)
   }
@@ -244,7 +357,7 @@ async function runScriptInSandbox(projectDir: string, script: SandboxScript): Pr
 async function runScriptInSandboxWithoutDocker(projectDir: string, script: SandboxScript): Promise<SandboxScriptResult> {
   const timeoutMs = script.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const start = performance.now()
-  const result = await runProcess("bash", ["-lc", script.command], {
+  const result = await runProcess("bash", ["-c", script.command], {
     cwd: projectDir,
     env: { ...buildSandboxEnv(), ...script.env },
     timeoutMs,
@@ -262,10 +375,12 @@ async function runScriptInSandboxWithoutDocker(projectDir: string, script: Sandb
   }
 }
 
-function buildDockerArgs({ cwd, image, command }: { cwd: string; image: string; command: string }): string[] {
+function buildDockerArgs({ cwd, image, command, name }: { cwd: string; image: string; command: string; name: string }): string[] {
   return [
     "run",
     "--rm",
+    "--name",
+    name,
     "--network",
     "none",
     "--cpus",
@@ -285,14 +400,18 @@ function buildDockerArgs({ cwd, image, command }: { cwd: string; image: string; 
   ]
 }
 
-type RunProcessOptions = { cwd?: string; env?: NodeJS.ProcessEnv; timeoutMs: number }
+type RunProcessOptions = { cwd?: string; env?: NodeJS.ProcessEnv; timeoutMs: number; killTree?: () => void }
 
 async function runProcess(command: string, args: string[], options: RunProcessOptions) {
   return new Promise<{ stdout: string; stderr: string; exitCode: number | null }>((resolve, reject) => {
+    // detached: le process forme son propre groupe → on peut tuer tout l'arbre
+    // (npm test, etc.) au timeout, pas seulement le shell parent.
+    const detached = !options.killTree
     const proc = spawn(command, args, {
       cwd: options.cwd,
       env: options.env,
       stdio: ["ignore", "pipe", "pipe"],
+      detached,
     })
 
     let stdout = ""
@@ -301,7 +420,17 @@ async function runProcess(command: string, args: string[], options: RunProcessOp
 
     const timeout = setTimeout(() => {
       if (!finished) {
-        proc.kill("SIGKILL")
+        if (options.killTree) {
+          options.killTree()
+        } else if (proc.pid) {
+          try {
+            process.kill(-proc.pid, "SIGKILL")
+          } catch {
+            proc.kill("SIGKILL")
+          }
+        } else {
+          proc.kill("SIGKILL")
+        }
         reject(new Error(`Timeout après ${options.timeoutMs}ms`))
       }
     }, options.timeoutMs)
@@ -334,6 +463,12 @@ async function runProcess(command: string, args: string[], options: RunProcessOp
 function shouldUseDocker(): boolean {
   if (process.env.MOULINETTE_USE_DOCKER === "false") return false
   return true
+}
+
+// Exécution des commandes sur l'hôte (sans Docker) — opt-in explicite car le
+// code soumis s'exécute alors avec les permissions du serveur API.
+function allowHostExec(): boolean {
+  return process.env.MOULINETTE_ALLOW_HOST_EXEC === "true"
 }
 
 function isDockerMissing(err: unknown): boolean {

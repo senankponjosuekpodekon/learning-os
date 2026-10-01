@@ -1,20 +1,27 @@
 import { db } from "./db"
 import { logger } from "./logger"
 import { fetchWithRetry } from "./fetch-retry"
-import { llmGenerate } from "./llm"
 import { emitSubmissionEvent } from "./submission-events"
 import { sendModuleUnlockedEmail, sendSubmissionResultEmail } from "./email"
 import { issueCertificate } from "./certificate"
 import {
   executeSandboxScripts,
+  verifyArchiveUrl,
   type SandboxEvent,
   type SandboxScript,
   type SandboxScriptResult,
 } from "./moulinette"
+import { githubApiHeaders } from "./github"
+import { llmGenerateJson, jsonSchemaSpec } from "./llm"
 
 const DEADLINE_HOUR = 22
 const DEADLINE_MINUTE = 42
 const SCRIPT_WEIGHT_FALLBACK = 6
+// Les checks structurels (repo existe, README, commits) prouvent la forme, pas le fond —
+// ils ne peuvent pas à eux seuls faire valider un module. Le reste vient des scripts
+// sandbox et de la review IA qui lit réellement le contenu du dépôt.
+const STRUCTURAL_CAP = 8
+const AI_REVIEW_MAX_POINTS = 12
 
 type ExamForMoulinette = { gradingCriteria?: unknown; passingScore?: number; maxScore?: number }
 type ExerciseForMoulinette = { title: string; description: string }
@@ -143,7 +150,7 @@ export async function processSubmissionAsync(args: {
               name: user.name ?? "Apprenant",
               moduleTitle: nextModule.title,
               moduleCode: nextModule.code,
-              deadlineStr: new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }),
+              deadlineStr: computeDeadline(new Date()).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }),
               userId: user.id,
             }).catch((err) => logger.error("[EMAIL_ERROR]", { error: err instanceof Error ? err.message : String(err) }))
           }
@@ -183,6 +190,11 @@ export async function processSubmissionAsync(args: {
     })
   } catch (err) {
     logger.error("[submissions] correction async failed", { error: err instanceof Error ? err.message : String(err) })
+    // Sans ça la soumission resterait "CORRECTING" pour toujours (UI bloquée).
+    await db.submission.update({
+      where: { id: submissionId },
+      data: { status: "FAILED", feedback: { error: "Correction interrompue — réessaie." }, correctedAt: new Date() },
+    }).catch((dbErr) => logger.error("[submissions] failed to mark submission FAILED", { error: dbErr instanceof Error ? dbErr.message : String(dbErr) }))
     emitSubmissionEvent(channel, { type: "ERROR", message: "La correction a échoué. Réessaie dans quelques minutes." })
     throw err
   }
@@ -210,30 +222,47 @@ async function runMoulinette({
     if (liveChannel) emitSubmissionEvent(liveChannel, event)
   }
 
-  push({ type: "CHECK_START", name: "URL GitHub" })
-  const urlCheck = checkGithubUrl(githubUrl)
-  checks.push(urlCheck)
-  push({ type: "CHECK_RESULT", name: urlCheck.name, passed: urlCheck.passed, feedback: urlCheck.feedback, points: urlCheck.points })
-  if (!urlCheck.passed) {
+  let sourceOk = false
+  if (githubUrl) {
+    push({ type: "CHECK_START", name: "URL GitHub" })
+    const urlCheck = checkGithubUrl(githubUrl)
+    checks.push(urlCheck)
+    push({ type: "CHECK_RESULT", name: urlCheck.name, passed: urlCheck.passed, feedback: urlCheck.feedback, points: urlCheck.points })
+    if (!urlCheck.passed) {
+      return { passed: false, score: 0, details: checks, scriptResults, aiReview: null }
+    }
+
+    push({ type: "CHECK_START", name: "Dépôt accessible" })
+    const repoCheck = await checkRepoAccessible(githubUrl)
+    checks.push(repoCheck)
+    push({ type: "CHECK_RESULT", name: repoCheck.name, passed: repoCheck.passed, feedback: repoCheck.feedback, points: repoCheck.points })
+
+    push({ type: "CHECK_START", name: "README" })
+    const readmeCheck = await checkFileExists(githubUrl, "README.md")
+    checks.push(readmeCheck)
+    push({ type: "CHECK_RESULT", name: readmeCheck.name, passed: readmeCheck.passed, feedback: readmeCheck.feedback, points: readmeCheck.points })
+
+    push({ type: "CHECK_START", name: "Activité du repo" })
+    const contentCheck = await checkRepoHasContent(githubUrl)
+    checks.push(contentCheck)
+    push({ type: "CHECK_RESULT", name: contentCheck.name, passed: contentCheck.passed, feedback: contentCheck.feedback, points: contentCheck.points })
+
+    sourceOk = repoCheck.passed
+  } else if (fileUrl) {
+    push({ type: "CHECK_START", name: "Archive livrable" })
+    const archiveCheck = await checkArchive(fileUrl)
+    checks.push(archiveCheck)
+    push({ type: "CHECK_RESULT", name: archiveCheck.name, passed: archiveCheck.passed, feedback: archiveCheck.feedback, points: archiveCheck.points })
+    sourceOk = archiveCheck.passed
+    if (!archiveCheck.passed) {
+      return { passed: false, score: 0, details: checks, scriptResults, aiReview: null }
+    }
+  } else {
+    checks.push({ name: "Livrable", passed: false, feedback: "Aucun livrable (GitHub ou fichier) fourni.", points: 0 })
     return { passed: false, score: 0, details: checks, scriptResults, aiReview: null }
   }
 
-  push({ type: "CHECK_START", name: "Dépôt accessible" })
-  const repoCheck = await checkRepoAccessible(githubUrl!)
-  checks.push(repoCheck)
-  push({ type: "CHECK_RESULT", name: repoCheck.name, passed: repoCheck.passed, feedback: repoCheck.feedback, points: repoCheck.points })
-
-  push({ type: "CHECK_START", name: "README" })
-  const readmeCheck = await checkFileExists(githubUrl!, "README.md")
-  checks.push(readmeCheck)
-  push({ type: "CHECK_RESULT", name: readmeCheck.name, passed: readmeCheck.passed, feedback: readmeCheck.feedback, points: readmeCheck.points })
-
-  push({ type: "CHECK_START", name: "Activité du repo" })
-  const contentCheck = await checkRepoHasContent(githubUrl!)
-  checks.push(contentCheck)
-  push({ type: "CHECK_RESULT", name: contentCheck.name, passed: contentCheck.passed, feedback: contentCheck.feedback, points: contentCheck.points })
-
-  if (repoCheck.passed && sandboxScripts.length > 0) {
+  if (sourceOk && sandboxScripts.length > 0) {
     try {
       scriptResults = await executeSandboxScripts({
         githubUrl: githubUrl ?? undefined,
@@ -258,20 +287,34 @@ async function runMoulinette({
     }
   }
 
-  const baseScore = checks.reduce((sum, c) => sum + (c.passed ? c.points : 0), 0)
+  let aiReview: string | null = null
+  let aiScore = 0
+  if (githubUrl && sourceOk) {
+    push({ type: "AI_REVIEW", message: "Analyse IA du dépôt" })
+    const review = await generateAIReview({ githubUrl, module, userId }).catch(() => null)
+    if (review) {
+      aiReview = review.text
+      aiScore = review.score
+      // Visible dans le flux live comme un check — transparence sur la notation.
+      push({ type: "CHECK_RESULT", name: "Review IA (contenu)", passed: review.score > 0, feedback: review.text, points: review.score })
+    }
+  }
+
+  // Score = structure (≤ STRUCTURAL_CAP) + scripts sandbox + évaluation IA du contenu.
+  // Un repo vide de sens ne peut plus valider un module.
+  const baseScore = Math.min(STRUCTURAL_CAP, checks.reduce((sum, c) => sum + (c.passed ? c.points : 0), 0))
   const scriptScore = scriptResults.reduce((sum, s) => sum + (s.passed ? s.weight : 0), 0)
   const maxScore = exam?.maxScore ?? 20
-  const rawScore = Math.min(maxScore, Math.max(0, baseScore + scriptScore))
+  const rawScore = Math.min(maxScore, Math.max(0, baseScore + scriptScore + aiScore))
   const passingScore = exam?.passingScore ?? 10
   const passed = rawScore >= passingScore
 
-  let aiReview: string | null = null
-  if (repoCheck.passed) {
-    push({ type: "AI_REVIEW", message: "Analyse IA du dépôt" })
-    aiReview = await generateAIReview({ githubUrl: githubUrl!, module, userId }).catch(() => null)
-  }
-
   return { passed, score: rawScore, details: checks, scriptResults, aiReview }
+}
+
+async function checkArchive(fileUrl: string): Promise<CheckResult> {
+  const result = await verifyArchiveUrl(fileUrl)
+  return { name: "Archive livrable", passed: result.ok, feedback: result.detail, points: STRUCTURAL_CAP }
 }
 
 function forwardSandboxEvent(event: SandboxEvent, push: (event: Parameters<typeof emitSubmissionEvent>[1]) => void) {
@@ -345,7 +388,7 @@ function checkGithubUrl(url: string | null): CheckResult {
     name: "URL GitHub",
     passed: valid,
     feedback: valid ? "URL GitHub valide." : "Format incorrect. Attendu : https://github.com/user/repo",
-    points: 4,
+    points: 2,
   }
 }
 
@@ -357,7 +400,7 @@ async function checkRepoAccessible(url: string): Promise<CheckResult> {
     const res = await fetchWithRetry(
       apiUrl,
       {
-        headers: { "User-Agent": "learning-os-moulinette" },
+        headers: githubApiHeaders(),
         signal: AbortSignal.timeout(8000),
       },
       { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
@@ -366,7 +409,7 @@ async function checkRepoAccessible(url: string): Promise<CheckResult> {
     if (!res.ok || data.private) {
       return { name: "Dépôt accessible", passed: false, feedback: "Repo introuvable ou privé. Rends-le public.", points: 0 }
     }
-    return { name: "Dépôt accessible", passed: true, feedback: `Repo public trouvé : ${data.full_name}`, points: 4 }
+    return { name: "Dépôt accessible", passed: true, feedback: `Repo public trouvé : ${data.full_name}`, points: 2 }
   } catch {
     return { name: "Dépôt accessible", passed: false, feedback: "Impossible de vérifier le dépôt (timeout ou rate limit).", points: 0 }
   }
@@ -380,7 +423,7 @@ async function checkFileExists(repoUrl: string, filename: string): Promise<Check
     const res = await fetchWithRetry(
       apiUrl,
       {
-        headers: { "User-Agent": "learning-os-moulinette" },
+        headers: githubApiHeaders(),
         signal: AbortSignal.timeout(8000),
       },
       { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
@@ -390,7 +433,7 @@ async function checkFileExists(repoUrl: string, filename: string): Promise<Check
       name: `Fichier ${filename}`,
       passed: found,
       feedback: found ? `${filename} présent et accessible.` : `${filename} manquant — obligatoire.`,
-      points: 6,
+      points: 2,
     }
   } catch {
     return { name: `Fichier ${filename}`, passed: false, feedback: "Vérification impossible (timeout).", points: 0 }
@@ -405,7 +448,7 @@ async function checkRepoHasContent(repoUrl: string): Promise<CheckResult> {
     const res = await fetchWithRetry(
       apiUrl,
       {
-        headers: { "User-Agent": "learning-os-moulinette" },
+        headers: githubApiHeaders(),
         signal: AbortSignal.timeout(8000),
       },
       { retries: 2, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
@@ -422,13 +465,72 @@ async function checkRepoHasContent(repoUrl: string): Promise<CheckResult> {
               : "récent"
           }`
         : "Dépôt vide. Pousse ton code avant de soumettre.",
-      points: 6,
+      points: 2,
     }
   } catch {
     return { name: "Contenu du dépôt", passed: false, feedback: "Vérification impossible (timeout).", points: 0 }
   }
 }
 
+const AI_REVIEW_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["score", "feedback"],
+  properties: {
+    score: { type: "number" },        // 0..AI_REVIEW_MAX_POINTS
+    feedback: { type: "string" },
+  },
+}
+
+// Récupère un snapshot réel du repo : arborescence + README + quelques fichiers
+// source représentatifs. Retourne null si l'API GitHub est inaccessible.
+async function fetchRepoSnapshot(owner: string, repo: string): Promise<string | null> {
+  try {
+    const treeRes = await fetchWithRetry(
+      `https://api.github.com/repos/${owner}/${repo}/git/trees/HEAD?recursive=1`,
+      { headers: githubApiHeaders(), signal: AbortSignal.timeout(10_000) },
+      { retries: 1, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
+    )
+    if (!treeRes.ok) return null
+    const tree = (await treeRes.json()) as { tree?: { path?: string; type?: string; size?: number }[] }
+    const files = (tree.tree ?? []).filter((f) => f.type === "blob" && f.path)
+    const paths = files.map((f) => f.path!) as string[]
+
+    // README si présent + jusqu'à 3 fichiers source de taille raisonnable.
+    const SOURCE_EXT = /\.(ts|tsx|js|jsx|py|java|go|rs|rb|php|cs|sql|html|css)$/i
+    const readmePath = paths.find((p) => /readme\.md$/i.test(p))
+    const codePaths = files
+      .filter((f) => f.path && SOURCE_EXT.test(f.path) && (f.size ?? 0) > 0 && (f.size ?? 0) < 30_000 && f.path.split("/").length <= 3)
+      .slice(0, 3)
+      .map((f) => f.path!)
+
+    const parts: string[] = [`Arborescence (${paths.length} fichiers) :\n${paths.slice(0, 80).join("\n")}`]
+
+    for (const path of [readmePath, ...codePaths].filter((p): p is string => Boolean(p))) {
+      try {
+        const fileRes = await fetchWithRetry(
+          `https://api.github.com/repos/${owner}/${repo}/contents/${path}`,
+          { headers: githubApiHeaders(), signal: AbortSignal.timeout(8_000) },
+          { retries: 1, shouldRetry: (r) => r.status === 429 || r.status >= 500 }
+        )
+        if (!fileRes.ok) continue
+        const fileData = (await fileRes.json()) as { content?: string; encoding?: string }
+        if (fileData.content && fileData.encoding === "base64") {
+          const text = Buffer.from(fileData.content, "base64").toString("utf8").slice(0, 4000)
+          parts.push(`\n--- ${path} ---\n${text}`)
+        }
+      } catch {
+        continue
+      }
+    }
+    return parts.join("\n")
+  } catch {
+    return null
+  }
+}
+
+// Review IA qui lit réellement le code soumis et le note de 0 à AI_REVIEW_MAX_POINTS.
+// Le score alimente la note finale — le fond compte, pas seulement la forme.
 async function generateAIReview({
   githubUrl,
   module,
@@ -437,26 +539,43 @@ async function generateAIReview({
   githubUrl: string
   module: { title: string; description: string; exercises: Array<{ title: string; description: string }> }
   userId: string
-}): Promise<string> {
-  const exerciseList = module.exercises.map((e, i) => `${i + 1}. ${e.title}`).join("\n")
+}): Promise<{ text: string; score: number } | null> {
+  const exerciseList = module.exercises.map((e, i) => `${i + 1}. ${e.title} — ${e.description}`).join("\n")
 
-  const prompt = `Tu es un reviewer pédagogique bienveillant mais exigeant.
-Un apprenant a soumis ce dépôt GitHub : ${githubUrl}
-Pour le module : "${module.title}"
+  const match = githubUrl.match(/github\.com\/([\w.-]+)\/([\w.-]+)/)
+  const snapshot = match ? await fetchRepoSnapshot(match[1], match[2].replace(/\.git$/, "")) : null
+
+  const prompt = `Tu es un reviewer pédagogique exigeant qui évalue un livrable de formation.
+Module : "${module.title}"
 Description : ${module.description}
 Exercices attendus :
 ${exerciseList}
 
-Génère un feedback de review en 3-4 phrases :
-- 1 point fort (ce qui semble bien fait d'après le nom du repo et la démarche)
-- 1 point d'amélioration concret
-- 1 question de compréhension à poser à l'apprenant
+${snapshot
+    ? `Contenu réel du dépôt :\n${snapshot}`
+    : `Le dépôt n'a pas pu être lu (API inaccessible). Repo : ${githubUrl} — note 0 et explique que le contenu n'a pas pu être vérifié.`}
 
-Sois direct, concis. Pas de markdown.`
+Évalue si le livrable répond aux exercices demandés. Attribue une note de 0 à ${AI_REVIEW_MAX_POINTS} :
+- ${AI_REVIEW_MAX_POINTS} : tous les exercices sont traités avec du code pertinent et fonctionnel
+- ~${Math.round(AI_REVIEW_MAX_POINTS / 2)} : partiellement traité ou qualité inégale
+- 0-3 : hors sujet, repo vide de sens, ou contenu non vérifiable
+
+Fournis aussi un feedback de 3-4 phrases : 1 point fort, 1 amélioration concrète, 1 question de compréhension. Direct, sans markdown.
+
+Réponds UNIQUEMENT en JSON : { "score": <number>, "feedback": "<text>" }`
 
   const learner = await db.user.findUnique({ where: { id: userId }, select: { language: true } })
-  const { text } = await llmGenerate({ prompt, temperature: 0.5, maxTokens: 200, lang: learner?.language })
-  return text
+  const { data } = await llmGenerateJson<{ score?: number; feedback?: string }>({
+    prompt,
+    temperature: 0.4,
+    maxTokens: 500,
+    timeoutMs: 60_000,
+    jsonSchema: jsonSchemaSpec("submission_review", AI_REVIEW_SCHEMA),
+    lang: learner?.language,
+  })
+  if (typeof data.feedback !== "string" || !data.feedback.trim()) return null
+  const score = Math.min(AI_REVIEW_MAX_POINTS, Math.max(0, Math.round(Number(data.score) || 0)))
+  return { text: data.feedback, score }
 }
 
 function isAfterDeadline(now: Date, deadline: Date | null | undefined): boolean {
@@ -502,20 +621,24 @@ async function updateSeriousnessScore(enrollmentId: string, event: SeriousnessEv
     FAIL: -8,
     LATE_FAIL: -15,
   }
-  const existing = await db.seriousnessScore.findUnique({ where: { enrollmentId } })
-  if (!existing) {
-    await db.seriousnessScore.create({
-      data: { enrollmentId, deadlineScore: Math.max(0, 100 + delta[event]) },
+  // Transaction : le read-modify-write doit être atomique si deux corrections
+  // aboutissent en parallèle (ex. re-soumission immédiate).
+  await db.$transaction(async (tx) => {
+    const existing = await tx.seriousnessScore.findUnique({ where: { enrollmentId } })
+    if (!existing) {
+      await tx.seriousnessScore.create({
+        data: { enrollmentId, deadlineScore: Math.max(0, 100 + delta[event]) },
+      })
+      return
+    }
+    const newDeadline = Math.min(100, Math.max(0, existing.deadlineScore + delta[event]))
+    const newTotal = Math.round(
+      (existing.presenceScore + newDeadline + existing.consistencyScore + existing.engagementScore) / 4
+    )
+    await tx.seriousnessScore.update({
+      where: { enrollmentId },
+      data: { deadlineScore: newDeadline, total: newTotal },
     })
-    return
-  }
-  const newDeadline = Math.min(100, Math.max(0, existing.deadlineScore + delta[event]))
-  const newTotal = Math.round(
-    (existing.presenceScore + newDeadline + existing.consistencyScore + existing.engagementScore) / 4
-  )
-  await db.seriousnessScore.update({
-    where: { enrollmentId },
-    data: { deadlineScore: newDeadline, total: newTotal },
   })
 }
 
