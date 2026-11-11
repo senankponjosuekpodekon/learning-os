@@ -7,12 +7,33 @@ import { llmGenerateJson, jsonSchemaSpec, type LLMProvider, type LLMLang } from 
 import { notifyUser } from "../lib/notify-promo"
 import {
   generateTrack,
+  generateTrackFallback,
+  effectiveDurationDays,
   type GeneratedExercise,
   type MarketContext,
   type LearnerContext,
+  type TrackGenResult,
 } from "../lib/track-generator"
 
 const router = Router()
+
+// Budget max pour la génération IA : *.onrender.com passe par Cloudflare qui coupe
+// les réponses en attente >~100 s. Au-delà du budget, on bascule sur le fallback
+// structuré au lieu de laisser la connexion mourir (TypeError réseau côté client).
+const AI_GENERATE_BUDGET_MS = Number(process.env.AI_GENERATE_BUDGET_MS ?? 90_000)
+
+function withBudget<T>(promise: Promise<T>, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`${label}: budget ${AI_GENERATE_BUDGET_MS}ms dépassé`)),
+      AI_GENERATE_BUDGET_MS
+    )
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value) },
+      (err) => { clearTimeout(timer); reject(err) }
+    )
+  })
+}
 
 // Schéma d'un exercice généré (partagé module/track)
 const EXERCISE_JSON_SCHEMA = {
@@ -139,7 +160,7 @@ router.post("/modules/generate", async (req, res) => {
     const lang: LLMLang = parsed.data.lang ?? admin?.language ?? "FR"
 
     try {
-      const result = await generateModuleWithLLM({ topic, level, durationDays, domain, code, provider, lang, market })
+      const result = await withBudget(generateModuleWithLLM({ topic, level, durationDays, domain, code, provider, lang, market }), "AI_MODULE")
       generated = result.data
       source = result.source
     } catch (err) {
@@ -312,11 +333,23 @@ router.post("/tracks/generate", async (req, res) => {
       parsed.data.forUserId ? loadLearnerContext(parsed.data.forUserId) : Promise.resolve(undefined),
     ])
 
-    const result = await generateTrack({
+    const trackOpts = {
       name, targetJob, domain: domain.name, description,
       levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days,
       market, learner, provider, lang,
-    })
+    }
+    let result: TrackGenResult
+    try {
+      result = await withBudget(generateTrack(trackOpts), "AI_TRACK")
+    } catch (err) {
+      logger.warn("[AI_TRACK] generation failed/timed out, fallback", { error: err instanceof Error ? err.message : String(err) })
+      result = {
+        data: generateTrackFallback(trackOpts),
+        source: "fallback",
+        critique: null,
+        durationDays: effectiveDurationDays(days, learner?.weeklyHours),
+      }
+    }
     const generated = result.data
     const source = result.source
 
