@@ -6,7 +6,7 @@ import { logger } from "../lib/logger"
 
 const router = Router()
 
-import { ENTRY_TEST_SECTIONS } from "../lib/entry-test-answers"
+import { ENTRY_TEST_QUESTIONS, ENTRY_TEST_SECTIONS } from "../lib/entry-test-questions"
 
 const answerSchema = z.object({
   sectionIdx: z.number().int().min(0),
@@ -34,6 +34,18 @@ function scoreAnswers(answers: z.infer<typeof answerSchema>[]): Record<string, n
   })
   return result
 }
+
+// Les questions localisées, SANS les réponses — le client ne reçoit jamais
+// les index des bonnes réponses (anti-triche, source unique côté serveur).
+router.get("/questions", authMiddleware, (req, res) => {
+  const lang = req.query.lang === "en" ? "en" : "fr"
+  res.json({
+    sections: ENTRY_TEST_QUESTIONS.map((s) => ({
+      id: s.id,
+      questions: s.questions.map((q) => ({ q: q.q[lang], opts: q.opts[lang] })),
+    })),
+  })
+})
 
 router.post("/submit", authMiddleware, async (req, res) => {
   try {

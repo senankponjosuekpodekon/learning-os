@@ -53,14 +53,14 @@
     "cta_final_subtitle": "Start with the free placement test — 45 minutes to know where you stand and which track fits you.",
     "cta_final_button": "Start for free",
     "cta_final_legal": "CPF / OPCO eligible · No upfront commitment",
-    "stat_1_value": "94%",
-    "stat_1_label": "Placement rate",
+    "stat_1_value": "1st",
+    "stat_1_label": "Pilot cohort — first class now open",
     "stat_2_value": "3–12",
     "stat_2_label": "Months to change your life",
-    "stat_3_value": "+35%",
-    "stat_3_label": "Average salary increase",
-    "stat_4_value": "4.8/5",
-    "stat_4_label": "Learner satisfaction",
+    "stat_3_value": "100%",
+    "stat_3_label": "Path driven by your real progress",
+    "stat_4_value": "AI",
+    "stat_4_label": "AI-generated tracks & grading, human-supervised",
     "sector_1_icon": "💻",
     "sector_1_label": "Digital & Tech",
     "sector_1_count": "12 tracks",
@@ -111,15 +111,15 @@
     "stats": [
       {
         "value": "+120",
-        "label": "modules generated"
+        "label": "AI-generated modules"
       },
       {
-        "value": "92%",
-        "label": "active learners every week"
+        "value": "1st",
+        "label": "pilot cohort — founding class"
       },
       {
         "value": "4 roles",
-        "label": "Admin · Reviewer · Pedagogue · Company"
+        "label": "Admin · Reviewer · Instructor · Company"
       }
     ],
     "pillars": [
@@ -973,222 +973,10 @@
     "save_error": "Unable to save results.",
     "network_error": "Network error",
     "access_track": "Access my track",
-    "retry_hint": "You can retry — your answers are kept."
+    "retry_hint": "You can retry — your answers are kept.",
+    "load_error": "Could not load the test.",
+    "retry": "Retry"
   },
-  "entry_test_questions": [
-    {
-      "id": "logic",
-      "label": "Logical reasoning",
-      "color": "var(--primary)",
-      "bg": "rgba(99,102,241,0.1)",
-      "questions": [
-        {
-          "q": "If all A are B, and all B are C, then:",
-          "opts": [
-            "All A are C",
-            "All C are A",
-            "Some C are A",
-            "None of these"
-          ]
-        },
-        {
-          "q": "What is the logical sequence? 2, 4, 8, 16, ___",
-          "opts": [
-            "24",
-            "32",
-            "20",
-            "18"
-          ]
-        },
-        {
-          "q": "If DOG = 38, and CAT = 35, then COW = ?",
-          "opts": [
-            "46",
-            "50",
-            "48",
-            "44"
-          ]
-        },
-        {
-          "q": "A train leaves at 8am and takes 2h30. It arrives at:",
-          "opts": [
-            "10am",
-            "10:15am",
-            "10:30am",
-            "11am"
-          ]
-        },
-        {
-          "q": "3 workers make 3 parts in 3 hours. How many do 6 workers make in 6 hours?",
-          "opts": [
-            "6",
-            "9",
-            "12",
-            "18"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "problem",
-      "label": "Problem solving",
-      "color": "var(--warning)",
-      "bg": "rgba(245,158,11,0.1)",
-      "questions": [
-        {
-          "q": "You have an urgent project and an unhappy client. What do you do first?",
-          "opts": [
-            "Finish the project, the client can wait",
-            "Contact the client to explain the situation",
-            "Ignore the client, it's not urgent",
-            "Abandon the project"
-          ]
-        },
-        {
-          "q": "You need to learn a complex concept in 24h. Which strategy?",
-          "opts": [
-            "Read all documentation at once",
-            "Break it into small parts and practice each",
-            "Watch videos on fast-forward",
-            "Ask someone to explain everything"
-          ]
-        },
-        {
-          "q": "What is the best way to debug a program?",
-          "opts": [
-            "Rewrite everything from scratch",
-            "Test randomly until it works",
-            "Isolate each part and test methodically",
-            "Search the internet for the solution directly"
-          ]
-        },
-        {
-          "q": "When facing an unknown problem, you should:",
-          "opts": [
-            "Panic and ask for help immediately",
-            "Break the problem into sub-problems",
-            "Give up and move on",
-            "Pretend to understand"
-          ]
-        },
-        {
-          "q": "What is the best time management tool?",
-          "opts": [
-            "Memorize every task",
-            "Work without breaks",
-            "Prioritize by urgency and importance",
-            "Always start with easy tasks"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "attention",
-      "label": "Attention to detail",
-      "color": "var(--success)",
-      "bg": "rgba(16,185,129,0.1)",
-      "questions": [
-        {
-          "q": "How many times does the letter 'e' appear in 'développement' ?",
-          "opts": [
-            "3",
-            "4",
-            "5",
-            "2"
-          ]
-        },
-        {
-          "q": "Find the errors: 'Le programme sest terminer sans erreuur'",
-          "opts": [
-            "sest (missing apostrophe) + terminer (wrong form) + erreuur (double u)",
-            "Only 'sest'",
-            "Only 'erreuur'",
-            "No error"
-          ]
-        },
-        {
-          "q": "What is the difference between these two codes: if(x=1) and if(x==1)?",
-          "opts": [
-            "No difference",
-            "The first assigns x, the second compares x",
-            "The first compares x, the second assigns x",
-            "Both are wrong"
-          ]
-        },
-        {
-          "q": "In the list [1, 2, 3, 4, 5], what is the 3rd element?",
-          "opts": [
-            "2",
-            "3",
-            "4",
-            "1"
-          ]
-        },
-        {
-          "q": "Spot the difference: 'apprentissage' vs 'aprentissage'",
-          "opts": [
-            "No difference",
-            "A 'p' is missing in the second",
-            "An 's' is missing in the second",
-            "A 't' is missing in the second"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "motivation",
-      "label": "Motivation & Engagement",
-      "color": "#EC4899",
-      "bg": "rgba(236,72,153,0.1)",
-      "questions": [
-        {
-          "q": "Why do you want to retrain?",
-          "opts": [
-            "Only to earn more money",
-            "To find a more fulfilling and sustainable job",
-            "Because my employer requires it",
-            "Out of passing curiosity"
-          ]
-        },
-        {
-          "q": "How many hours per week are you willing to dedicate to your training?",
-          "opts": [
-            "Less than 5h",
-            "5 to 10h",
-            "10 to 20h",
-            "More than 20h"
-          ]
-        },
-        {
-          "q": "When facing a difficult module, you will:",
-          "opts": [
-            "Give up and look for something easier",
-            "Persevere, review the basics and ask for help",
-            "Pretend you understood",
-            "Wait for someone to do it for you"
-          ]
-        },
-        {
-          "q": "Which statement fits you best?",
-          "opts": [
-            "I want quick results without effort",
-            "I am ready to work hard for several months",
-            "I don't like challenges",
-            "I prefer being told exactly what to do"
-          ]
-        },
-        {
-          "q": "How do you handle criticism on your work?",
-          "opts": [
-            "I take it badly and get discouraged",
-            "I ignore it completely",
-            "I analyze it to improve",
-            "I always justify myself"
-          ]
-        }
-      ]
-    }
-  ],
   "track_page": {
     "value_prop_1_title": "Clear goals",
     "value_prop_1_desc": "Every module is tied to a target job, with measurable skills and deliverables.",

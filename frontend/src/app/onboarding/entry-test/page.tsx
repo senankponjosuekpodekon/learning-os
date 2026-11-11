@@ -1,16 +1,16 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowRight, ArrowLeft, Clock, CheckCircle2, Brain, Zap, Eye, Heart } from "lucide-react"
+import { ArrowRight, ArrowLeft, Clock, CheckCircle2, Brain, Zap, Eye, Heart, Loader2 } from "lucide-react"
 
-const ICONS: Record<string, typeof Brain> = {
-  logic: Brain,
-  problem: Zap,
-  attention: Eye,
-  motivation: Heart,
+const SECTION_META: Record<string, { icon: typeof Brain; color: string; bg: string }> = {
+  logic: { icon: Brain, color: "var(--primary)", bg: "rgba(99,102,241,0.1)" },
+  problem: { icon: Zap, color: "var(--warning)", bg: "rgba(245,158,11,0.1)" },
+  attention: { icon: Eye, color: "var(--success)", bg: "rgba(16,185,129,0.1)" },
+  motivation: { icon: Heart, color: "#EC4899", bg: "rgba(236,72,153,0.1)" },
 }
 
 type SectionShape = {
@@ -22,19 +22,36 @@ type SectionShape = {
   questions: { q: string; opts: string[] }[]
 }
 
-function getSections(t: ReturnType<typeof useTranslations>): SectionShape[] {
-  const raw = t.raw("entry_test_questions") as { id: string; label: string; color: string; bg: string; questions: { q: string; opts: string[] }[] }[]
-  return raw.map((s) => ({ ...s, icon: ICONS[s.id] }))
-}
-
 type Answer = { sectionIdx: number; questionIdx: number; answerIdx: number }
 
 export default function EntryTestPage() {
   const t = useTranslations("entry_test")
-  // entry_test_questions est une clé racine (sibling de entry_test), pas imbriquée.
-  const tRoot = useTranslations()
-  const SECTIONS = getSections(tRoot)
+  const locale = useLocale()
   const router = useRouter()
+  // Les questions viennent du serveur (réponses jamais exposées au client).
+  const [sections, setSections] = useState<SectionShape[]>([])
+  const [loadError, setLoadError] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    apiFetch(`/api/entry-test/questions?lang=${locale}`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error("load failed")
+        const data = (await res.json()) as { sections: { id: string; questions: { q: string; opts: string[] }[] }[] }
+        if (cancelled) return
+        setSections(data.sections.map((s) => ({
+          id: s.id,
+          label: t(`section_${s.id}`),
+          questions: s.questions,
+          ...SECTION_META[s.id],
+        })))
+        setIsLoading(false)
+      })
+      .catch(() => { if (!cancelled) { setLoadError(true); setIsLoading(false) } })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale])
   const [phase, setPhase] = useState<"intro" | "test" | "result">("intro")
   const [sectionIdx, setSectionIdx] = useState(0)
   const [questionIdx, setQuestionIdx] = useState(0)
@@ -45,9 +62,9 @@ export default function EntryTestPage() {
   const [scores, setScores] = useState<Record<string, number>>({})
   const [hasEnrollment, setHasEnrollment] = useState(false)
 
-  const section = SECTIONS[sectionIdx]
+  const section = sections[sectionIdx]
   const question = section?.questions[questionIdx]
-  const totalQuestions = SECTIONS.reduce((a, s) => a + s.questions.length, 0)
+  const totalQuestions = sections.reduce((a, s) => a + s.questions.length, 0)
   const answeredCount = answers.length
 
   // Reprise après refresh : l'état du test survit dans sessionStorage.
@@ -89,7 +106,7 @@ export default function EntryTestPage() {
       setQuestionIdx(nextQ)
     } else {
       const nextS = sectionIdx + 1
-      if (nextS < SECTIONS.length) {
+      if (nextS < sections.length) {
         setSectionIdx(nextS)
         setQuestionIdx(0)
       } else {
@@ -104,7 +121,7 @@ export default function EntryTestPage() {
     setAnswers(answers.slice(0, -1))
     setSelected(last?.answerIdx ?? null)
     if (questionIdx > 0) setQuestionIdx(questionIdx - 1)
-    else { setSectionIdx(sectionIdx - 1); setQuestionIdx(SECTIONS[sectionIdx - 1].questions.length - 1) }
+    else { setSectionIdx(sectionIdx - 1); setQuestionIdx(sections[sectionIdx - 1].questions.length - 1) }
   }
 
   // Le scoring est fait côté serveur : on n'envoie que les index de réponse.
@@ -138,6 +155,27 @@ export default function EntryTestPage() {
     return { level: "BEGINNER", label: t("placement_beginner"), desc: t("placement_beginner_desc"), color: "var(--primary)" }
   }
 
+  if (isLoading || loadError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "var(--background)" }}>
+        {isLoading ? (
+          <Loader2 className="w-8 h-8 animate-spin" style={{ color: "var(--primary)" }} />
+        ) : (
+          <div className="text-center">
+            <p className="text-sm mb-4" style={{ color: "var(--error)" }}>{t("load_error")}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
+              style={{ background: "var(--primary)" }}
+            >
+              {t("retry")}
+            </button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   if (phase === "intro") {
     return (
       <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "var(--background)" }}>
@@ -151,7 +189,7 @@ export default function EntryTestPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3 mb-8">
-            {SECTIONS.map((s) => (
+            {sections.map((s) => (
               <div
                 key={s.id}
                 className="flex items-center gap-3 p-4 rounded-xl border"
@@ -222,7 +260,7 @@ export default function EntryTestPage() {
 
           {/* Scores par section */}
           <div className="border rounded-2xl p-6 mb-6 space-y-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-            {SECTIONS.map((s) => {
+            {sections.map((s) => {
               const score = scores[s.id] ?? 0
               return (
                 <div key={s.id}>
@@ -346,7 +384,7 @@ export default function EntryTestPage() {
               className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-white disabled:opacity-40"
               style={{ background: section.color }}
             >
-              {sectionIdx === SECTIONS.length - 1 && questionIdx === section.questions.length - 1
+              {sectionIdx === sections.length - 1 && questionIdx === section.questions.length - 1
                 ? isSubmitting ? t("calculating") : t("view_results")
                 : t("next")}
               <ArrowRight className="w-4 h-4" />
