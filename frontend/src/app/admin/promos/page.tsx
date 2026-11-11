@@ -1,7 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, getLocale } from "next-intl/server"
 import Link from "next/link"
 import { Plus, Users, Calendar, CheckCircle2, Clock, PlayCircle } from "lucide-react"
 
@@ -23,6 +23,7 @@ type Promo = {
 
 export default async function AdminPromosPage() {
   const t = await getTranslations("admin_promos")
+  const locale = await getLocale()
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -70,7 +71,7 @@ export default async function AdminPromosPage() {
                   {t(`status_${promo.status as "UPCOMING" | "ACTIVE" | "COMPLETED"}`)}
                 </div>
                 <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                  {new Date(promo.startDate).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })}
+                  {new Date(promo.startDate).toLocaleDateString(locale, { month: "short", year: "numeric" })}
                 </div>
               </div>
 

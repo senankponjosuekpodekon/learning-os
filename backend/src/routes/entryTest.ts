@@ -6,12 +6,34 @@ import { logger } from "../lib/logger"
 
 const router = Router()
 
-const submitSchema = z.object({
-  logic: z.number().optional(),
-  problem: z.number().optional(),
-  attention: z.number().optional(),
-  motivation: z.number().optional(),
+import { ENTRY_TEST_SECTIONS } from "../lib/entry-test-answers"
+
+const answerSchema = z.object({
+  sectionIdx: z.number().int().min(0),
+  questionIdx: z.number().int().min(0),
+  answerIdx: z.number().int().min(0),
 })
+
+const submitSchema = z.object({
+  answers: z.array(answerSchema).min(1),
+})
+
+// Scoring côté serveur : le client n'envoie que les index de réponse,
+// les bonnes réponses restent dans lib/entry-test-answers.ts.
+function scoreAnswers(answers: z.infer<typeof answerSchema>[]): Record<string, number> {
+  const result: Record<string, number> = {}
+  ENTRY_TEST_SECTIONS.forEach((section, sIdx) => {
+    const sectionAnswers = answers.filter((a) => a.sectionIdx === sIdx)
+    let correct = 0
+    for (const ans of sectionAnswers) {
+      const expected = section.answers[ans.questionIdx]
+      if (expected === undefined || ans.answerIdx >= 4) continue
+      if (expected === -1 || ans.answerIdx === expected) correct++
+    }
+    result[section.id] = Math.round((correct / section.answers.length) * 100)
+  })
+  return result
+}
 
 router.post("/submit", authMiddleware, async (req, res) => {
   try {
@@ -21,7 +43,8 @@ router.post("/submit", authMiddleware, async (req, res) => {
       return
     }
 
-    const { logic, problem, attention, motivation } = parsed.data
+    const scores = scoreAnswers(parsed.data.answers)
+    const { logic, problem, attention, motivation } = scores
     const total = ((logic ?? 0) + (problem ?? 0) + (attention ?? 0) + (motivation ?? 0)) / 4
     const placement = total >= 80 ? "ADVANCED" : total >= 55 ? "INTERMEDIATE" : "BEGINNER"
 
@@ -49,7 +72,7 @@ router.post("/submit", authMiddleware, async (req, res) => {
       })
     }
 
-    res.json({ success: true, placement, total, hasEnrollment: !!enrollment })
+    res.json({ success: true, placement, total, scores, hasEnrollment: !!enrollment })
   } catch (err) {
     logger.error("[entry-test] submit failed", { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: "Erreur serveur." })

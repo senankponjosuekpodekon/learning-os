@@ -1,6 +1,6 @@
 "use client"
 
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { useEffect, useState, useCallback } from "react"
 import Link from "next/link"
 import { apiFetch } from "@/lib/api"
@@ -20,6 +20,7 @@ type Post = {
 
 export default function ForumPage() {
   const t = useTranslations("forum")
+  const locale = useLocale()
   const user = useAppStore((s) => s.user)
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
@@ -141,7 +142,7 @@ export default function ForumPage() {
                       {post.title ?? t("untitled")}
                     </div>
                     <div className="text-xs mt-1" style={{ color: "var(--foreground-muted)" }}>
-                      {post.user.firstName ?? post.user.name ?? t("anonymous")} · {new Date(post.createdAt).toLocaleDateString("fr-FR")} · {categories[post.category] ?? post.category}
+                      {post.user.firstName ?? post.user.name ?? t("anonymous")} · {new Date(post.createdAt).toLocaleDateString(locale)} · {categories[post.category] ?? post.category}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 text-xs" style={{ color: "var(--foreground-muted)" }}>

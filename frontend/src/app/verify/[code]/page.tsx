@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server"
+import { getTranslations, getLocale } from "next-intl/server"
 import { apiFetch } from "@/lib/api"
 import { notFound } from "next/navigation"
 import { CheckCircle2, AlertTriangle, ArrowLeft, ExternalLink, FileDown } from "lucide-react"
@@ -19,6 +19,7 @@ type VerifyData = {
 
 export default async function VerifyCertificatePage({ params }: { params: Promise<{ code: string }> }) {
   const t = await getTranslations("verify")
+  const locale = await getLocale()
   const { code } = await params
 
   const res = await apiFetch(`/api/certificate/verify/${code}`, { cache: "no-store" })
@@ -63,7 +64,7 @@ export default async function VerifyCertificatePage({ params }: { params: Promis
             )}
             <div>
               <dt className="text-xs uppercase tracking-wide" style={{ color: "var(--foreground-muted)" }}>{t("date")}</dt>
-              <dd className="font-semibold">{new Date(certificate.issuedAt).toLocaleDateString("fr-FR")}</dd>
+              <dd className="font-semibold">{new Date(certificate.issuedAt).toLocaleDateString(locale)}</dd>
             </div>
             <div>
               <dt className="text-xs uppercase tracking-wide" style={{ color: "var(--foreground-muted)" }}>{t("score")}</dt>

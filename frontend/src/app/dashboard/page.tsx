@@ -137,9 +137,15 @@ export default async function DashboardPage() {
           {firstName ? t("welcome", { name: firstName }) : t("welcome_no_name")} 👋
         </h1>
         <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-          {new Date().toLocaleDateString(`${locale}-${locale.toUpperCase()}`, { weekday: "long", day: "numeric", month: "long" })}
-          {" · "}
-          <span style={{ color: "var(--warning)" }}>{t("deadline")} : {t("deadline_time")}</span>
+          {new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}
+          {currentModule?.deadline && (
+            <>
+              {" · "}
+              <span style={{ color: "var(--warning)" }}>
+                {t("deadline")} : {new Date(currentModule.deadline).toLocaleDateString(locale, { day: "numeric", month: "short" })}
+              </span>
+            </>
+          )}
         </p>
       </div>
 
@@ -203,21 +209,28 @@ export default async function DashboardPage() {
                   className="text-lg font-bold"
                   style={{
                     color:
-                      (seriousness?.total ?? 100) >= 80 ? "var(--success)"
-                        : (seriousness?.total ?? 100) >= 60 ? "var(--warning)"
+                      seriousness == null ? "var(--foreground-muted)"
+                        : (seriousness.total ?? 0) >= 80 ? "var(--success)"
+                        : (seriousness.total ?? 0) >= 60 ? "var(--warning)"
                         : "var(--error)",
                   }}
                 >
-                  {seriousness?.total ?? 100}
+                  {seriousness?.total ?? "—"}
                   <span className="text-xs font-normal" style={{ color: "var(--foreground-muted)" }}>/100</span>
                 </div>
               </div>
-              <div className="space-y-3">
-                <SeriousnessBar label={t("presence")} value={seriousness?.presenceScore ?? 100} />
-                <SeriousnessBar label={t("deadlines")} value={seriousness?.deadlineScore ?? 100} />
-                <SeriousnessBar label={t("regularity")} value={seriousness?.consistencyScore ?? 100} />
-                <SeriousnessBar label={t("engagement")} value={seriousness?.engagementScore ?? 100} />
-              </div>
+              {seriousness == null ? (
+                <p className="text-xs" style={{ color: "var(--foreground-muted)" }}>
+                  {t("seriousness_empty")}
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  <SeriousnessBar label={t("presence")} value={seriousness.presenceScore ?? 0} />
+                  <SeriousnessBar label={t("deadlines")} value={seriousness.deadlineScore ?? 0} />
+                  <SeriousnessBar label={t("regularity")} value={seriousness.consistencyScore ?? 0} />
+                  <SeriousnessBar label={t("engagement")} value={seriousness.engagementScore ?? 0} />
+                </div>
+              )}
             </div>
 
             {/* Promo + Progression */}
@@ -283,11 +296,10 @@ export default async function DashboardPage() {
                   >
                     <Clock className="w-3 h-3" />
                     {t("deadline_label")}{" "}
-                    {new Date(currentModule.deadline).toLocaleDateString("fr-FR", {
+                    {new Date(currentModule.deadline).toLocaleDateString(locale, {
                       day: "numeric",
                       month: "short",
-                    })}{" "}
-                    · 22h42
+                    })}
                   </div>
                 )}
               </div>

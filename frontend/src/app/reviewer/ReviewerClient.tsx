@@ -1,7 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -67,6 +67,7 @@ function displayName(p: Person) {
 
 export default function ReviewerClient({ reviews, learners, modules, reviewerId, isAdmin }: Props) {
   const t = useTranslations("reviewer")
+  const locale = useLocale()
   const STATUS_LABELS = getStatusLabels(t)
   const router = useRouter()
   const [filter, setFilter] = useState<"upcoming" | "done" | "all">("upcoming")
@@ -311,7 +312,7 @@ export default function ReviewerClient({ reviews, learners, modules, reviewerId,
                           <span className="flex items-center gap-1">
                             <Clock className="w-3 h-3" />
                             {r.scheduledAt
-                              ? new Date(r.scheduledAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
+                              ? new Date(r.scheduledAt).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" })
                               : t("not_scheduled")}
                           </span>
                           <span>{r.type === "AI_REVIEW" ? t("ai_review") : t("human_review")}</span>

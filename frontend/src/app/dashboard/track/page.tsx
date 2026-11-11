@@ -1,7 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, getLocale } from "next-intl/server"
 import Link from "next/link"
 import { Trophy, BookOpen, Lock, CheckCircle, PlayCircle, AlertCircle, CheckCircle2, Clock, Star, ChevronRight } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
@@ -66,6 +66,7 @@ type Enrollment = {
 
 export default async function TrackPage() {
   const t = await getTranslations("track")
+  const locale = await getLocale()
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -174,11 +175,13 @@ export default async function TrackPage() {
                   const progress = progressMap.get(mod.id)
                   const status = progress?.status ?? "LOCKED"
                   const cfg = getStatusConfig(t, status)
-                  const isClickable = status !== "LOCKED"
+                  // Tous les modules sont cliquables : un module verrouillé
+                  // s'ouvre en lecture seule (la page module affiche le statut).
+                  const isLocked = status === "LOCKED"
 
                   const Card = (
                     <div
-                      className={`border rounded-2xl p-5 transition-all ${isClickable ? "hover:-translate-y-0.5 hover:border-indigo-500/40" : "opacity-60"}`}
+                      className={`border rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:border-indigo-500/40 ${isLocked ? "opacity-60" : ""}`}
                       style={{ background: "var(--surface)", borderColor: "var(--border)" }}
                     >
                       <div className="flex items-start justify-between mb-3">
@@ -216,7 +219,7 @@ export default async function TrackPage() {
                             </span>
                           )}
                         </div>
-                        {isClickable && (
+                        {!isLocked && (
                           <ChevronRight className="w-4 h-4" style={{ color: "var(--primary)" }} />
                         )}
                       </div>
@@ -226,18 +229,16 @@ export default async function TrackPage() {
                         <div className="mt-3 pt-3 border-t flex items-center gap-1.5 text-xs"
                           style={{ borderColor: "var(--border)", color: "var(--warning)" }}>
                           <Clock className="w-3.5 h-3.5" />
-                          {t("deadline")} : {new Date(progress.deadline).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                          {t("deadline")} : {new Date(progress.deadline).toLocaleString(locale, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                         </div>
                       )}
                     </div>
                   )
 
-                  return isClickable ? (
+                  return (
                     <Link key={mod.id} href={`/dashboard/module/${mod.code}`}>
                       {Card}
                     </Link>
-                  ) : (
-                    <div key={mod.id}>{Card}</div>
                   )
                 })}
               </div>

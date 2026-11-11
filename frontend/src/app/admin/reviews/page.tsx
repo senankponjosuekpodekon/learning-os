@@ -1,7 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, getLocale } from "next-intl/server"
 import { Calendar, CheckCircle, Clock, User } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 
@@ -24,6 +24,7 @@ type Review = {
 
 export default async function AdminReviewsPage() {
   const t = await getTranslations("admin_reviews")
+  const locale = await getLocale()
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -60,7 +61,7 @@ export default async function AdminReviewsPage() {
                     </span>
                     <span className="flex items-center gap-1"><Clock className="w-3 h-3" />
                       {r.scheduledAt
-                        ? new Date(r.scheduledAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
+                        ? new Date(r.scheduledAt).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" })
                         : t("unscheduled")}
                     </span>
                   </div>

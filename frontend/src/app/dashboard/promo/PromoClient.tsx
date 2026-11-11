@@ -1,7 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { useState } from "react"
 import { Send, Trophy, Users, Calendar, MessageSquare, ChevronDown, ChevronUp } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
@@ -149,6 +149,7 @@ function PostCard({ post, promoId, t }: { post: Post; promoId: string; t: Return
 
 export default function PromoClient({ promo, currentUserId }: { promo: Promo; currentUserId: string }) {
   const t = useTranslations("promo")
+  const locale = useLocale()
   const tabs = getTabs(t)
   const [activeTab, setActiveTab] = useState("forum")
   const [newPost, setNewPost] = useState("")
@@ -373,7 +374,7 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
                     {new Date(event.scheduledAt).getDate()}
                   </div>
                   <div className="text-xs" style={{ color: "var(--primary)" }}>
-                    {new Date(event.scheduledAt).toLocaleDateString("fr-FR", { month: "short" })}
+                    {new Date(event.scheduledAt).toLocaleDateString(locale, { month: "short" })}
                   </div>
                 </div>
                 <div>
@@ -382,7 +383,7 @@ export default function PromoClient({ promo, currentUserId }: { promo: Promo; cu
                     <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{event.description}</div>
                   )}
                   <div className="text-xs mt-1" style={{ color: "var(--foreground-muted)" }}>
-                    {new Date(event.scheduledAt).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}
+                    {new Date(event.scheduledAt).toLocaleString(locale, { weekday: "long", hour: "2-digit", minute: "2-digit" })}
                   </div>
                 </div>
               </div>

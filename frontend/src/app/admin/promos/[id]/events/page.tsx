@@ -1,13 +1,14 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { useEffect, useState, useCallback } from "react"
 import { useParams } from "next/navigation"
 import { Calendar, Plus, Trash2, Video } from "lucide-react"
 
 export default function PromoEventsPage() {
   const t = useTranslations("admin_promo")
+  const locale = useLocale()
   const params = useParams()
   const promoId = params.id as string
 
@@ -112,7 +113,7 @@ export default function PromoEventsPage() {
                 <div className="min-w-0">
                   <div className="font-medium text-sm truncate">{event.title}</div>
                   <div className="text-xs mt-0.5 flex items-center gap-3" style={{ color: "var(--foreground-muted)" }}>
-                    <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {new Date(event.scheduledAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+                    <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {new Date(event.scheduledAt).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" })}</span>
                     <span>{event.durationMin} min</span>
                     {event.meetingUrl && <a href={event.meetingUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1" style={{ color: "var(--primary)" }}><Video className="w-3 h-3" /> {t("video")}</a>}
                   </div>

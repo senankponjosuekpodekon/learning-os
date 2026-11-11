@@ -68,6 +68,7 @@ export default function OnboardingWizard() {
   const [stepIndex, setStepIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const steps = useMemo(() => getSteps(t), [t])
   const currentStep = steps[stepIndex]
@@ -93,13 +94,21 @@ export default function OnboardingWizard() {
 
   const finish = async () => {
     setIsSubmitting(true)
+    setSubmitError(null)
     try {
       // Sauvegarde les réponses du wizard sur le profil (recommandation de track).
-      await apiFetch("/api/users/onboarding", {
+      const res = await apiFetch("/api/users/onboarding", {
         method: "POST",
         body: JSON.stringify(answers),
-      }).catch(() => null)
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        setSubmitError(data.error || t("save_error"))
+        return
+      }
       router.push("/onboarding/entry-test")
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : t("save_error"))
     } finally {
       setIsSubmitting(false)
     }
@@ -146,14 +155,16 @@ export default function OnboardingWizard() {
           <div className="grid gap-5">
             {currentStep.questions.map((question) => (
               <div key={question.name}>
-                <p className="text-sm font-medium mb-3">{question.label}</p>
-                <div className="grid grid-cols-2 gap-3">
+                <p className="text-sm font-medium mb-3" id={`q-${question.name}`}>{question.label}</p>
+                <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-labelledby={`q-${question.name}`}>
                   {question.options.map((option) => {
                     const active = answers[question.name] === option
                     return (
                       <button
                         key={option}
                         type="button"
+                        role="radio"
+                        aria-checked={active}
                         onClick={() => handleSelect(question.name, option)}
                         className="border rounded-2xl px-4 py-3 text-left transition"
                         style={{
@@ -170,6 +181,16 @@ export default function OnboardingWizard() {
               </div>
             ))}
           </div>
+
+          {submitError && (
+            <div
+              role="alert"
+              className="mt-6 rounded-xl px-4 py-3 text-sm"
+              style={{ background: "rgba(239,68,68,0.1)", color: "var(--error)", border: "1px solid rgba(239,68,68,0.2)" }}
+            >
+              {submitError}
+            </div>
+          )}
 
           <div className="flex items-center justify-between mt-8">
             <button

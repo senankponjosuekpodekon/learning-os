@@ -1,7 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Save, UserPlus, Trash2, Search } from "lucide-react"
@@ -25,6 +25,7 @@ export default function PromoAdminClient({
   allUsers: User[]
 }) {
   const t = useTranslations("admin_promo")
+  const locale = useLocale()
   const router = useRouter()
   const isNew = !promo
 
@@ -251,7 +252,7 @@ export default function PromoAdminClient({
                         </div>
                       )}
                       <div className="text-xs flex-shrink-0" style={{ color: "var(--foreground-muted)" }}>
-                        {new Date(m.joinedAt).toLocaleDateString("fr-FR")}
+                        {new Date(m.joinedAt).toLocaleDateString(locale)}
                       </div>
                       <button onClick={() => handleRemoveMember(m.id)}
                         className="p-1.5 rounded-lg hover:opacity-70" style={{ color: "var(--error)" }}>

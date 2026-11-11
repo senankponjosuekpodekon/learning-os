@@ -2,7 +2,7 @@
 import { apiFetch } from "@/lib/api"
 
 import { useTranslations } from "next-intl"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, ArrowLeft, Clock, CheckCircle2, Brain, Zap, Eye, Heart } from "lucide-react"
 
@@ -19,11 +19,11 @@ type SectionShape = {
   color: string
   bg: string
   icon: typeof Brain
-  questions: { q: string; opts: string[]; answer: number }[]
+  questions: { q: string; opts: string[] }[]
 }
 
 function getSections(t: ReturnType<typeof useTranslations>): SectionShape[] {
-  const raw = t.raw("entry_test_questions") as { id: string; label: string; color: string; bg: string; questions: { q: string; opts: string[]; answer: number }[] }[]
+  const raw = t.raw("entry_test_questions") as { id: string; label: string; color: string; bg: string; questions: { q: string; opts: string[] }[] }[]
   return raw.map((s) => ({ ...s, icon: ICONS[s.id] }))
 }
 
@@ -50,6 +50,31 @@ export default function EntryTestPage() {
   const totalQuestions = SECTIONS.reduce((a, s) => a + s.questions.length, 0)
   const answeredCount = answers.length
 
+  // Reprise après refresh : l'état du test survit dans sessionStorage.
+  const STORAGE_KEY = "entry-test-progress"
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(STORAGE_KEY)
+      if (!saved) return
+      const parsed = JSON.parse(saved) as { sectionIdx: number; questionIdx: number; answers: Answer[] }
+      setSectionIdx(parsed.sectionIdx ?? 0)
+      setQuestionIdx(parsed.questionIdx ?? 0)
+      setAnswers(Array.isArray(parsed.answers) ? parsed.answers : [])
+      if ((parsed.answers?.length ?? 0) > 0) setPhase("test")
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    try {
+      if (phase === "test") {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ sectionIdx, questionIdx, answers }))
+      } else if (phase === "result") {
+        sessionStorage.removeItem(STORAGE_KEY)
+      }
+    } catch { /* ignore */ }
+  }, [phase, sectionIdx, questionIdx, answers])
+
   const handleSelect = (idx: number) => setSelected(idx)
 
   const handleNext = () => {
@@ -68,46 +93,41 @@ export default function EntryTestPage() {
         setSectionIdx(nextS)
         setQuestionIdx(0)
       } else {
-        computeScores(newAnswers)
+        submitTest(newAnswers)
       }
     }
   }
 
-  const computeScores = (allAnswers: Answer[]) => {
-    const result: Record<string, number> = {}
-    for (const section of SECTIONS) {
-      let correct = 0
-      const sIdx = SECTIONS.indexOf(section)
-      const sAnswers = allAnswers.filter((a) => a.sectionIdx === sIdx)
-      for (const ans of sAnswers) {
-        const expected = section.questions[ans.questionIdx].answer
-        if (expected === -1 || ans.answerIdx === expected) correct++
-      }
-      result[section.id] = Math.round((correct / section.questions.length) * 100)
-    }
-    setScores(result)
-    submitTest(result)
+  const handlePrevious = () => {
+    // Restaure la réponse précédente et la retire de la liste.
+    const last = answers[answers.length - 1]
+    setAnswers(answers.slice(0, -1))
+    setSelected(last?.answerIdx ?? null)
+    if (questionIdx > 0) setQuestionIdx(questionIdx - 1)
+    else { setSectionIdx(sectionIdx - 1); setQuestionIdx(SECTIONS[sectionIdx - 1].questions.length - 1) }
   }
 
-  const submitTest = async (result: Record<string, number>) => {
+  // Le scoring est fait côté serveur : on n'envoie que les index de réponse.
+  const submitTest = async (allAnswers: Answer[]) => {
     setIsSubmitting(true)
     setSubmitError(null)
     try {
       const res = await apiFetch("/api/entry-test/submit", {
         method: "POST",
-        body: JSON.stringify(result),
+        body: JSON.stringify({ answers: allAnswers }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         setSubmitError(data.error || t("save_error"))
       } else {
+        setScores(data.scores ?? {})
         setHasEnrollment(!!data.hasEnrollment)
+        setPhase("result")
       }
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : t("network_error"))
     } finally {
       setIsSubmitting(false)
-      setPhase("result")
     }
   }
 
@@ -302,15 +322,18 @@ export default function EntryTestPage() {
             ))}
           </div>
 
+          {submitError && (
+            <div className="rounded-xl px-4 py-3 text-sm mb-6"
+              style={{ background: "rgba(239,68,68,0.1)", color: "var(--error)", border: "1px solid rgba(239,68,68,0.2)" }}>
+              {submitError} — {t("retry_hint")}
+            </div>
+          )}
+
           {/* Navigation */}
           <div className="flex gap-3">
-            {(sectionIdx > 0 || questionIdx > 0) && (
+            {(sectionIdx > 0 || questionIdx > 0 || answers.length > 0) && (
               <button
-                onClick={() => {
-                  setSelected(null)
-                  if (questionIdx > 0) setQuestionIdx(questionIdx - 1)
-                  else { setSectionIdx(sectionIdx - 1); setQuestionIdx(SECTIONS[sectionIdx - 1].questions.length - 1) }
-                }}
+                onClick={handlePrevious}
                 className="flex items-center gap-2 px-5 py-3 rounded-xl text-sm border"
                 style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}
               >
@@ -319,7 +342,7 @@ export default function EntryTestPage() {
             )}
             <button
               onClick={handleNext}
-              disabled={selected === null}
+              disabled={selected === null || isSubmitting}
               className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-white disabled:opacity-40"
               style={{ background: section.color }}
             >

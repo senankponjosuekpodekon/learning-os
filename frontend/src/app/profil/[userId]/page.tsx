@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server"
+import { getTranslations, getLocale } from "next-intl/server"
 import { apiFetch } from "@/lib/api"
 import { notFound } from "next/navigation"
 import Link from "next/link"
@@ -54,6 +54,7 @@ export async function generateMetadata({ params }: { params: Promise<{ userId: s
 
 export default async function PublicProfilePage({ params }: { params: Promise<{ userId: string }> }) {
   const t = await getTranslations("public_profile")
+  const locale = await getLocale()
   const { userId } = await params
 
   const res = await apiFetch(`/api/public/profile/${userId}`, { cache: "no-store" })
@@ -191,7 +192,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                     <div>
                       <div className="text-sm font-medium">{t("track_completed")}</div>
                       <div className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
-                        {t("final_gpa", { gpa: cert.finalGpa.toFixed(1) })} · {t("issued_on", { date: new Date(cert.issuedAt).toLocaleDateString("fr-FR") })}
+                        {t("final_gpa", { gpa: cert.finalGpa.toFixed(1) })} · {t("issued_on", { date: new Date(cert.issuedAt).toLocaleDateString(locale) })}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">

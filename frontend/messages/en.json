@@ -28,7 +28,11 @@
     "approach": "Approach",
     "pricing": "Pricing",
     "start": "Start",
-    "job_search": "Recherche d'emploi"
+    "job_search": "Recherche d'emploi",
+    "scores": "GPA & Seriousness",
+    "recommendations": "AI Recommendations",
+    "logging_out": "Signing out…",
+    "logout_error": "Failed — retry"
   },
   "home": {
     "title": "Learn. Practice. Get hired.",
@@ -623,7 +627,9 @@
     "artifact_none": "— No artifact —",
     "content_label": "Your deliverable (text)",
     "content_placeholder": "Paste your deliverable here: statement, cover letter, STAR answers, plan…",
-    "deliverable_required": "Add a deliverable: file, text or artifact."
+    "deliverable_required": "Add a deliverable: file, text or artifact.",
+    "locked_title": "Module locked",
+    "locked_desc": "Complete the previous modules to unlock this one."
   },
   "reviews": {
     "title": "My reviews",
@@ -921,7 +927,8 @@
     "preparing": "Preparing...",
     "entry_test": "Take the entry test",
     "next_title": "What you get next",
-    "next_desc": "We guide you to the right track, you take the entry test, and you join the digital promo with real-time notifications."
+    "next_desc": "We guide you to the right track, you take the entry test, and you join the digital promo with real-time notifications.",
+    "save_error": "Could not save your answers. Please retry."
   },
   "verify": {
     "back_to_site": "Back to site",
@@ -965,7 +972,8 @@
     "placement_beginner_desc": "You start from the fundamentals — ideal for building solid foundations.",
     "save_error": "Unable to save results.",
     "network_error": "Network error",
-    "access_track": "Access my track"
+    "access_track": "Access my track",
+    "retry_hint": "You can retry — your answers are kept."
   },
   "entry_test_questions": [
     {
@@ -981,8 +989,7 @@
             "All C are A",
             "Some C are A",
             "None of these"
-          ],
-          "answer": 0
+          ]
         },
         {
           "q": "What is the logical sequence? 2, 4, 8, 16, ___",
@@ -991,8 +998,7 @@
             "32",
             "20",
             "18"
-          ],
-          "answer": 1
+          ]
         },
         {
           "q": "If DOG = 38, and CAT = 35, then COW = ?",
@@ -1001,8 +1007,7 @@
             "50",
             "48",
             "44"
-          ],
-          "answer": 0
+          ]
         },
         {
           "q": "A train leaves at 8am and takes 2h30. It arrives at:",
@@ -1011,8 +1016,7 @@
             "10:15am",
             "10:30am",
             "11am"
-          ],
-          "answer": 2
+          ]
         },
         {
           "q": "3 workers make 3 parts in 3 hours. How many do 6 workers make in 6 hours?",
@@ -1021,8 +1025,7 @@
             "9",
             "12",
             "18"
-          ],
-          "answer": 2
+          ]
         }
       ]
     },
@@ -1039,8 +1042,7 @@
             "Contact the client to explain the situation",
             "Ignore the client, it's not urgent",
             "Abandon the project"
-          ],
-          "answer": 1
+          ]
         },
         {
           "q": "You need to learn a complex concept in 24h. Which strategy?",
@@ -1049,8 +1051,7 @@
             "Break it into small parts and practice each",
             "Watch videos on fast-forward",
             "Ask someone to explain everything"
-          ],
-          "answer": 1
+          ]
         },
         {
           "q": "What is the best way to debug a program?",
@@ -1059,8 +1060,7 @@
             "Test randomly until it works",
             "Isolate each part and test methodically",
             "Search the internet for the solution directly"
-          ],
-          "answer": 2
+          ]
         },
         {
           "q": "When facing an unknown problem, you should:",
@@ -1069,8 +1069,7 @@
             "Break the problem into sub-problems",
             "Give up and move on",
             "Pretend to understand"
-          ],
-          "answer": 1
+          ]
         },
         {
           "q": "What is the best time management tool?",
@@ -1079,8 +1078,7 @@
             "Work without breaks",
             "Prioritize by urgency and importance",
             "Always start with easy tasks"
-          ],
-          "answer": 2
+          ]
         }
       ]
     },
@@ -1097,8 +1095,7 @@
             "4",
             "5",
             "2"
-          ],
-          "answer": 1
+          ]
         },
         {
           "q": "Find the errors: 'Le programme sest terminer sans erreuur'",
@@ -1107,8 +1104,7 @@
             "Only 'sest'",
             "Only 'erreuur'",
             "No error"
-          ],
-          "answer": 0
+          ]
         },
         {
           "q": "What is the difference between these two codes: if(x=1) and if(x==1)?",
@@ -1117,8 +1113,7 @@
             "The first assigns x, the second compares x",
             "The first compares x, the second assigns x",
             "Both are wrong"
-          ],
-          "answer": 1
+          ]
         },
         {
           "q": "In the list [1, 2, 3, 4, 5], what is the 3rd element?",
@@ -1127,8 +1122,7 @@
             "3",
             "4",
             "1"
-          ],
-          "answer": 1
+          ]
         },
         {
           "q": "Spot the difference: 'apprentissage' vs 'aprentissage'",
@@ -1137,8 +1131,7 @@
             "A 'p' is missing in the second",
             "An 's' is missing in the second",
             "A 't' is missing in the second"
-          ],
-          "answer": 1
+          ]
         }
       ]
     },
@@ -1155,8 +1148,7 @@
             "To find a more fulfilling and sustainable job",
             "Because my employer requires it",
             "Out of passing curiosity"
-          ],
-          "answer": 1
+          ]
         },
         {
           "q": "How many hours per week are you willing to dedicate to your training?",
@@ -1165,8 +1157,7 @@
             "5 to 10h",
             "10 to 20h",
             "More than 20h"
-          ],
-          "answer": -1
+          ]
         },
         {
           "q": "When facing a difficult module, you will:",
@@ -1175,8 +1166,7 @@
             "Persevere, review the basics and ask for help",
             "Pretend you understood",
             "Wait for someone to do it for you"
-          ],
-          "answer": 1
+          ]
         },
         {
           "q": "Which statement fits you best?",
@@ -1185,8 +1175,7 @@
             "I am ready to work hard for several months",
             "I don't like challenges",
             "I prefer being told exactly what to do"
-          ],
-          "answer": 1
+          ]
         },
         {
           "q": "How do you handle criticism on your work?",
@@ -1195,8 +1184,7 @@
             "I ignore it completely",
             "I analyze it to improve",
             "I always justify myself"
-          ],
-          "answer": 2
+          ]
         }
       ]
     }
@@ -1653,7 +1641,6 @@
     "no_enrollment_subtitle": "Choose your domain and take the placement test.",
     "cta_tracks": "Browse tracks",
     "date_format": "{weekday} {day} {month}",
-    "deadline_time": "22h42",
     "gpa_title": "Current GPA",
     "cert_goal": "Certification goal: 14.0/20",
     "cert_eligible": "Eligible for certification",
@@ -1684,7 +1671,8 @@
     "coef": "Coef.",
     "open": "Open",
     "low_seriousness_title": "Low seriousness score",
-    "low_seriousness_desc": "Your score is below 60. Log in daily and respect deadlines to avoid being removed from your promo."
+    "low_seriousness_desc": "Your score is below 60. Log in daily and respect deadlines to avoid being removed from your promo.",
+    "seriousness_empty": "No data yet — the score builds up as you progress."
   },
   "admin": {
     "panel_title": "Admin Panel",

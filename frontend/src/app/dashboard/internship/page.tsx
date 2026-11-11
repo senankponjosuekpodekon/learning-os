@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useCallback } from "react"
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { apiFetch } from "@/lib/api"
 import { useAppStore } from "@/lib/store"
 import UploadWidget from "@/components/UploadWidget"
@@ -20,6 +20,7 @@ type Internship = {
 
 export default function InternshipPage() {
   const t = useTranslations("internship")
+  const locale = useLocale()
   const user = useAppStore((s) => s.user)
   const [internship, setInternship] = useState<Internship | null>(null)
   const [loading, setLoading] = useState(true)
@@ -91,8 +92,8 @@ export default function InternshipPage() {
         <div className="rounded-2xl p-4 border" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <div className="text-xs uppercase" style={{ color: "var(--foreground-muted)" }}>{t("period")}</div>
           <div className="font-semibold">
-            {internship.startDate ? new Date(internship.startDate).toLocaleDateString("fr-FR") : "—"} →{" "}
-            {internship.endDate ? new Date(internship.endDate).toLocaleDateString("fr-FR") : "—"}
+            {internship.startDate ? new Date(internship.startDate).toLocaleDateString(locale) : "—"} →{" "}
+            {internship.endDate ? new Date(internship.endDate).toLocaleDateString(locale) : "—"}
           </div>
         </div>
       </div>

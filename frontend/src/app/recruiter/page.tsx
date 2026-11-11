@@ -2,7 +2,7 @@
 import { apiFetch } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { Briefcase, Users, Plus, Trash2, ChevronDown, ChevronUp, Loader2 } from "lucide-react"
 
 type Application = {
@@ -43,6 +43,7 @@ const inputStyle = { background: "var(--surface-2)", borderColor: "var(--border)
 
 export default function RecruiterDashboardPage() {
   const t = useTranslations("recruiter")
+  const locale = useLocale()
   const [offers, setOffers] = useState<Offer[]>([])
   const [applications, setApplications] = useState<Application[]>([])
   const [loading, setLoading] = useState(true)
@@ -231,7 +232,7 @@ export default function RecruiterDashboardPage() {
                         <div className="text-sm" style={{ color: "var(--foreground-muted)" }}>{t("no_applications_yet")}</div>
                       ) : (
                         <div className="space-y-3">
-                          {offer.applications?.map((app) => <ApplicationCard key={app.id} app={app} onUpdate={updateApplication} updating={updating === app.id} />)}
+                          {offer.applications?.map((app) => <ApplicationCard locale={locale} key={app.id} app={app} onUpdate={updateApplication} updating={updating === app.id} />)}
                         </div>
                       )}
                     </div>
@@ -250,7 +251,7 @@ export default function RecruiterDashboardPage() {
           ) : applications.length === 0 ? (
             <div className="text-center py-12 border rounded-2xl" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>{t("no_applications_received")}</div>
           ) : (
-            applications.map((app) => <ApplicationCard key={app.id} app={app} onUpdate={updateApplication} updating={updating === app.id} showOffer />)
+            applications.map((app) => <ApplicationCard locale={locale} key={app.id} app={app} onUpdate={updateApplication} updating={updating === app.id} showOffer />)
           )}
         </div>
       )}
@@ -258,7 +259,7 @@ export default function RecruiterDashboardPage() {
   )
 }
 
-function ApplicationCard({ app, onUpdate, updating, showOffer = false }: { app: Application; onUpdate: (id: string, status: string, notes: string) => void; updating: boolean; showOffer?: boolean }) {
+function ApplicationCard({ app, onUpdate, updating, showOffer = false, locale }: { app: Application; onUpdate: (id: string, status: string, notes: string) => void; updating: boolean; showOffer?: boolean; locale: string }) {
   const t = useTranslations("recruiter")
   const [status, setStatus] = useState(app.status)
   const [notes, setNotes] = useState(app.recruiterNotes ?? "")
@@ -273,7 +274,7 @@ function ApplicationCard({ app, onUpdate, updating, showOffer = false }: { app: 
           <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{app.user.email}</div>
           {showOffer && app.jobOffer && <div className="text-xs mt-1" style={{ color: "var(--primary)" }}>{app.jobOffer.title}</div>}
         </div>
-        <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{new Date(app.appliedAt).toLocaleDateString("fr-FR")}</div>
+        <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{new Date(app.appliedAt).toLocaleDateString(locale)}</div>
       </div>
       <div className="flex flex-wrap gap-3 text-xs mb-3">
         {gpa !== undefined && gpa !== null && <span style={{ color: "var(--foreground)" }}>{t("gpa_label", { value: gpa.toFixed(1) })}</span>}
