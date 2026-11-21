@@ -2,6 +2,7 @@
 import { apiFetch } from "@/lib/api"
 
 import { useTranslations } from "next-intl"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
@@ -15,6 +16,10 @@ import {
   Trophy,
   Map,
   Briefcase,
+  MessageSquare,
+  BarChart3,
+  Sparkles,
+  GraduationCap,
 } from "lucide-react"
 
 const navItems = [
@@ -22,6 +27,10 @@ const navItems = [
   { href: "/dashboard/track", icon: Map, labelKey: "my_track", exact: false },
   { href: "/dashboard/reviews", icon: BookOpen, labelKey: "reviews", exact: false },
   { href: "/dashboard/job-search", icon: Briefcase, labelKey: "job_search", exact: false },
+  { href: "/dashboard/scores", icon: BarChart3, labelKey: "scores", exact: false },
+  { href: "/dashboard/recommendations", icon: Sparkles, labelKey: "recommendations", exact: false },
+  { href: "/dashboard/forum", icon: MessageSquare, labelKey: "forum", exact: false },
+  { href: "/dashboard/internship", icon: GraduationCap, labelKey: "internship", exact: false },
   { href: "/dashboard/leaderboard", icon: Trophy, labelKey: "leaderboard", exact: false },
   { href: "/dashboard/promo", icon: Users, labelKey: "my_promo", exact: false },
   { href: "/dashboard/profile", icon: UserCircle, labelKey: "my_profile", exact: false },
@@ -41,13 +50,39 @@ export default function SidebarNav({
   const t = useTranslations("nav")
   const pathname = usePathname()
   const router = useRouter()
+  const [unread, setUnread] = useState(0)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        const res = await apiFetch("/api/notifications")
+        if (!res.ok) return
+        const data = await res.json().catch(() => ({}))
+        if (!cancelled) setUnread(data.unreadCount ?? 0)
+      } catch { /* badge silencieux */ }
+    }
+    load()
+    const interval = setInterval(load, 60_000)
+    return () => { cancelled = true; clearInterval(interval) }
+  }, [pathname])
 
   const isActive = (href: string, exact: boolean) =>
     exact ? pathname === href : pathname.startsWith(href)
 
   const logout = async () => {
-    await apiFetch("/api/auth/logout", { method: "POST" })
-    router.push("/auth/login")
+    if (isLoggingOut) return
+    setIsLoggingOut(true)
+    setLogoutError(false)
+    try {
+      await apiFetch("/api/auth/logout", { method: "POST" })
+      router.push("/auth/login")
+    } catch {
+      setLogoutError(true)
+      setIsLoggingOut(false)
+    }
   }
 
   return (
@@ -68,12 +103,12 @@ export default function SidebarNav({
             >
               <item.icon className="w-4 h-4 flex-shrink-0" />
               {t(item.labelKey)}
-              {item.href === "/dashboard/notifications" && (
+              {item.href === "/dashboard/notifications" && unread > 0 && (
                 <span
-                  className="ml-auto w-4 h-4 rounded-full text-xs flex items-center justify-center text-white"
+                  className="ml-auto min-w-4 h-4 px-1 rounded-full text-xs flex items-center justify-center text-white"
                   style={{ background: "var(--error)", fontSize: "9px" }}
                 >
-                  !
+                  {unread > 99 ? "99+" : unread}
                 </span>
               )}
             </Link>
@@ -105,11 +140,12 @@ export default function SidebarNav({
         </Link>
         <button
           onClick={logout}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs transition-colors hover:opacity-80"
-          style={{ color: "var(--foreground-muted)" }}
+          disabled={isLoggingOut}
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs transition-colors hover:opacity-80 disabled:opacity-50"
+          style={{ color: logoutError ? "var(--error)" : "var(--foreground-muted)" }}
         >
           <LogOut className="w-3.5 h-3.5" />
-          {t("logout")}
+          {logoutError ? t("logout_error") : isLoggingOut ? t("logging_out") : t("logout")}
         </button>
       </div>
     </>

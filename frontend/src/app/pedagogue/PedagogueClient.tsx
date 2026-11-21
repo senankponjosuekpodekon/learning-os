@@ -1,7 +1,7 @@
 "use client"
 import { apiFetch } from "@/lib/api"
 
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -71,6 +71,7 @@ function displayName(p: Person) {
 
 export default function PedagogueClient({ tickets, pendingReviews, strugglingLearners }: Props) {
   const t = useTranslations("pedagogue")
+  const locale = useLocale()
   const STATUS_CONFIG = getStatusConfig(t)
   const router = useRouter()
   const [filter, setFilter] = useState<"open" | "resolved" | "all">("open")
@@ -225,7 +226,7 @@ export default function PedagogueClient({ tickets, pendingReviews, strugglingLea
 
                   <div className="text-xs mb-2 flex items-center gap-3 flex-wrap" style={{ color: "var(--foreground-muted)" }}>
                     <span className="flex items-center gap-1"><User className="w-3 h-3" /> {displayName(ticket.user)}</span>
-                    <span>{new Date(ticket.createdAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+                    <span>{new Date(ticket.createdAt).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" })}</span>
                   </div>
 
                   <p className="text-sm mb-1" style={{ color: "var(--foreground-muted)" }}>{ticket.content}</p>

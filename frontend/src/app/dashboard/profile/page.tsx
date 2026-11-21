@@ -1,7 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, getLocale } from "next-intl/server"
 import Link from "next/link"
 import { Award, Download, TrendingUp, CheckCircle2, Star, Calendar, ExternalLink } from "lucide-react"
 import { CopyButton } from "@/components/copy-button"
@@ -47,6 +47,7 @@ type ProfileUser = {
 
 export default async function ProfilePage() {
   const t = await getTranslations("profile")
+  const locale = await getLocale()
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -72,7 +73,7 @@ export default async function ProfilePage() {
     : "?"
 
   const memberSinceDate = user.createdAt ? new Date(user.createdAt) : new Date("2026-01-01")
-  const memberSince = memberSinceDate.toLocaleDateString("fr-FR", {
+  const memberSince = memberSinceDate.toLocaleDateString(locale, {
     month: "long",
     year: "numeric",
   })
@@ -195,7 +196,7 @@ export default async function ProfilePage() {
                       <div>
                         <div className="text-xs font-medium">{t("validated_track")}</div>
                         <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                          {t("final_gpa")} : {cert.finalGpa.toFixed(1)} · {new Date(cert.issuedAt).toLocaleDateString("fr-FR")}
+                          {t("final_gpa")} : {cert.finalGpa.toFixed(1)} · {new Date(cert.issuedAt).toLocaleDateString(locale)}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -323,7 +324,7 @@ export default async function ProfilePage() {
                     )}
                     {p.completedAt && (
                       <div className="text-xs flex-shrink-0" style={{ color: "var(--foreground-muted)" }}>
-                        {new Date(p.completedAt).toLocaleDateString("fr-FR")}
+                        {new Date(p.completedAt).toLocaleDateString(locale)}
                       </div>
                     )}
                   </div>

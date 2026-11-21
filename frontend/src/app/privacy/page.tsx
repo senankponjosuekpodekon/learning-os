@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server"
+import { getTranslations, getLocale } from "next-intl/server"
 
 export async function generateMetadata() {
   const t = await getTranslations("privacy_page")
@@ -10,6 +10,7 @@ export async function generateMetadata() {
 
 export default async function PrivacyPage() {
   const t = await getTranslations("privacy_page")
+  const locale = await getLocale()
   return (
     <main className="mx-auto max-w-3xl px-6 py-16" style={{ color: "var(--foreground)" }}>
       <h1 className="text-3xl font-bold mb-8">{t("title")}</h1>
@@ -41,7 +42,7 @@ export default async function PrivacyPage() {
 
       <section>
         <h2 className="text-xl font-semibold mb-3">{t("changes")}</h2>
-        <p className="text-sm leading-relaxed" style={{ color: "var(--foreground-muted)" }} dangerouslySetInnerHTML={{ __html: t("changes_text", { date: new Date().toLocaleDateString("fr-FR") }) }} />
+        <p className="text-sm leading-relaxed" style={{ color: "var(--foreground-muted)" }} dangerouslySetInnerHTML={{ __html: t("changes_text", { date: new Date().toLocaleDateString(locale) }) }} />
       </section>
     </main>
   )

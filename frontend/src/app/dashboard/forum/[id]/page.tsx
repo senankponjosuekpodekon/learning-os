@@ -1,8 +1,8 @@
 "use client"
 
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { useEffect, useState, useCallback } from "react"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { apiFetch } from "@/lib/api"
 import { useAppStore } from "@/lib/store"
 import { ArrowLeft, MessageSquare, Pin, Trash2 } from "lucide-react"
@@ -24,7 +24,9 @@ type Post = {
 
 export default function ForumThreadPage() {
   const t = useTranslations("forum")
+  const locale = useLocale()
   const { id } = useParams() as { id: string }
+  const router = useRouter()
   const user = useAppStore((s) => s.user)
   const [thread, setThread] = useState<Post | null>(null)
   const [loading, setLoading] = useState(true)
@@ -65,7 +67,7 @@ export default function ForumThreadPage() {
     const res = await apiFetch(`/api/forum/${postId}`, { method: "DELETE" })
     if (res.ok) {
       if (postId === id) {
-        window.location.href = "/dashboard/forum"
+        router.push("/dashboard/forum")
       } else {
         await load()
       }
@@ -91,7 +93,7 @@ export default function ForumThreadPage() {
               {thread.title ?? t("subject")}
             </div>
             <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-              {thread.user.firstName ?? thread.user.name ?? t("anonymous")} · {new Date(thread.createdAt).toLocaleDateString("fr-FR")}
+              {thread.user.firstName ?? thread.user.name ?? t("anonymous")} · {new Date(thread.createdAt).toLocaleDateString(locale)}
             </div>
           </div>
           {canDelete(thread) && (
@@ -109,7 +111,7 @@ export default function ForumThreadPage() {
             <div className="flex items-center justify-between gap-2 mb-2">
               <div>
                 <div className="font-medium text-sm">{r.user.firstName ?? r.user.name ?? t("anonymous")}</div>
-                <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{new Date(r.createdAt).toLocaleDateString("fr-FR")}</div>
+                <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>{new Date(r.createdAt).toLocaleDateString(locale)}</div>
               </div>
               {canDelete(r) && (
                 <button onClick={() => deletePost(r.id)} className="p-1 rounded-lg" style={{ color: "var(--error)" }}>

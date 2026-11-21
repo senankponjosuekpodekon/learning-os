@@ -1,7 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, getLocale } from "next-intl/server"
 import Link from "next/link"
 import { Calendar, Clock, CheckCircle, Play } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
@@ -17,6 +17,7 @@ type Review = {
 
 export default async function ReviewsPage() {
   const t = await getTranslations("reviews")
+  const locale = await getLocale()
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -44,7 +45,7 @@ export default async function ReviewsPage() {
                 <div className="min-w-0">
                   <div className="font-medium text-sm truncate">{r.module.title}</div>
                   <div className="text-xs mt-0.5 flex items-center gap-3" style={{ color: "var(--foreground-muted)" }}>
-                    <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {r.scheduledAt ? new Date(r.scheduledAt).toLocaleString("fr-FR", { dateStyle: "short" }) : "—"}</span>
+                    <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {r.scheduledAt ? new Date(r.scheduledAt).toLocaleString(locale, { dateStyle: "short" }) : "—"}</span>
                     <span>{r.type === "AI_REVIEW" ? t("ai_review") : t("human_review")}</span>
                   </div>
                 </div>

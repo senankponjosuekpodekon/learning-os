@@ -1,7 +1,7 @@
 "use client"
 import { apiFetch, apiUrl } from "@/lib/api"
 
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { useState, useRef, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -19,6 +19,7 @@ import {
   Copy,
   Check,
   Sparkles,
+  Lock,
 } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorAlert } from "@/components/error-alert"
@@ -153,6 +154,7 @@ const LIVE_TONE_STYLES: Record<LiveFeedItem["tone"], { bg: string; color: string
 
 export default function ModuleClient({ module, progress, submissions }: Props) {
   const t = useTranslations("module")
+  const locale = useLocale()
   const router = useRouter()
   const isCode = module.deliverableType === "CODE"
   const [githubUrl, setGithubUrl] = useState("")
@@ -418,7 +420,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
         {progress?.deadline && (
           <div className="mt-4 flex items-center gap-1.5 text-xs" style={{ color: "var(--warning)" }}>
             <Clock className="w-3.5 h-3.5" />
-            {t("deadline")} : {new Date(progress.deadline).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+            {t("deadline")} : {new Date(progress.deadline).toLocaleString(locale, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
           </div>
         )}
       </div>
@@ -518,6 +520,13 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
 
         {/* Soumission */}
         <div className="space-y-6">
+          {status === "LOCKED" ? (
+            <div className="border rounded-2xl p-5 text-center" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+              <Lock className="w-8 h-8 mx-auto mb-3" style={{ color: "var(--foreground-muted)" }} />
+              <div className="text-sm font-semibold mb-1">{t("locked_title")}</div>
+              <p className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t("locked_desc")}</p>
+            </div>
+          ) : (
           <form onSubmit={submit} className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="flex items-center gap-2 text-sm font-semibold mb-4">
               <Upload className="w-4 h-4" style={{ color: "var(--primary)" }} />
@@ -597,12 +606,13 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
               {t("submit")}
             </button>
           </form>
+          )}
 
           {/* Live feed correction */}
           {liveFeed.length > 0 && !result && (
-            <div className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+            <div role="log" aria-live="polite" aria-label={t("running")} className="border rounded-2xl p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
               <div className="flex items-center gap-2 text-sm font-semibold mb-4">
-                <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--primary)" }} />
+                <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--primary)" }} aria-hidden />
                 {t("running")}
               </div>
               <div className="space-y-2">
@@ -704,7 +714,7 @@ export default function ModuleClient({ module, progress, submissions }: Props) {
                 {submissions.map((s) => (
                   <div key={s.id} className="px-5 py-4 flex items-center justify-between gap-3">
                     <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                      {new Date(s.submittedAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
+                      {new Date(s.submittedAt).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" })}
                     </div>
                     <div className="flex items-center gap-2">
                       {s.score !== null && s.score !== undefined ? (

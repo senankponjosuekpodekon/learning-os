@@ -1,7 +1,7 @@
 import { apiFetchServer } from "@/lib/api"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, getLocale } from "next-intl/server"
 import Link from "next/link"
 import { Users, BookOpen, FolderOpen, TrendingUp, AlertTriangle, Clock, Inbox } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
@@ -26,6 +26,7 @@ type RecentSubmission = {
 
 export default async function AdminPage() {
   const t = await getTranslations("admin_dashboard")
+  const locale = await getLocale()
   const token = (await cookies()).get("auth-token")?.value
   if (!token) redirect("/auth/login")
 
@@ -49,7 +50,7 @@ export default async function AdminPage() {
       <div className="mb-8">
         <h1 className="text-2xl font-bold mb-1">{t("title")}</h1>
         <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
-          {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          {new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         </p>
       </div>
 
@@ -168,7 +169,7 @@ export default async function AdminPage() {
                   )}
                 </div>
                 <div className="text-xs flex-shrink-0" style={{ color: "var(--foreground-muted)" }}>
-                  {new Date(sub.submittedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                  {new Date(sub.submittedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
                 </div>
               </div>
             ))

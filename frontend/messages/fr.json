@@ -28,7 +28,11 @@
     "approach": "Notre approche",
     "pricing": "Tarifs",
     "start": "Commencer",
-    "job_search": "Recherche d'emploi"
+    "job_search": "Recherche d'emploi",
+    "scores": "GPA & Sérieux",
+    "recommendations": "Recommandations IA",
+    "logging_out": "Déconnexion…",
+    "logout_error": "Échec — réessayer"
   },
   "home": {
     "title": "Apprends. Pratique. Embarque.",
@@ -49,14 +53,14 @@
     "cta_final_subtitle": "Commence par le test de positionnement gratuit — 45 minutes pour savoir où tu en es et quel parcours te correspond.",
     "cta_final_button": "Démarrer gratuitement",
     "cta_final_legal": "Finançable CPF · OPCO · Sans engagement initial",
-    "stat_1_value": "94%",
-    "stat_1_label": "Taux d'insertion",
+    "stat_1_value": "1re",
+    "stat_1_label": "Promo pilote — première cohorte ouverte",
     "stat_2_value": "3–12",
     "stat_2_label": "Mois pour changer de vie",
-    "stat_3_value": "+35%",
-    "stat_3_label": "Augmentation de salaire moyenne",
-    "stat_4_value": "4.8/5",
-    "stat_4_label": "Satisfaction apprenants",
+    "stat_3_value": "100%",
+    "stat_3_label": "Parcours piloté par ta progression réelle",
+    "stat_4_value": "IA",
+    "stat_4_label": "Tracks & corrections générées, supervisées par des humains",
     "sector_1_icon": "💻",
     "sector_1_label": "Digital & Tech",
     "sector_1_count": "12 parcours",
@@ -107,11 +111,11 @@
     "stats": [
       {
         "value": "+120",
-        "label": "modules générés"
+        "label": "modules générés par l’IA"
       },
       {
-        "value": "92%",
-        "label": "apprenants actifs chaque semaine"
+        "value": "1re",
+        "label": "promo pilote — cohorte fondatrice"
       },
       {
         "value": "4 rôles",
@@ -623,7 +627,9 @@
     "artifact_none": "— Aucun artifact —",
     "content_label": "Ton livrable (texte)",
     "content_placeholder": "Colle ici ton livrable : statement, lettre, réponses STAR, plan…",
-    "deliverable_required": "Ajoute un livrable : fichier, texte ou artifact."
+    "deliverable_required": "Ajoute un livrable : fichier, texte ou artifact.",
+    "locked_title": "Module verrouillé",
+    "locked_desc": "Termine les modules précédents pour débloquer celui-ci."
   },
   "reviews": {
     "title": "Mes reviews",
@@ -921,7 +927,8 @@
     "preparing": "Préparation...",
     "entry_test": "Passer le test d'entrée",
     "next_title": "Ce que tu obtiens ensuite",
-    "next_desc": "On t'oriente vers le bon track, tu passes le test d'entrée, et tu rejoins la promo digitale avec notifications en temps réel."
+    "next_desc": "On t'oriente vers le bon track, tu passes le test d'entrée, et tu rejoins la promo digitale avec notifications en temps réel.",
+    "save_error": "Impossible de sauvegarder tes réponses. Réessaie."
   },
   "verify": {
     "back_to_site": "Retour au site",
@@ -965,242 +972,11 @@
     "placement_beginner_desc": "Tu commences depuis les fondamentaux — idéal pour construire des bases solides.",
     "save_error": "Impossible d'enregistrer les résultats.",
     "network_error": "Erreur réseau",
-    "access_track": "Accéder à mon parcours"
+    "access_track": "Accéder à mon parcours",
+    "retry_hint": "Tu peux réessayer, tes réponses sont conservées.",
+    "load_error": "Impossible de charger le test.",
+    "retry": "Réessayer"
   },
-  "entry_test_questions": [
-    {
-      "id": "logic",
-      "label": "Raisonnement logique",
-      "color": "var(--primary)",
-      "bg": "rgba(99,102,241,0.1)",
-      "questions": [
-        {
-          "q": "Si tous les A sont B, et tous les B sont C, alors :",
-          "opts": [
-            "Tous les A sont C",
-            "Tous les C sont A",
-            "Certains C sont A",
-            "Aucune de ces réponses"
-          ],
-          "answer": 0
-        },
-        {
-          "q": "Quelle est la suite logique ? 2, 4, 8, 16, ___",
-          "opts": [
-            "24",
-            "32",
-            "20",
-            "18"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "Si CHIEN = 38, et CHAT = 35, alors VACHE = ?",
-          "opts": [
-            "46",
-            "50",
-            "48",
-            "44"
-          ],
-          "answer": 0
-        },
-        {
-          "q": "Un train part à 8h et met 2h30. Il arrive à :",
-          "opts": [
-            "10h",
-            "10h15",
-            "10h30",
-            "11h"
-          ],
-          "answer": 2
-        },
-        {
-          "q": "3 ouvriers font 3 pièces en 3 heures. Combien en font 6 ouvriers en 6 heures ?",
-          "opts": [
-            "6",
-            "9",
-            "12",
-            "18"
-          ],
-          "answer": 2
-        }
-      ]
-    },
-    {
-      "id": "problem",
-      "label": "Résolution de problèmes",
-      "color": "var(--warning)",
-      "bg": "rgba(245,158,11,0.1)",
-      "questions": [
-        {
-          "q": "Tu as un projet urgent et un client mécontent. Que fais-tu en premier ?",
-          "opts": [
-            "Finir le projet, le client peut attendre",
-            "Contacter le client pour expliquer la situation",
-            "Ignorer le client, ce n'est pas urgent",
-            "Abandonner le projet"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "Tu dois apprendre un concept complexe en 24h. Quelle stratégie ?",
-          "opts": [
-            "Lire toute la documentation d'un coup",
-            "Découper en petites parties et pratiquer chacune",
-            "Regarder des vidéos en accéléré",
-            "Demander à quelqu'un de tout expliquer"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "Quelle est la meilleure façon de déboguer un programme ?",
-          "opts": [
-            "Tout réécrire depuis le début",
-            "Tester aléatoirement jusqu'à trouver",
-            "Isoler chaque partie et tester méthodiquement",
-            "Chercher la solution sur internet directement"
-          ],
-          "answer": 2
-        },
-        {
-          "q": "Face à un problème inconnu, tu dois :",
-          "opts": [
-            "Paniquer et demander de l'aide immédiatement",
-            "Décomposer le problème en sous-problèmes",
-            "Abandonner et passer à autre chose",
-            "Faire semblant de comprendre"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "Quel est le meilleur outil de gestion du temps ?",
-          "opts": [
-            "Mémoriser toutes les tâches",
-            "Travailler sans pause",
-            "Prioriser par urgence et importance",
-            "Toujours commencer par les tâches faciles"
-          ],
-          "answer": 2
-        }
-      ]
-    },
-    {
-      "id": "attention",
-      "label": "Attention aux détails",
-      "color": "var(--success)",
-      "bg": "rgba(16,185,129,0.1)",
-      "questions": [
-        {
-          "q": "Combien de fois la lettre 'e' apparaît dans 'développement' ?",
-          "opts": [
-            "3",
-            "4",
-            "5",
-            "2"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "Trouve l'erreur : 'Le programme sest terminer sans erreuur'",
-          "opts": [
-            "sest (manque apostrophe) + terminer (mauvaise forme) + erreuur (double u)",
-            "Seulement 'sest'",
-            "Seulement 'erreuur'",
-            "Il n'y a pas d'erreur"
-          ],
-          "answer": 0
-        },
-        {
-          "q": "Quelle différence entre ces deux codes : if(x=1) et if(x==1) ?",
-          "opts": [
-            "Aucune différence",
-            "Le premier assigne x, le second compare x",
-            "Le premier compare x, le second assigne x",
-            "Les deux sont incorrects"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "Dans la liste [1, 2, 3, 4, 5], quel est le 3ème élément ?",
-          "opts": [
-            "2",
-            "3",
-            "4",
-            "1"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "Repère la différence : 'apprentissage' vs 'aprentissage'",
-          "opts": [
-            "Aucune différence",
-            "Il manque un 'p' dans le second",
-            "Il manque un 's' dans le second",
-            "Il manque un 't' dans le second"
-          ],
-          "answer": 1
-        }
-      ]
-    },
-    {
-      "id": "motivation",
-      "label": "Motivation & Engagement",
-      "color": "#EC4899",
-      "bg": "rgba(236,72,153,0.1)",
-      "questions": [
-        {
-          "q": "Pourquoi souhaites-tu te reconvertir ?",
-          "opts": [
-            "Uniquement pour gagner plus d'argent",
-            "Pour trouver un métier plus épanouissant et durable",
-            "Parce que mon employeur me l'impose",
-            "Par curiosité passagère"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "Combien d'heures par semaine es-tu prêt à consacrer à ta formation ?",
-          "opts": [
-            "Moins de 5h",
-            "5 à 10h",
-            "10 à 20h",
-            "Plus de 20h"
-          ],
-          "answer": -1
-        },
-        {
-          "q": "Face à un module difficile, tu vas :",
-          "opts": [
-            "Abandonner et chercher quelque chose de plus simple",
-            "Persévérer, revoir les bases et demander de l'aide",
-            "Faire semblant de l'avoir compris",
-            "Attendre que quelqu'un le fasse pour toi"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "Quelle affirmation te correspond le mieux ?",
-          "opts": [
-            "Je veux des résultats rapides sans effort",
-            "Je suis prêt à travailler dur sur plusieurs mois",
-            "Je n'aime pas les défis",
-            "Je préfère qu'on me dise exactement quoi faire"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "Comment gères-tu les critiques sur ton travail ?",
-          "opts": [
-            "Je les prends mal et me décourage",
-            "Je les ignore complètement",
-            "Je les analyse pour m'améliorer",
-            "Je me justifie systématiquement"
-          ],
-          "answer": 2
-        }
-      ]
-    }
-  ],
   "track_page": {
     "value_prop_1_title": "Objectifs clairs",
     "value_prop_1_desc": "Chaque module est relié à un métier cible, avec compétences et livrables mesurables.",
@@ -1653,7 +1429,6 @@
     "no_enrollment_subtitle": "Choisis ton domaine et commence le test de positionnement.",
     "cta_tracks": "Voir les parcours",
     "date_format": "{weekday} {day} {month}",
-    "deadline_time": "22h42",
     "gpa_title": "GPA actuel",
     "cert_goal": "Objectif certification : 14.0/20",
     "cert_eligible": "Éligible certification",
@@ -1684,7 +1459,8 @@
     "coef": "Coef.",
     "open": "Ouvrir",
     "low_seriousness_title": "Score de sérieux faible",
-    "low_seriousness_desc": "Ton score est en dessous de 60. Reconnecte-toi chaque jour et respecte les deadlines pour ne pas risquer d'être exclu de ta promo."
+    "low_seriousness_desc": "Ton score est en dessous de 60. Reconnecte-toi chaque jour et respecte les deadlines pour ne pas risquer d'être exclu de ta promo.",
+    "seriousness_empty": "Pas encore de données — le score se calcule au fil de ta progression."
   },
   "admin": {
     "panel_title": "Admin Panel",

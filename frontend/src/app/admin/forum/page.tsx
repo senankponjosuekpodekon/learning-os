@@ -2,7 +2,7 @@
 import { apiFetch } from "@/lib/api"
 
 import { useEffect, useState, useCallback } from "react"
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { Flag, Pin, Trash2, MessageSquare, Megaphone } from "lucide-react"
 
 type Post = {
@@ -21,6 +21,7 @@ type Promo = { id: string; name: string; track?: { name?: string } | null }
 
 export default function AdminForumPage() {
   const t = useTranslations("admin_forum")
+  const locale = useLocale()
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<"all" | "flagged" | "pinned">("all")
@@ -218,7 +219,7 @@ export default function AdminForumPage() {
                 <div>
                   <div className="text-sm font-medium">{post.user.firstName ?? post.user.name ?? "Anonyme"}</div>
                   <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                    {post.promo.name} · {new Date(post.createdAt).toLocaleString("fr-FR")}
+                    {post.promo.name} · {new Date(post.createdAt).toLocaleString(locale)}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">

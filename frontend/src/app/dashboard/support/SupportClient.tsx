@@ -3,7 +3,7 @@ import { apiFetch } from "@/lib/api"
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 import { LifeBuoy, Plus, X, Send, Loader2, CheckCircle2, Clock, ChevronDown, MessageSquare } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 
@@ -30,6 +30,7 @@ type Props = {
 
 export default function SupportClient({ tickets, modules }: Props) {
   const t = useTranslations("support")
+  const locale = useLocale()
   const router = useRouter()
   const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
     OPEN: { label: t("status_open"), color: "var(--warning)", bg: "rgba(245,158,11,0.1)" },
@@ -224,7 +225,7 @@ export default function SupportClient({ tickets, modules }: Props) {
                   </p>
                 )}
                 <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                  {t("created")} {new Date(ticket.createdAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
+                  {t("created")} {new Date(ticket.createdAt).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" })}
                 </div>
 
                 {ticket.response && (
@@ -234,7 +235,7 @@ export default function SupportClient({ tickets, modules }: Props) {
                       {t("response_from")} {ticket.responder?.firstName ?? ticket.responder?.name ?? t("team")}
                       {ticket.respondedAt && (
                         <span className="font-normal" style={{ color: "var(--foreground-muted)" }}>
-                          · {new Date(ticket.respondedAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
+                          · {new Date(ticket.respondedAt).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" })}
                         </span>
                       )}
                     </div>

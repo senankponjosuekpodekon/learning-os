@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api"
-import { getTranslations } from "next-intl/server"
+import { getTranslations, getLocale } from "next-intl/server"
 import { notFound } from "next/navigation"
 import { cookies } from "next/headers"
 import Link from "next/link"
@@ -64,6 +64,7 @@ async function getTrack(slug: string): Promise<Track | null> {
 
 export default async function PublicTrackPage({ params }: { params: Promise<{ slug: string }> }) {
   const t = await getTranslations("track_page")
+  const locale = await getLocale()
   const { slug } = await params
   const isLoggedIn = !!(await cookies()).get("auth-token")?.value
 
@@ -231,7 +232,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
                   <div>
                     <div className="text-sm font-semibold">{promo.name}</div>
                     <div className="text-xs" style={{ color: "var(--foreground-muted)" }}>
-                      {promo.startDate ? t("start_date", { date: new Date(promo.startDate).toLocaleDateString("fr-FR") }) : t("start_soon")}
+                      {promo.startDate ? t("start_date", { date: new Date(promo.startDate).toLocaleDateString(locale) }) : t("start_soon")}
                     </div>
                   </div>
                   <Calendar className="w-4 h-4" style={{ color: "var(--primary)" }} />
