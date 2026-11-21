@@ -27,6 +27,7 @@ type GeneratedTrack = {
 
 function getProviders(t: ReturnType<typeof useTranslations>) {
   return [
+    { value: "auto" as const, label: t("provider_auto_label"), desc: t("provider_auto_desc") },
     { value: "ollama" as const, label: t("provider_ollama_label"), desc: t("provider_ollama_desc") },
     { value: "openai" as const, label: t("provider_openai_label"), desc: t("provider_openai_desc") },
   ]
@@ -55,7 +56,7 @@ export default function GenerateTrackClient({ domains, prefill }: { domains: Dom
     levelCount: 3,
     modulesPerLevel: 4,
     durationDays: 3,
-    provider: "ollama" as "ollama" | "openai",
+    provider: "auto" as "auto" | "ollama" | "openai",
   })
 
   const [status, setStatus] = useState<"idle" | "generating" | "done" | "error">("idle")
@@ -88,6 +89,7 @@ export default function GenerateTrackClient({ domains, prefill }: { domains: Dom
         method: "POST",
         body: JSON.stringify({
           ...form,
+          provider: form.provider === "auto" ? undefined : form.provider,
           ...(prefill ? { trackRequestId: prefill.trackRequestId, forUserId: prefill.forUserId } : {}),
         }),
       })

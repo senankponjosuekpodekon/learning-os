@@ -44,7 +44,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
     topic: "",
     level: "BEGINNER",
     durationDays: 3,
-    provider: "ollama" as "ollama" | "openai",
+    provider: "auto" as "auto" | "ollama" | "openai",
   })
 
   const [status, setStatus] = useState<"idle" | "generating" | "done" | "error">("idle")
@@ -60,7 +60,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
     try {
       const res = await apiFetch("/api/admin/modules/generate", {
         method: "POST",
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, provider: form.provider === "auto" ? undefined : form.provider }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -173,6 +173,7 @@ export default function GenerateModuleClient({ levels }: { levels: Level[] }) {
           <label className="block text-sm font-medium mb-2">{t("generate_provider_label")}</label>
           <div className="flex gap-3">
             {([
+              { value: "auto", label: t("provider_auto_label"), desc: t("provider_auto_desc") },
               { value: "ollama", label: t("provider_ollama_label"), desc: t("provider_ollama_desc") },
               { value: "openai", label: t("provider_openai_label"), desc: t("provider_openai_desc") },
             ] as const).map((opt) => (
