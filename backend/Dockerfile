@@ -9,8 +9,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-cert
 COPY backend/package*.json ./
 RUN npm ci
 
-# Copy backend Prisma schema (url/directUrl déjà injectés) et générer le client
-COPY backend/prisma ./prisma
+# Schéma racine = source de vérité — on injecte url/directUrl comme prisma:schema.
+# (backend/prisma/schema.prisma est une copie générée qui peut dériver.)
+COPY prisma/schema.prisma ./prisma/schema.prisma
+RUN sed -i 's/^datasource db {/datasource db {\n  url      = env("DATABASE_URL")\n  directUrl = env("DIRECT_URL")/' ./prisma/schema.prisma
 RUN DATABASE_URL=postgresql://placeholder:placeholder@localhost:5432/placeholder DIRECT_URL=postgresql://placeholder:placeholder@localhost:5432/placeholder npx prisma generate --schema=./prisma/schema.prisma
 
 # Copy source and build
@@ -52,10 +54,13 @@ COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
+# Migrations nécessaires au preDeployCommand (prisma migrate deploy).
 COPY prisma/migrations ./prisma/migrations
 
 EXPOSE 3000
 
-# Apply migrations on container start, then start the API
-# DIRECT_URL tombe sur DATABASE_URL si non défini (Postgres direct)
-CMD ["sh", "-c", "DATABASE_URL=$DATABASE_URL DIRECT_URL=${DIRECT_URL:-$DATABASE_URL} npx prisma migrate deploy --schema=./prisma/schema.prisma && node dist/index.js"]
+# Démarre l'API directement.
+# Le schéma est géré via `prisma db push` (pas de dossier migrations copié ici) —
+# `migrate deploy` échouait au démarrage : advisory lock timeout sur le cold-start
+# Neon (>10s). La DB a déjà le schéma.
+CMD ["node", "dist/index.js"]
