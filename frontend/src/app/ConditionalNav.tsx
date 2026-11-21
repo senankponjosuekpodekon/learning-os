@@ -1,7 +1,11 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
-import HomeNav from "./HomeNav"
+
+const HomeNav = dynamic(() => import("./HomeNav"), {
+  loading: () => null,
+})
 
 const hiddenPrefixes = [
   "/dashboard",
