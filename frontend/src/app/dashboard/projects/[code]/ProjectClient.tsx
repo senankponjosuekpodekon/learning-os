@@ -49,7 +49,16 @@ export default function ProjectClient({ code }: Props) {
       if (!res.ok) throw new Error("Projet introuvable.")
       const data = await res.json()
       setProject(data.project)
-      setFiles(Object.entries(data.project.starterFiles ?? {}).map(([path, content]) => ({ path, content: String(content) })))
+      // Le workspace survit au refresh en localStorage (projet = une séance, pas d'état serveur).
+      let restored: WorkspaceFile[] | null = null
+      try {
+        const saved = window.localStorage.getItem(`los-workspace-${code}`)
+        if (saved) {
+          const parsed = JSON.parse(saved) as WorkspaceFile[]
+          if (Array.isArray(parsed) && parsed.every((f) => typeof f.path === "string" && typeof f.content === "string")) restored = parsed
+        }
+      } catch { /* stockage indisponible : on repart du starter */ }
+      setFiles(restored ?? Object.entries(data.project.starterFiles ?? {}).map(([path, content]) => ({ path, content: String(content) })))
       setPassed(new Set((data.progress?.steps ?? []).filter((s: { passed: boolean }) => s.passed).map((s: { stepId: string }) => s.stepId)))
       if (!data.progress) await apiFetch(`/api/projects/${code}/start`, { method: "POST" })
     } catch (err) {
@@ -60,6 +69,19 @@ export default function ProjectClient({ code }: Props) {
   }
 
   useEffect(() => { void load() }, [code])
+
+  useEffect(() => {
+    if (!loading) {
+      try { window.localStorage.setItem(`los-workspace-${code}`, JSON.stringify(files)) } catch { /* quota */ }
+    }
+  }, [files, code, loading])
+
+  function addFile() {
+    const path = window.prompt("Chemin du fichier (ex. index.js)")
+    if (!path?.trim() || path.includes("..") || path.startsWith("/")) return
+    if (files.some((f) => f.path === path.trim())) return
+    setFiles((current) => [...current, { path: path.trim(), content: "" }])
+  }
 
   async function checkStep() {
     if (!activeStep) return
@@ -85,6 +107,7 @@ export default function ProjectClient({ code }: Props) {
   }
 
   async function reset() {
+    try { window.localStorage.removeItem(`los-workspace-${code}`) } catch { /* noop */ }
     await apiFetch(`/api/projects/${code}/reset`, { method: "POST" })
     await load()
     setOutput("")
@@ -122,7 +145,8 @@ export default function ProjectClient({ code }: Props) {
           </section>
 
           <section className="flex flex-col overflow-hidden rounded-2xl border" style={{ background: "#111827", borderColor: "var(--border)" }}>
-            <div className="flex items-center gap-2 border-b px-4 py-3 text-xs text-white/70" style={{ borderColor: "#374151" }}><Terminal size={14} /> Workspace · {project.runtime}</div>
+            <div className="flex items-center gap-2 border-b px-4 py-3 text-xs text-white/70" style={{ borderColor: "#374151" }}><Terminal size={14} /> Workspace · {project.runtime}
+              <button onClick={addFile} className="ml-auto rounded-md border border-white/20 px-2 py-1 text-xs text-white/80 hover:bg-white/10">+ Fichier</button></div>
             <div className="flex-1 overflow-auto p-4">
               {files.length === 0 && <p className="text-sm text-white/50">Le starter sera injecté ici. Ajoute un fichier pour commencer.</p>}
               {files.map((file, index) => <div key={file.path} className="mb-4"><label className="mb-1 block font-mono text-xs text-white/60">{file.path}</label><textarea value={file.content} onChange={(event) => setFiles((current) => current.map((item, i) => i === index ? { ...item, content: event.target.value } : item))} spellCheck={false} className="min-h-32 w-full resize-y rounded-lg border bg-black/30 p-3 font-mono text-sm text-white outline-none focus:border-indigo-400" /></div>)}
