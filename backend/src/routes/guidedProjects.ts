@@ -433,12 +433,24 @@ async function handleStepCheck(req: Request, res: Response) {
       ? Object.entries(step.checkFiles as Record<string, string>).map(([path, content]) => ({ path, content: String(content) }))
       : []
 
-  const result = await runStepCheck({
+  const rawResult = await runStepCheck({
     files: parsed.data.files,
     checkCommand: step.checkCommand,
     checkFiles: hiddenFiles,
     timeoutMs: step.checkTimeoutMs,
   })
+  // Anti-exfiltration : si l'étape a des tests cachés, la sortie brute du sandbox
+  // n'est jamais renvoyée — du code apprenant exécuté par le check pourrait y
+  // copier le contenu des fichiers cachés. L'apprenant garde réussi/échoué.
+  const hasHiddenTests = hiddenFiles.length > 0
+  const result = hasHiddenTests
+    ? {
+        ...rawResult,
+        output: rawResult.passed
+          ? "Vérification réussie — étape validée."
+          : "La vérification automatique a échoué. Compare ton résultat avec le résultat attendu de l'étape, ou déplie l'indice.",
+      }
+    : rawResult
 
   // L'étape peut avoir été ajoutée après le démarrage du projet par l'apprenant :
   // on crée la ligne de progression à la volée plutôt que de perdre la validation.
