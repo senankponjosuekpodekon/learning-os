@@ -141,18 +141,44 @@ adminRouter.put("/projects/:id", async (req, res) => {
         checkTimeoutMs: step.checkTimeoutMs ?? 30000,
         isExercise: step.isExercise,
       })
+      type PendingWrite = { rowId: string; data: ReturnType<typeof toNullable> }
+      const updates: PendingWrite[] = []
+      const creates: Array<ReturnType<typeof toNullable>> = []
+
+      // Passe 1 : les matchs par id ont priorité — sinon une nouvelle étape insérée
+      // à une position libérée volerait la ligne d'une étape déplacée par id.
+      const byOrderPool = new Map(existingSteps.map((s) => [s.order, s]))
       for (const step of steps) {
-        // 1. match par id si fourni ; 2. sinon par order uniquement si la ligne n'est
-        // pas déjà revendiquée par un match par id (évite le double-claim en réordonnancement)
-        const byIdMatch = step.id ? byId.get(step.id) : undefined
-        const byOrderMatch = existingSteps.find((s) => s.order === step.order && !claimed.has(s.id))
-        const current = byIdMatch ?? byOrderMatch
-        if (current) {
-          claimed.add(current.id)
-          await tx.projectStep.update({ where: { id: current.id }, data: toNullable(step) })
-        } else {
-          await tx.projectStep.create({ data: { ...toNullable(step), projectId: existing.id } })
+        const match = step.id ? byId.get(step.id) : undefined
+        if (match && !claimed.has(match.id)) {
+          claimed.add(match.id)
+          byOrderPool.delete(match.order)
+          updates.push({ rowId: match.id, data: toNullable(step) })
         }
+      }
+      // Passe 2 : les étapes sans id reprennent une ligne libre à leur position, sinon création.
+      for (const step of steps) {
+        if (step.id && byId.get(step.id) && claimed.has(step.id)) continue
+        const free = byOrderPool.get(step.order)
+        if (free && !claimed.has(free.id)) {
+          claimed.add(free.id)
+          byOrderPool.delete(free.order)
+          updates.push({ rowId: free.id, data: toNullable(step) })
+        } else if (!(step.id && claimed.has(step.id))) {
+          creates.push(toNullable(step))
+        }
+      }
+
+      // Les swaps violent l'index unique (projectId, order) si appliqués en une passe :
+      // on parque d'abord les lignes sur des ordres négatifs temporaires, puis on écrit.
+      for (const [i, u] of updates.entries()) {
+        await tx.projectStep.update({ where: { id: u.rowId }, data: { order: -(i + 1) } })
+      }
+      for (const u of updates) {
+        await tx.projectStep.update({ where: { id: u.rowId }, data: u.data })
+      }
+      for (const data of creates) {
+        await tx.projectStep.create({ data: { ...data, projectId: existing.id } })
       }
       for (const stale of existingSteps.filter((s) => !claimed.has(s.id))) {
         await tx.projectStep.delete({ where: { id: stale.id } })
