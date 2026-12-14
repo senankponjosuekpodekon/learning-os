@@ -75,10 +75,13 @@ adminRouter.post("/projects", async (req, res) => {
     return
   }
   const { steps, ...data } = parsed.data
-  const orders = steps.map((st) => st.order)
-  if (new Set(orders).size !== orders.length) {
-    res.status(400).json({ error: "Ordres d'étapes dupliqués — chaque étape doit avoir un ordre unique." })
-    return
+  {
+    const orders = steps.map((st) => st.order)
+    const ids = steps.map((st) => st.id).filter(Boolean)
+    if (new Set(orders).size !== orders.length || new Set(ids).size !== ids.length) {
+      res.status(400).json({ error: "Ordres ou ids d'étapes dupliqués — chaque étape doit être unique." })
+      return
+    }
   }
 
   const lintIssues = lintGuidedProject({ ...data, steps })
@@ -113,8 +116,9 @@ adminRouter.put("/projects/:id", async (req, res) => {
   const { steps, ...data } = parsed.data
   if (steps) {
     const orders = steps.map((st) => st.order)
-    if (new Set(orders).size !== orders.length) {
-      res.status(400).json({ error: "Ordres d'étapes dupliqués — chaque étape doit avoir un ordre unique." })
+    const ids = steps.map((st) => st.id).filter(Boolean)
+    if (new Set(orders).size !== orders.length || new Set(ids).size !== ids.length) {
+      res.status(400).json({ error: "Ordres ou ids d'étapes dupliqués — chaque étape doit être unique." })
       return
     }
   }
