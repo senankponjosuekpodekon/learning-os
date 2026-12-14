@@ -1,0 +1,30 @@
+# Compose de production VPS stiamond — pattern identique à bot-int.
+# L'image est buildée par GitHub Actions → GHCR, pullée par le cron VPS.
+# Prérequis hôte :
+#   - réseau externe postgres_default (Postgres mutualisé, hôte "postgres")
+#   - base learningos + user learningos créés dans le Postgres mutualisé
+#   - .env à côté de ce fichier (voir .env.example)
+#   - nginx hôte : vhost api → 127.0.0.1:3101, certbot --nginx
+services:
+  api:
+    image: ghcr.io/senankponjosuekpodekon/learning-os-api:latest
+    container_name: learningos-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Docker est disponible sur l'hôte : la moulinette est pleinement isolée.
+      # Le socket est monté pour les conteneurs de correction éphémères.
+      MOULINETTE_USE_DOCKER: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "127.0.0.1:3101:3000"
+    networks:
+      - postgres_default
+      - default
+
+networks:
+  postgres_default:
+    external: true
