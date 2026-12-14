@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express"
 import { z } from "zod"
+import { Prisma } from "@prisma/client"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { lintGuidedProject } from "../lib/project-lint"
@@ -151,7 +152,8 @@ adminRouter.put("/projects/:id", async (req, res) => {
         hint: step.hint ?? null,
         solution: step.solution ?? null,
         checkCommand: step.checkCommand?.trim() || null,
-        checkFiles: step.checkFiles ?? undefined,
+        // null explicite = effacer les tests cachés ; undefined = ne pas y toucher
+        checkFiles: step.checkFiles === null ? Prisma.DbNull : (step.checkFiles ?? undefined),
         checkTimeoutMs: step.checkTimeoutMs ?? 30000,
         isExercise: step.isExercise,
       })
