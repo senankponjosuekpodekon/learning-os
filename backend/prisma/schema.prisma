@@ -229,6 +229,7 @@ model User {
   pushSubscriptions PushSubscription[]
   artifacts       Artifact[]
   aiUsageEvents   AiUsageEvent[]
+  guidedProjectProgresses GuidedProjectProgress[]
   trackRequests   TrackRequest[]
 
   @@map("users")
@@ -375,6 +376,7 @@ model Module {
   moduleProgresses ModuleProgress[]
   reviews         Review[]
   skills          ModuleSkill[]
+  guidedProjects  GuidedProject[]
   prerequisites   ModulePrereq[]  @relation("ModulePrereqs")
   requiredBy      ModulePrereq[]  @relation("RequiredByModules")
 
@@ -921,4 +923,141 @@ model TrackRequest {
 
   @@index([status, createdAt])
   @@map("track_requests")
+}
+
+// ─── GUIDED PROJECTS (format IBM Skills Network) ─────────────────────────────
+
+enum GuidedProjectStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ProjectRuntime {
+  WEBCONTAINER
+  JUPYTERLITE
+  CONTAINER
+  NONE
+}
+
+enum GuidedProjectProgressStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum GenerationJobStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+// Un guided project = une séance de 30-60 min, un artefact réel.
+// Contenu markdown structuré + starter + checks automatiques par étape.
+model GuidedProject {
+  id                 String              @id @default(cuid())
+  moduleId           String?
+  code               String              @unique
+  title              String // la tâche, pas le chapitre ("Ship a movie recommender")
+  promise            String // ce que l'apprenant construit, visible en premier
+  previewDescription String? // description de l'app finie montrée dans les premières pages
+  estimatedMinutes   Int                 @default(45)
+  status             GuidedProjectStatus @default(DRAFT)
+  runtime            ProjectRuntime      @default(WEBCONTAINER)
+  starterFiles       Json? // { path: content } — starter injecté dans le sandbox
+  environmentNotes   String? // ce qui est déjà installé (welcome)
+  nextProjectId      String?
+  createdById        String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  module      Module?             @relation(fields: [moduleId], references: [id])
+  nextProject GuidedProject?      @relation("ProjectSequence", fields: [nextProjectId], references: [id])
+  previousOf  GuidedProject[]     @relation("ProjectSequence")
+  steps       ProjectStep[]
+  progresses  GuidedProjectProgress[]
+
+  @@index([moduleId])
+  @@index([status])
+  @@map("guided_projects")
+}
+
+// Une étape = pourquoi + action + résultat attendu + vérification automatique.
+// Indice et solution repliés côté UI ; isExercise=true sur le dernier tiers (fade anti-copycat).
+model ProjectStep {
+  id             String  @id @default(cuid())
+  projectId      String
+  order          Int
+  title          String
+  why            String // pourquoi cette étape existe, lien avec les étapes voisines
+  instructions   String // markdown : quoi faire
+  expectedResult String // "you should see…" — critère observable
+  hint           String?
+  solution       String?
+  checkCommand   String? // script de vérification automatique (moulinette)
+  checkFiles     Json?   // tests cachés { path: content } injectés côté serveur après les fichiers apprenant — l'apprenant ne peut pas les écraser
+  checkTimeoutMs Int     @default(30000)
+  isExercise     Boolean @default(false) // le scaffolding disparaît : l'apprenant décide
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  project       GuidedProject         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stepProgresses ProjectStepProgress[]
+
+  @@unique([projectId, order])
+  @@map("project_steps")
+}
+
+model GuidedProjectProgress {
+  id           String                      @id @default(cuid())
+  userId       String
+  projectId    String
+  status       GuidedProjectProgressStatus @default(IN_PROGRESS)
+  currentStepOrder Int                     @default(1)
+  artifactId   String? // l'artefact produit, preuve du certificat
+  startedAt    DateTime                    @default(now())
+  completedAt  DateTime?
+
+  user     User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project  GuidedProject          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  steps    ProjectStepProgress[]
+
+  @@unique([userId, projectId])
+  @@map("guided_project_progresses")
+}
+
+model ProjectStepProgress {
+  id          String    @id @default(cuid())
+  progressId  String
+  stepId      String
+  passed      Boolean   @default(false)
+  attempts    Int       @default(0)
+  lastOutput  String?
+  passedAt    DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  progress GuidedProjectProgress @relation(fields: [progressId], references: [id], onDelete: Cascade)
+  step     ProjectStep           @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@unique([progressId, stepId])
+  @@map("project_step_progresses")
+}
+
+// Job de génération IA asynchrone — élimine le timeout ~100s Cloudflare sur Render.
+model GenerationJob {
+  id          String             @id @default(cuid())
+  type        String // "module" | "track" | "guided_project"
+  status      GenerationJobStatus @default(PENDING)
+  input       Json
+  result      Json?
+  error       String?
+  createdById String
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  finishedAt  DateTime?
+
+  @@index([createdById, createdAt])
+  @@index([status])
+  @@map("generation_jobs")
 }
