@@ -10,6 +10,9 @@ const DEFAULT_TIMEOUT_MS = 30_000
 const DEFAULT_WEIGHT = 6
 const MAX_OUTPUT_LENGTH = 2_500
 const MAX_COMMAND_LENGTH = 500
+const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024
+const MAX_ZIP_ENTRIES = 5_000
+const MAX_ZIP_UNCOMPRESSED_BYTES = 250 * 1024 * 1024
 
 const DANGEROUS_PATTERNS = [
   /\n/,
@@ -77,23 +80,31 @@ export async function executeSandboxScripts({ githubUrl, fileUrl, scripts, onEve
 
   try {
     projectDir = await prepareWorkspace({ workspaceRoot, githubUrl, fileUrl })
-
-    const results: SandboxScriptResult[] = []
-    for (const script of scripts) {
-      onEvent?.({ type: "SCRIPT_START", script: script.name })
-      const result = await runScriptInSandbox(projectDir, script)
-      results.push(result)
-      onEvent?.({ type: "SCRIPT_RESULT", script: script.name, success: result.passed, output: result.output, weight: result.weight, durationMs: result.durationMs })
-
-      if (!result.passed && script.stopOnFail !== false) {
-        break
-      }
-    }
-
-    return results
+    return await executeScriptsInPreparedDir(projectDir, scripts, onEvent)
   } finally {
     await rm(workspaceRoot, { recursive: true, force: true })
   }
+}
+
+// Exécute les scripts dans un dossier déjà préparé (ex. workspace de guided project
+// matérialisé par le client). Ne supprime pas le dossier : le caller en est propriétaire.
+export async function executeScriptsInPreparedDir(
+  projectDir: string,
+  scripts: SandboxScript[],
+  onEvent?: EventHandler
+): Promise<SandboxScriptResult[]> {
+  const results: SandboxScriptResult[] = []
+  for (const script of scripts) {
+    onEvent?.({ type: "SCRIPT_START", script: script.name })
+    const result = await runScriptInSandbox(projectDir, script)
+    results.push(result)
+    onEvent?.({ type: "SCRIPT_RESULT", script: script.name, success: result.passed, output: result.output, weight: result.weight, durationMs: result.durationMs })
+
+    if (!result.passed && script.stopOnFail !== false) {
+      break
+    }
+  }
+  return results
 }
 
 async function prepareWorkspace({
@@ -138,20 +149,44 @@ async function downloadArchive(archiveUrl: string, workspaceRoot: string): Promi
     throw new Error(`Téléchargement impossible (${res.status})`)
   }
 
+  const contentLength = Number(res.headers.get("content-length") ?? 0)
+  if (contentLength > MAX_ARCHIVE_BYTES) {
+    throw new Error(`Archive trop volumineuse (${Math.round(contentLength / 1024 / 1024)} Mo, max ${MAX_ARCHIVE_BYTES / 1024 / 1024} Mo)`)
+  }
+
   const buffer = Buffer.from(await res.arrayBuffer())
+  if (buffer.length > MAX_ARCHIVE_BYTES) {
+    throw new Error(`Archive trop volumineuse (max ${MAX_ARCHIVE_BYTES / 1024 / 1024} Mo)`)
+  }
 
   try {
     const zip = new AdmZip(buffer)
+    const entries = zip.getEntries()
+    if (entries.length > MAX_ZIP_ENTRIES) {
+      throw new Error(`Archive invalide : trop d'entrées (${entries.length})`)
+    }
+    let totalUncompressed = 0
+    for (const entry of entries) {
+      const name = entry.entryName
+      if (name.includes("..") || name.startsWith("/") || /^[a-zA-Z]:/.test(name)) {
+        throw new Error(`Archive invalide : chemin dangereux détecté (${name.slice(0, 80)})`)
+      }
+      totalUncompressed += entry.header.size
+      if (totalUncompressed > MAX_ZIP_UNCOMPRESSED_BYTES) {
+        throw new Error("Archive invalide : taille décompressée excessive")
+      }
+    }
+
     zip.extractAllTo(workspaceRoot, true)
 
-    const entries = zip.getEntries()
     const rootFolder = entries
       .map((entry) => entry.entryName.split("/")[0])
       .find((name) => Boolean(name))
 
     const projectDir = rootFolder ? join(workspaceRoot, rootFolder) : workspaceRoot
     return realpath(projectDir)
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith("Archive")) throw err
     const fallbackPath = join(workspaceRoot, "submission")
     await writeFile(fallbackPath, buffer)
     return realpath(workspaceRoot)
@@ -208,6 +243,10 @@ async function runScriptInSandbox(projectDir: string, script: SandboxScript): Pr
   const useDocker = shouldUseDocker()
   const dockerImage = script.image ?? process.env.MOULINETTE_SANDBOX_IMAGE ?? "node:20-alpine"
 
+  if (!useDocker && !hostExecutionAllowed()) {
+    return hostExecutionRefusedResult(script, weight, start)
+  }
+
   const args = useDocker ? buildDockerArgs({ cwd, image: dockerImage, command: script.command }) : ["-lc", script.command]
   const command = useDocker ? "docker" : "bash"
   const env = useDocker ? buildSandboxEnv() : { ...buildSandboxEnv(), ...script.env }
@@ -223,6 +262,9 @@ async function runScriptInSandbox(projectDir: string, script: SandboxScript): Pr
     exitCode = result.exitCode
   } catch (err) {
     if (useDocker && isDockerMissing(err)) {
+      if (!hostExecutionAllowed()) {
+        return hostExecutionRefusedResult(script, weight, start)
+      }
       return runScriptInSandboxWithoutDocker(cwd, script)
     }
     stderr = err instanceof Error ? err.message : String(err)
@@ -262,6 +304,26 @@ async function runScriptInSandboxWithoutDocker(projectDir: string, script: Sandb
   }
 }
 
+function hostExecutionAllowed(): boolean {
+  if (process.env.MOULINETTE_ALLOW_HOST_EXECUTION === "true") return true
+  return process.env.NODE_ENV !== "production" && process.env.MOULINETTE_USE_DOCKER === "false"
+}
+
+function hostExecutionRefusedResult(script: SandboxScript, weight: number, start: number): SandboxScriptResult {
+  return {
+    name: script.name,
+    command: script.command,
+    passed: false,
+    output:
+      "Correction impossible : l'exécution hors conteneur Docker est refusée sur cet environnement. " +
+      "Docker doit être disponible pour la moulinette (isolation du code apprenant). " +
+      "En dernier recours, MOULINETTE_ALLOW_HOST_EXECUTION=true lève ce blocage au prix d'un risque RCE sur le serveur.",
+    exitCode: null,
+    weight,
+    durationMs: Math.round(performance.now() - start),
+  }
+}
+
 function buildDockerArgs({ cwd, image, command }: { cwd: string; image: string; command: string }): string[] {
   return [
     "run",
@@ -274,6 +336,10 @@ function buildDockerArgs({ cwd, image, command }: { cwd: string; image: string; 
     "512m",
     "--pids-limit",
     "256",
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges",
     "-v",
     `${cwd}:/workspace:rw`,
     "-w",

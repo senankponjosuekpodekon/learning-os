@@ -1,0 +1,346 @@
+import { Router } from "express"
+import { z } from "zod"
+import { db } from "../lib/db"
+import { authMiddleware } from "../middleware/auth"
+import { lintGuidedProject } from "../lib/project-lint"
+import { runStepCheck } from "../lib/step-check"
+import { logger } from "../lib/logger"
+
+const router = Router()
+
+router.use(authMiddleware)
+
+const STAFF_ROLES = ["ADMIN", "SUPER_ADMIN", "PEDAGOGUE"]
+
+function isStaff(role?: string) {
+  return !!role && STAFF_ROLES.includes(role)
+}
+
+// ─── Schemas ─────────────────────────────────────────────────────────────────
+
+const stepSchema = z.object({
+  order: z.number().int().min(1),
+  title: z.string().min(1),
+  why: z.string().default(""),
+  instructions: z.string().min(1),
+  expectedResult: z.string().default(""),
+  hint: z.string().optional(),
+  solution: z.string().optional(),
+  checkCommand: z.string().optional(),
+  checkTimeoutMs: z.number().int().min(1000).max(120000).optional(),
+  isExercise: z.boolean().default(false),
+})
+
+const projectSchema = z.object({
+  moduleId: z.string().optional(),
+  code: z.string().min(2).max(40),
+  title: z.string().min(1).max(120),
+  promise: z.string().min(1),
+  previewDescription: z.string().optional(),
+  estimatedMinutes: z.number().int().min(5).max(240),
+  runtime: z.enum(["WEBCONTAINER", "JUPYTERLITE", "CONTAINER", "NONE"]).optional(),
+  starterFiles: z.record(z.string(), z.string()).optional(),
+  environmentNotes: z.string().optional(),
+  nextProjectId: z.string().optional(),
+  steps: z.array(stepSchema).min(1),
+})
+
+// ─── Staff : CRUD + lint + publication ───────────────────────────────────────
+
+router.get("/admin/projects", async (req, res) => {
+  if (!isStaff(req.user?.role)) {
+    res.status(403).json({ error: "Non autorisé." })
+    return
+  }
+  const projects = await db.guidedProject.findMany({
+    orderBy: { updatedAt: "desc" },
+    include: { steps: { orderBy: { order: "asc" }, select: { id: true, order: true, title: true, isExercise: true, checkCommand: true } } },
+  })
+  res.json({ projects })
+})
+
+router.post("/admin/projects", async (req, res) => {
+  if (!isStaff(req.user?.role)) {
+    res.status(403).json({ error: "Non autorisé." })
+    return
+  }
+  const parsed = projectSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: "Données invalides.", details: parsed.error.issues })
+    return
+  }
+  const { steps, ...data } = parsed.data
+
+  const lintIssues = lintGuidedProject({ ...data, steps })
+  const project = await db.guidedProject.create({
+    data: {
+      ...data,
+      runtime: data.runtime ?? "WEBCONTAINER",
+      createdById: req.user!.userId,
+      status: "DRAFT",
+      steps: { create: steps },
+    },
+    include: { steps: { orderBy: { order: "asc" } } },
+  })
+  res.status(201).json({ project, lintIssues })
+})
+
+router.put("/admin/projects/:id", async (req, res) => {
+  if (!isStaff(req.user?.role)) {
+    res.status(403).json({ error: "Non autorisé." })
+    return
+  }
+  const parsed = projectSchema.partial({ steps: true }).safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: "Données invalides.", details: parsed.error.issues })
+    return
+  }
+  const existing = await db.guidedProject.findUnique({ where: { id: req.params.id }, include: { steps: true } })
+  if (!existing) {
+    res.status(404).json({ error: "Projet introuvable." })
+    return
+  }
+  const { steps, ...data } = parsed.data
+
+  const updated = await db.$transaction(async (tx) => {
+    if (steps) {
+      await tx.projectStep.deleteMany({ where: { projectId: existing.id } })
+      await tx.projectStep.createMany({ data: steps.map((s) => ({ ...s, projectId: existing.id })) })
+    }
+    return tx.guidedProject.update({
+      where: { id: existing.id },
+      data,
+      include: { steps: { orderBy: { order: "asc" } } },
+    })
+  })
+
+  const lintIssues = lintGuidedProject({
+    title: updated.title,
+    promise: updated.promise,
+    previewDescription: updated.previewDescription,
+    estimatedMinutes: updated.estimatedMinutes,
+    nextProjectId: updated.nextProjectId,
+    steps: updated.steps,
+  })
+  res.json({ project: updated, lintIssues })
+})
+
+// Lint à la demande (l'éditeur affiche les problèmes avant publication)
+router.post("/admin/projects/:id/lint", async (req, res) => {
+  if (!isStaff(req.user?.role)) {
+    res.status(403).json({ error: "Non autorisé." })
+    return
+  }
+  const project = await db.guidedProject.findUnique({
+    where: { id: req.params.id },
+    include: { steps: { orderBy: { order: "asc" } } },
+  })
+  if (!project) {
+    res.status(404).json({ error: "Projet introuvable." })
+    return
+  }
+  res.json({ issues: lintGuidedProject(project) })
+})
+
+// Publication refusée si le lint trouve des problèmes — l'éditeur ne peut pas
+// produire un mauvais lab. Transition vers IN_REVIEW libre, PUBLISHED gateé.
+router.post("/admin/projects/:id/publish", async (req, res) => {
+  if (!isStaff(req.user?.role)) {
+    res.status(403).json({ error: "Non autorisé." })
+    return
+  }
+  const project = await db.guidedProject.findUnique({
+    where: { id: req.params.id },
+    include: { steps: { orderBy: { order: "asc" } } },
+  })
+  if (!project) {
+    res.status(404).json({ error: "Projet introuvable." })
+    return
+  }
+  const issues = lintGuidedProject(project)
+  if (issues.length > 0) {
+    res.status(422).json({ error: "Publication refusée : le projet ne passe pas le lint éditorial.", issues })
+    return
+  }
+  const updated = await db.guidedProject.update({ where: { id: project.id }, data: { status: "PUBLISHED" } })
+  res.json({ project: updated })
+})
+
+router.post("/admin/projects/:id/status", async (req, res) => {
+  if (!isStaff(req.user?.role)) {
+    res.status(403).json({ error: "Non autorisé." })
+    return
+  }
+  const status = z.enum(["DRAFT", "IN_REVIEW", "PUBLISHED", "ARCHIVED"]).safeParse(req.body?.status)
+  if (!status.success) {
+    res.status(400).json({ error: "Statut invalide." })
+    return
+  }
+  if (status.data === "PUBLISHED") {
+    res.status(409).json({ error: "Utilisez /publish — la publication exige le lint éditorial." })
+    return
+  }
+  const updated = await db.guidedProject.update({ where: { id: req.params.id }, data: { status: status.data } })
+  res.json({ project: updated })
+})
+
+// ─── Learner : consultation + progression + checks ───────────────────────────
+
+const projectLearnerSelect = {
+  id: true, code: true, title: true, promise: true, previewDescription: true,
+  estimatedMinutes: true, runtime: true, starterFiles: true, environmentNotes: true, nextProjectId: true,
+} as const
+
+// Strippe les solutions/hints côté serveur — jamais envoyés au client avant la validation.
+function stripStepSecrets<T extends { hint: string | null; solution: string | null; checkCommand: string | null; passed?: boolean }>(step: T, revealed: boolean) {
+  return {
+    ...step,
+    hint: revealed ? step.hint : null,
+    solution: null, // la solution n'est jamais envoyée brute : débloquée côté serveur après N tentatives — v1 : jamais
+    checkCommand: null, // le test reste caché (anti-copycat)
+  }
+}
+
+router.get("/projects", async (req, res) => {
+  const projects = await db.guidedProject.findMany({
+    where: { status: "PUBLISHED" },
+    select: { ...projectLearnerSelect, steps: { select: { id: true } } },
+    orderBy: { createdAt: "asc" },
+  })
+  res.json({
+    projects: projects.map((p) => ({ ...p, starterFiles: undefined, stepCount: p.steps.length, steps: undefined })),
+  })
+})
+
+router.get("/projects/:code", async (req, res) => {
+  const project = await db.guidedProject.findUnique({
+    where: { code: req.params.code },
+    include: { steps: { orderBy: { order: "asc" } } },
+  })
+  if (!project || (project.status !== "PUBLISHED" && !isStaff(req.user?.role))) {
+    res.status(404).json({ error: "Projet introuvable." })
+    return
+  }
+  const progress = await db.guidedProjectProgress.findUnique({
+    where: { userId_projectId: { userId: req.user!.userId, projectId: project.id } },
+    include: { steps: true },
+  })
+  const passedStepIds = new Set(progress?.steps.filter((s) => s.passed).map((s) => s.stepId) ?? [])
+  res.json({
+    project: {
+      ...project,
+      steps: project.steps.map((s) => stripStepSecrets(s, passedStepIds.has(s.id))),
+    },
+    progress: progress ?? null,
+  })
+})
+
+router.post("/projects/:code/start", async (req, res) => {
+  const project = await db.guidedProject.findUnique({ where: { code: req.params.code }, include: { steps: true } })
+  if (!project || project.status !== "PUBLISHED") {
+    res.status(404).json({ error: "Projet introuvable." })
+    return
+  }
+  const progress = await db.guidedProjectProgress.upsert({
+    where: { userId_projectId: { userId: req.user!.userId, projectId: project.id } },
+    create: {
+      userId: req.user!.userId,
+      projectId: project.id,
+      steps: { create: project.steps.map((s) => ({ stepId: s.id })) },
+    },
+    update: {},
+    include: { steps: true },
+  })
+  res.status(201).json({ progress })
+})
+
+const checkSchema = z.object({
+  files: z.array(z.object({ path: z.string().min(1).max(500), content: z.string().max(600_000) })).min(1).max(200),
+})
+
+router.post("/projects/:code/steps/:order/check", async (req, res) => {
+  const parsed = checkSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: "Workspace invalide." })
+    return
+  }
+  const project = await db.guidedProject.findUnique({ where: { code: req.params.code }, include: { steps: true } })
+  if (!project || project.status !== "PUBLISHED") {
+    res.status(404).json({ error: "Projet introuvable." })
+    return
+  }
+  const stepOrder = Number(req.params.order)
+  const step = project.steps.find((s) => s.order === stepOrder)
+  if (!step) {
+    res.status(404).json({ error: "Étape introuvable." })
+    return
+  }
+  if (!step.checkCommand) {
+    res.status(409).json({ error: "Cette étape n'a pas de vérification automatique." })
+    return
+  }
+  const progress = await db.guidedProjectProgress.findUnique({
+    where: { userId_projectId: { userId: req.user!.userId, projectId: project.id } },
+    include: { steps: true },
+  })
+  if (!progress) {
+    res.status(409).json({ error: "Démarrez le projet d'abord (POST /start)." })
+    return
+  }
+
+  const result = await runStepCheck({
+    files: parsed.data.files,
+    checkCommand: step.checkCommand,
+    timeoutMs: step.checkTimeoutMs,
+  })
+
+  const stepProgress = progress.steps.find((s) => s.stepId === step.id)
+  if (stepProgress) {
+    await db.projectStepProgress.update({
+      where: { id: stepProgress.id },
+      data: {
+        attempts: { increment: 1 },
+        passed: stepProgress.passed || result.passed,
+        lastOutput: result.output.slice(0, 4000),
+        passedAt: result.passed && !stepProgress.passed ? new Date() : stepProgress.passedAt,
+      },
+    })
+  }
+
+  if (result.passed) {
+    const allSteps = await db.projectStepProgress.findMany({ where: { progressId: progress.id } })
+    const stepIdsWithCheck = new Set(project.steps.filter((s) => s.checkCommand).map((s) => s.id))
+    const allPassed = allSteps.filter((s) => stepIdsWithCheck.has(s.stepId)).every((s) => s.passed)
+    const maxOrder = Math.max(...project.steps.map((s) => s.order))
+    await db.guidedProjectProgress.update({
+      where: { id: progress.id },
+      data: {
+        currentStepOrder: Math.min(stepOrder + 1, maxOrder),
+        ...(allPassed ? { status: "COMPLETED", completedAt: new Date() } : {}),
+      },
+    })
+  }
+
+  res.json({ passed: result.passed, output: result.output, durationMs: result.durationMs })
+})
+
+// Reset rapide — le sandbox n'est que des fichiers, la progression repart à zéro.
+router.post("/projects/:code/reset", async (req, res) => {
+  const project = await db.guidedProject.findUnique({ where: { code: req.params.code } })
+  if (!project) {
+    res.status(404).json({ error: "Projet introuvable." })
+    return
+  }
+  const progress = await db.guidedProjectProgress.findUnique({
+    where: { userId_projectId: { userId: req.user!.userId, projectId: project.id } },
+  })
+  if (progress) {
+    await db.$transaction([
+      db.projectStepProgress.updateMany({ where: { progressId: progress.id }, data: { passed: false, attempts: 0, lastOutput: null, passedAt: null } }),
+      db.guidedProjectProgress.update({ where: { id: progress.id }, data: { status: "IN_PROGRESS", currentStepOrder: 1, completedAt: null } }),
+    ])
+  }
+  res.json({ success: true })
+})
+
+export default router

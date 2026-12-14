@@ -4,6 +4,7 @@ import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { llmGenerateJson, jsonSchemaSpec, type LLMProvider, type LLMLang } from "../lib/llm"
+import { createGenerationJob, registerJobRunner } from "../lib/generation-jobs"
 
 const router = Router()
 
@@ -123,69 +124,71 @@ const moduleGenerateSchema = z.object({
   lang: z.enum(["FR", "EN"]).optional(),
 })
 
+// Génération asynchrone : la requête crée un job et répond immédiatement (202),
+// le client poll GET /api/admin/generate/jobs/:id. Élimine le timeout ~100s Cloudflare.
 router.post("/modules/generate", async (req, res) => {
-  try {
-    const parsed = moduleGenerateSchema.safeParse(req.body)
-    if (!parsed.success) {
-      res.status(400).json({ error: "levelId et topic requis." })
-      return
-    }
-    const { levelId, topic, level = "BEGINNER", durationDays = 3 } = parsed.data
-
-    const levelRef = await db.level.findUnique({
-      where: { id: levelId },
-      include: { track: { include: { domain: true } } },
-    })
-    if (!levelRef) {
-      res.status(404).json({ error: "Niveau introuvable." })
-      return
-    }
-
-    const domain = levelRef.track.domain.name
-    const prefix = domain.replace(/[^A-Z]/gi, "").substring(0, 3).toUpperCase() || "MOD"
-    const code = `${prefix}-AI-${Date.now().toString().slice(-4)}`
-
-    let generated: ModuleData
-    let source: "ollama" | "openai" | "fallback"
-    const provider = parsed.data.provider as LLMProvider | undefined
-    const admin = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
-    const lang: LLMLang = parsed.data.lang ?? admin?.language ?? "FR"
-
-    try {
-      const result = await generateModuleWithLLM({ topic, level, durationDays, domain, code, provider, lang })
-      generated = result.data
-      source = result.source
-    } catch (err) {
-      logger.warn("[AI_MODULE] providers failed, fallback", { error: err instanceof Error ? err.message : String(err) })
-      generated = generateModuleFallback({ topic, level, durationDays, domain, code })
-      source = "fallback"
-    }
-
-    const count = await db.module.count({ where: { levelId } })
-
-    const moduleData = await db.module.create({
-      data: {
-        levelId,
-        code: generated.code,
-        title: generated.title,
-        description: generated.description,
-        level: level as "BEGINNER" | "INTERMEDIATE" | "ADVANCED",
-        order: count + 1,
-        durationDays,
-        gpaWeight: level === "ADVANCED" ? 3 : level === "INTERMEDIATE" ? 2 : 1,
-        isPublished: false,
-        exercises: { create: generated.exercises },
-        skills: { create: generated.skills.map((s) => ({ name: s })) },
-      },
-      include: { exercises: true, skills: true },
-    })
-
-    res.status(201).json({ success: true, module: moduleData, source })
-  } catch (err) {
-    logger.error("[AI_MODULE_GENERATE]", { error: err instanceof Error ? err.message : String(err) })
-    res.status(500).json({ error: "Erreur serveur." })
+  const parsed = moduleGenerateSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: "levelId et topic requis." })
+    return
   }
+  const job = await createGenerationJob("module", { ...parsed.data, userId: req.user!.userId }, req.user!.userId)
+  res.status(202).json({ jobId: job.id, status: job.status })
 })
+
+async function executeModuleGeneration(input: Record<string, unknown>): Promise<unknown> {
+  const { levelId, topic, level = "BEGINNER", durationDays = 3 } = input as {
+    levelId: string; topic: string; level?: string; durationDays?: number
+    provider?: string; lang?: "FR" | "EN"; userId?: string
+  }
+
+  const levelRef = await db.level.findUnique({
+    where: { id: levelId },
+    include: { track: { include: { domain: true } } },
+  })
+  if (!levelRef) throw new Error("Niveau introuvable.")
+
+  const domain = levelRef.track.domain.name
+  const prefix = domain.replace(/[^A-Z]/gi, "").substring(0, 3).toUpperCase() || "MOD"
+  const code = `${prefix}-AI-${Date.now().toString().slice(-4)}`
+
+  let generated: ModuleData
+  let source: "ollama" | "openai" | "fallback"
+  const provider = input.provider as LLMProvider | undefined
+  const admin = input.userId ? await db.user.findUnique({ where: { id: input.userId as string }, select: { language: true } }) : null
+  const lang: LLMLang = (input.lang as LLMLang | undefined) ?? admin?.language ?? "FR"
+
+  try {
+    const result = await generateModuleWithLLM({ topic, level, durationDays, domain, code, provider, lang })
+    generated = result.data
+    source = result.source
+  } catch (err) {
+    logger.warn("[AI_MODULE] providers failed, fallback", { error: err instanceof Error ? err.message : String(err) })
+    generated = generateModuleFallback({ topic, level, durationDays, domain, code })
+    source = "fallback"
+  }
+
+  const count = await db.module.count({ where: { levelId } })
+
+  const moduleData = await db.module.create({
+    data: {
+      levelId,
+      code: generated.code,
+      title: generated.title,
+      description: generated.description,
+      level: level as "BEGINNER" | "INTERMEDIATE" | "ADVANCED",
+      order: count + 1,
+      durationDays,
+      gpaWeight: level === "ADVANCED" ? 3 : level === "INTERMEDIATE" ? 2 : 1,
+      isPublished: false,
+      exercises: { create: generated.exercises },
+      skills: { create: generated.skills.map((s) => ({ name: s })) },
+    },
+    include: { exercises: true, skills: true },
+  })
+
+  return { success: true, module: moduleData, source }
+}
 
 type RawGeneratedModule = {
   title?: string
@@ -286,119 +289,132 @@ const trackGenerateSchema = z.object({
 })
 
 router.post("/tracks/generate", async (req, res) => {
+  const parsed = trackGenerateSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: "domainId, name, slug, targetJob requis." })
+    return
+  }
+  const normalizedSlug = parsed.data.slug.trim().toLowerCase()
+  const existing = await db.track.findUnique({ where: { slug: normalizedSlug } })
+  if (existing) {
+    res.status(409).json({ error: "Ce slug est déjà utilisé." })
+    return
+  }
+  const job = await createGenerationJob("track", { ...parsed.data, slug: normalizedSlug, userId: req.user!.userId }, req.user!.userId)
+  res.status(202).json({ jobId: job.id, status: job.status })
+})
+
+// Statut d'un job de génération (polling client, 2-3s).
+router.get("/generate/jobs/:id", async (req, res) => {
+  const job = await db.generationJob.findUnique({ where: { id: req.params.id } })
+  if (!job || job.createdById !== req.user!.userId) {
+    res.status(404).json({ error: "Job introuvable." })
+    return
+  }
+  res.json({ id: job.id, type: job.type, status: job.status, result: job.result, error: job.error })
+})
+
+async function executeTrackGeneration(input: Record<string, unknown>): Promise<unknown> {
+  const { domainId, name, targetJob, description } = input as {
+    domainId: string; name: string; slug: string; targetJob: string; description?: string
+    levelCount?: number; modulesPerLevel?: number; durationDays?: number
+    provider?: string; lang?: "FR" | "EN"; userId?: string
+  }
+  const normalizedSlug = (input.slug as string).trim().toLowerCase()
+  const levelModuleCount = Math.max(1, Math.min(8, Number(input.modulesPerLevel ?? 4)))
+  const levelTotal = Math.max(1, Math.min(6, Number(input.levelCount ?? 3)))
+  const days = Math.max(1, Math.min(14, Number(input.durationDays ?? 3)))
+
+  const domain = await db.domain.findUnique({ where: { id: domainId } })
+  if (!domain) throw new Error("Domaine introuvable.")
+
+  const existing = await db.track.findUnique({ where: { slug: normalizedSlug } })
+  if (existing) throw new Error("Ce slug est déjà utilisé (conflit détecté pendant le job).")
+
+  let generated: TrackData
+  let source: "ollama" | "openai" | "fallback"
+  const provider = input.provider as LLMProvider | undefined
+  const admin = input.userId ? await db.user.findUnique({ where: { id: input.userId as string }, select: { language: true } }) : null
+  const lang: LLMLang = (input.lang as LLMLang | undefined) ?? admin?.language ?? "FR"
+
   try {
-    const parsed = trackGenerateSchema.safeParse(req.body)
-    if (!parsed.success) {
-      res.status(400).json({ error: "domainId, name, slug, targetJob requis." })
-      return
-    }
-    const { domainId, name, slug, targetJob, description, levelCount = 3, modulesPerLevel = 4, durationDays = 3 } = parsed.data
+    const result = await generateTrackWithLLM({ name, targetJob, domain: domain.name, description, levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days, provider, lang })
+    generated = result.data
+    source = result.source
+  } catch (err) {
+    logger.warn("[AI_TRACK] providers failed, fallback", { error: err instanceof Error ? err.message : String(err) })
+    generated = generateTrackFallback({ name, targetJob, domain: domain.name, levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days })
+    source = "fallback"
+  }
 
-    const domain = await db.domain.findUnique({ where: { id: domainId } })
-    if (!domain) {
-      res.status(404).json({ error: "Domaine introuvable." })
-      return
-    }
-
-    const normalizedSlug = slug.trim().toLowerCase()
-    const existing = await db.track.findUnique({ where: { slug: normalizedSlug } })
-    if (existing) {
-      res.status(409).json({ error: "Ce slug est déjà utilisé." })
-      return
-    }
-
-    const levelModuleCount = Math.max(1, Math.min(8, Number(modulesPerLevel)))
-    const levelTotal = Math.max(1, Math.min(6, Number(levelCount)))
-    const days = Math.max(1, Math.min(14, Number(durationDays)))
-
-    let generated: TrackData
-    let source: "ollama" | "openai" | "fallback"
-    const provider = parsed.data.provider as LLMProvider | undefined
-    const admin = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
-    const lang: LLMLang = parsed.data.lang ?? admin?.language ?? "FR"
-
-    try {
-      const result = await generateTrackWithLLM({ name, targetJob, domain: domain.name, description, levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days, provider, lang })
-      generated = result.data
-      source = result.source
-    } catch (err) {
-      logger.warn("[AI_TRACK] providers failed, fallback", { error: err instanceof Error ? err.message : String(err) })
-      generated = generateTrackFallback({ name, targetJob, domain: domain.name, levelCount: levelTotal, modulesPerLevel: levelModuleCount, durationDays: days })
-      source = "fallback"
-    }
-
-    const track = await db.track.create({
-      data: {
-        domainId,
-        name: generated.name,
-        slug: normalizedSlug,
-        description: generated.description,
-        targetJob: generated.targetJob ?? targetJob,
-        estimatedMonths: Math.ceil((levelTotal * levelModuleCount * days) / 30),
-        language: "FR",
-        mode: "AI_GENERATED",
-        trackType: "FULL_RECONVERSION",
-        isPublished: false,
-        levels: {
-          create: generated.levels.map((level, levelIndex) => ({
-            name: level.name,
-            order: levelIndex + 1,
-            description: level.description,
-            modules: {
-              create: level.modules.map((module, moduleIndex) => ({
-                code: `${domain.name.replace(/[^A-Z]/gi, "").substring(0, 3).toUpperCase() || "AI"}-L${levelIndex + 1}M${moduleIndex + 1}-${Date.now().toString().slice(-4)}`,
-                title: module.title,
-                description: module.description,
-                level: module.level,
-                order: moduleIndex + 1,
-                durationDays: days,
-                gpaWeight: module.level === "ADVANCED" ? 3 : module.level === "INTERMEDIATE" ? 2 : 1,
-                isPublished: false,
-                exercises: {
-                  create: module.exercises.map((ex) => ({
-                    title: ex.title,
-                    description: ex.description,
-                    order: ex.order,
-                    difficulty: ex.difficulty,
-                    isDefi: ex.isDefi,
-                    isBlocking: ex.isDefi,
-                  })),
+  const track = await db.track.create({
+    data: {
+      domainId,
+      name: generated.name,
+      slug: normalizedSlug,
+      description: generated.description,
+      targetJob: generated.targetJob ?? targetJob,
+      estimatedMonths: Math.ceil((levelTotal * levelModuleCount * days) / 30),
+      language: "FR",
+      mode: "AI_GENERATED",
+      trackType: "FULL_RECONVERSION",
+      isPublished: false,
+      levels: {
+        create: generated.levels.map((level, levelIndex) => ({
+          name: level.name,
+          order: levelIndex + 1,
+          description: level.description,
+          modules: {
+            create: level.modules.map((module, moduleIndex) => ({
+              code: `${domain.name.replace(/[^A-Z]/gi, "").substring(0, 3).toUpperCase() || "AI"}-L${levelIndex + 1}M${moduleIndex + 1}-${Date.now().toString().slice(-4)}`,
+              title: module.title,
+              description: module.description,
+              level: module.level,
+              order: moduleIndex + 1,
+              durationDays: days,
+              gpaWeight: module.level === "ADVANCED" ? 3 : module.level === "INTERMEDIATE" ? 2 : 1,
+              isPublished: false,
+              exercises: {
+                create: module.exercises.map((ex) => ({
+                  title: ex.title,
+                  description: ex.description,
+                  order: ex.order,
+                  difficulty: ex.difficulty,
+                  isDefi: ex.isDefi,
+                  isBlocking: ex.isDefi,
+                })),
+              },
+              skills: {
+                create: module.skills.slice(0, 5).map((skill) => ({ name: skill })),
+              },
+              exams: {
+                create: {
+                  title: `Évaluation — ${module.title}`,
+                  description: `Examen final du module ${module.title}.`,
+                  passingScore: 10,
+                  maxScore: 20,
+                  maxAttempts: 3,
                 },
-                skills: {
-                  create: module.skills.slice(0, 5).map((skill) => ({ name: skill })),
-                },
-                exams: {
-                  create: {
-                    title: `Évaluation — ${module.title}`,
-                    description: `Examen final du module ${module.title}.`,
-                    passingScore: 10,
-                    maxScore: 20,
-                    maxAttempts: 3,
-                  },
-                },
-              })),
-            },
-          })),
-        },
+              },
+            })),
+          },
+        })),
       },
-      include: {
-        levels: {
-          include: {
-            modules: {
-              include: { exercises: true, skills: true },
-            },
+    },
+    include: {
+      levels: {
+        include: {
+          modules: {
+            include: { exercises: true, skills: true },
           },
         },
       },
-    })
+    },
+  })
 
-    logger.info("[AI_TRACK] generated", { trackId: track.id, source })
-    res.status(201).json({ success: true, track, source })
-  } catch (err) {
-    logger.error("[AI_TRACK_GENERATE]", { error: err instanceof Error ? err.message : String(err) })
-    res.status(500).json({ error: "Erreur serveur." })
-  }
-})
+  logger.info("[AI_TRACK] generated", { trackId: track.id, source })
+  return { success: true, track, source }
+}
 
 function buildTrackPrompt(opts: {
   name: string
@@ -553,5 +569,8 @@ function generateTrackFallback(opts: {
     levels,
   }
 }
+
+registerJobRunner("module", executeModuleGeneration)
+registerJobRunner("track", executeTrackGeneration)
 
 export default router
