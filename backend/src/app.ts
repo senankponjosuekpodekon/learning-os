@@ -123,9 +123,9 @@ app.get("/api/health", async (_req, res) => {
   }
 })
 
+app.use("/api/admin", guidedProjectsAdminRouter)
 app.use("/api/admin", adminRouter)
 app.use("/api/admin", adminGenerateRouter)
-app.use("/api/admin", guidedProjectsAdminRouter)
 app.use("/api/projects", guidedProjectsLearnerRouter)
 app.use("/api/auth", authRouter)
 app.use("/api/career-studio", careerStudioRouter)
