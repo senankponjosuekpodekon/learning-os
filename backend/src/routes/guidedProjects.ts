@@ -22,6 +22,7 @@ function isStaff(role?: string) {
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
 const stepSchema = z.object({
+  id: z.string().optional(), // round-trip éditeur : identité stable, la progression survit aux réordonnancements
   order: z.number().int().min(1),
   title: z.string().min(1),
   why: z.string().default(""),
@@ -74,6 +75,11 @@ adminRouter.post("/projects", async (req, res) => {
     return
   }
   const { steps, ...data } = parsed.data
+  const orders = steps.map((st) => st.order)
+  if (new Set(orders).size !== orders.length) {
+    res.status(400).json({ error: "Ordres d'étapes dupliqués — chaque étape doit avoir un ordre unique." })
+    return
+  }
 
   const lintIssues = lintGuidedProject({ ...data, steps })
   const project = await db.guidedProject.create({
@@ -105,23 +111,50 @@ adminRouter.put("/projects/:id", async (req, res) => {
     return
   }
   const { steps, ...data } = parsed.data
+  if (steps) {
+    const orders = steps.map((st) => st.order)
+    if (new Set(orders).size !== orders.length) {
+      res.status(400).json({ error: "Ordres d'étapes dupliqués — chaque étape doit avoir un ordre unique." })
+      return
+    }
+  }
 
   const updated = await db.$transaction(async (tx) => {
     if (steps) {
-      // Mise à jour différentielle par `order` : supprimer/recréer cascaderait
-      // sur la progression des apprenants même pour les étapes inchangées.
+      // Mise à jour différentielle par identité stable (id round-trippé par l'éditeur) :
+      // supprimer/recréer cascaderait sur la progression des apprenants même pour les
+      // étapes inchangées, et matcher par position attribuerait les validations aux
+      // mauvaises étapes en cas de réordonnancement.
       const existingSteps = await tx.projectStep.findMany({ where: { projectId: existing.id } })
-      const byOrder = new Map(existingSteps.map((s) => [s.order, s]))
-      const incomingOrders = new Set(steps.map((s) => s.order))
+      const byId = new Map(existingSteps.map((s) => [s.id, s]))
+      const claimed = new Set<string>()
+      const toNullable = (step: (typeof steps)[number]) => ({
+        order: step.order,
+        title: step.title,
+        why: step.why,
+        instructions: step.instructions,
+        expectedResult: step.expectedResult,
+        hint: step.hint ?? null,
+        solution: step.solution ?? null,
+        checkCommand: step.checkCommand ?? null,
+        checkFiles: step.checkFiles ?? undefined,
+        checkTimeoutMs: step.checkTimeoutMs ?? 30000,
+        isExercise: step.isExercise,
+      })
       for (const step of steps) {
-        const current = byOrder.get(step.order)
+        // 1. match par id si fourni ; 2. sinon par order uniquement si la ligne n'est
+        // pas déjà revendiquée par un match par id (évite le double-claim en réordonnancement)
+        const byIdMatch = step.id ? byId.get(step.id) : undefined
+        const byOrderMatch = existingSteps.find((s) => s.order === step.order && !claimed.has(s.id))
+        const current = byIdMatch ?? byOrderMatch
         if (current) {
-          await tx.projectStep.update({ where: { id: current.id }, data: { ...step, projectId: undefined } })
+          claimed.add(current.id)
+          await tx.projectStep.update({ where: { id: current.id }, data: toNullable(step) })
         } else {
-          await tx.projectStep.create({ data: { ...step, projectId: existing.id } })
+          await tx.projectStep.create({ data: { ...toNullable(step), projectId: existing.id } })
         }
       }
-      for (const stale of existingSteps.filter((s) => !incomingOrders.has(s.order))) {
+      for (const stale of existingSteps.filter((s) => !claimed.has(s.id))) {
         await tx.projectStep.delete({ where: { id: stale.id } })
       }
     }
@@ -251,6 +284,7 @@ learnerRouter.get("/:code", async (req, res) => {
       steps: project.steps.map((s) => stripStepSecrets(s, passedStepIds.has(s.id))),
     },
     progress: progress ?? null,
+    userId: req.user!.userId,
   })
 })
 

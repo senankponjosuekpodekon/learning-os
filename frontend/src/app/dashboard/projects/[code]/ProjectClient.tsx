@@ -38,6 +38,8 @@ export default function ProjectClient({ code }: Props) {
   const [output, setOutput] = useState("")
   const [checking, setChecking] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loaded, setLoaded] = useState(false)
+  const [ownerId, setOwnerId] = useState("")
   const [error, setError] = useState("")
 
   const activeStep = useMemo(() => project?.steps.find((step) => step.order === activeOrder) ?? project?.steps[0], [project, activeOrder])
@@ -50,15 +52,18 @@ export default function ProjectClient({ code }: Props) {
       const data = await res.json()
       setProject(data.project)
       // Le workspace survit au refresh en localStorage (projet = une séance, pas d'état serveur).
+      // La clé inclut le userId : sur un navigateur partagé, un autre compte ne récupère pas tes fichiers.
       let restored: WorkspaceFile[] | null = null
       try {
-        const saved = window.localStorage.getItem(`los-workspace-${code}`)
+        const saved = window.localStorage.getItem(`los-workspace-${code}-${data.userId}`)
         if (saved) {
           const parsed = JSON.parse(saved) as WorkspaceFile[]
           if (Array.isArray(parsed) && parsed.every((f) => typeof f.path === "string" && typeof f.content === "string")) restored = parsed
         }
       } catch { /* stockage indisponible : on repart du starter */ }
       setFiles(restored ?? Object.entries(data.project.starterFiles ?? {}).map(([path, content]) => ({ path, content: String(content) })))
+      setOwnerId(data.userId ?? "")
+      setLoaded(true)
       setPassed(new Set((data.progress?.steps ?? []).filter((s: { passed: boolean }) => s.passed).map((s: { stepId: string }) => s.stepId)))
       if (!data.progress) await apiFetch(`/api/projects/${code}/start`, { method: "POST" })
     } catch (err) {
@@ -71,16 +76,25 @@ export default function ProjectClient({ code }: Props) {
   useEffect(() => { void load() }, [code])
 
   useEffect(() => {
-    if (!loading) {
-      try { window.localStorage.setItem(`los-workspace-${code}`, JSON.stringify(files)) } catch { /* quota */ }
+    // Gate sur `loaded` : si le fetch échoue, on ne doit pas écraser la sauvegarde avec un workspace vide.
+    if (loaded && ownerId) {
+      try { window.localStorage.setItem(`los-workspace-${code}-${ownerId}`, JSON.stringify(files)) } catch { /* quota */ }
     }
-  }, [files, code, loading])
+  }, [files, code, ownerId, loaded])
 
   function addFile() {
     const path = window.prompt("Chemin du fichier (ex. index.js)")
     if (!path?.trim() || path.includes("..") || path.startsWith("/")) return
-    if (files.some((f) => f.path === path.trim())) return
-    setFiles((current) => [...current, { path: path.trim(), content: "" }])
+    const clean = path.trim().replace(/^\/+/, "")
+    const conflict = files.some((f) =>
+      f.path === clean || f.path.startsWith(`${clean}/`) || clean.startsWith(`${f.path}/`)
+    )
+    if (conflict) return
+    setFiles((current) => [...current, { path: clean, content: "" }])
+  }
+
+  function removeFile(path: string) {
+    setFiles((current) => current.filter((f) => f.path !== path))
   }
 
   async function checkStep() {
@@ -107,7 +121,7 @@ export default function ProjectClient({ code }: Props) {
   }
 
   async function reset() {
-    try { window.localStorage.removeItem(`los-workspace-${code}`) } catch { /* noop */ }
+    try { window.localStorage.removeItem(`los-workspace-${code}-${ownerId}`) } catch { /* noop */ }
     await apiFetch(`/api/projects/${code}/reset`, { method: "POST" })
     await load()
     setOutput("")
@@ -149,7 +163,7 @@ export default function ProjectClient({ code }: Props) {
               <button onClick={addFile} className="ml-auto rounded-md border border-white/20 px-2 py-1 text-xs text-white/80 hover:bg-white/10">+ Fichier</button></div>
             <div className="flex-1 overflow-auto p-4">
               {files.length === 0 && <p className="text-sm text-white/50">Le starter sera injecté ici. Ajoute un fichier pour commencer.</p>}
-              {files.map((file, index) => <div key={file.path} className="mb-4"><label className="mb-1 block font-mono text-xs text-white/60">{file.path}</label><textarea value={file.content} onChange={(event) => setFiles((current) => current.map((item, i) => i === index ? { ...item, content: event.target.value } : item))} spellCheck={false} className="min-h-32 w-full resize-y rounded-lg border bg-black/30 p-3 font-mono text-sm text-white outline-none focus:border-indigo-400" /></div>)}
+              {files.map((file, index) => <div key={file.path} className="mb-4"><div className="mb-1 flex items-center justify-between"><label className="block font-mono text-xs text-white/60">{file.path}</label><button onClick={() => removeFile(file.path)} className="text-xs text-white/40 hover:text-red-400">supprimer</button></div><textarea value={file.content} onChange={(event) => setFiles((current) => current.map((item, i) => i === index ? { ...item, content: event.target.value } : item))} spellCheck={false} className="min-h-32 w-full resize-y rounded-lg border bg-black/30 p-3 font-mono text-sm text-white outline-none focus:border-indigo-400" /></div>)}
               {output && <pre className="mt-4 whitespace-pre-wrap rounded-lg border border-white/10 bg-black/40 p-3 font-mono text-xs text-white/80">{output}</pre>}
             </div>
           </section>

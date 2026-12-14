@@ -51,10 +51,6 @@ ALTER TYPE "ModuleStatus" ADD VALUE 'VALIDATED';
 -- the enum.
 
 
-ALTER TYPE "ReviewStatus" ADD VALUE 'PENDING';
-ALTER TYPE "ReviewStatus" ADD VALUE 'PASSED';
-ALTER TYPE "ReviewStatus" ADD VALUE 'FAILED';
-ALTER TYPE "ReviewStatus" ADD VALUE 'NOT_REQUIRED';
 
 -- AlterEnum
 -- This migration adds more than one value to an enum.
@@ -64,8 +60,6 @@ ALTER TYPE "ReviewStatus" ADD VALUE 'NOT_REQUIRED';
 -- the enum.
 
 
-ALTER TYPE "SubmissionStatus" ADD VALUE 'LATE';
-ALTER TYPE "SubmissionStatus" ADD VALUE 'MISSING';
 
 -- AlterTable
 ALTER TABLE "certificates" ADD COLUMN     "enrollmentId" TEXT,
