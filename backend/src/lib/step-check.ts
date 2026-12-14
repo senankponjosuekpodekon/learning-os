@@ -55,26 +55,33 @@ export async function runStepCheck(params: {
 
   const workspaceRoot = await mkdtemp(join(tmpdir(), "los-stepcheck-"))
   try {
+    // Deux étapes de staging distinctes : une erreur sur les fichiers APPRENANT
+    // est un diagnostic sûr à renvoyer (elle ne dépend que de son input), mais une
+    // erreur sur les fichiers CACHÉS révélerait leur layout (oracle par collision
+    // de chemins) — elle est donc masquée comme un échec d'exécution.
     try {
-    for (const file of params.files) {
-      const target = join(workspaceRoot, normalize(file.path))
-      await mkdir(dirname(target), { recursive: true })
-      await writeFile(target, file.content ?? "", "utf8")
-    }
-    // Tests cachés : écrits après les fichiers apprenant — en cas de collision
-    // le test serveur écrase la version de l'apprenant (anti-triche).
-    for (const file of params.checkFiles ?? []) {
-      const normalized = normalize(file.path)
-      if (normalized.startsWith("..") || normalized.startsWith("/")) continue
-      const target = join(workspaceRoot, normalized)
-      await mkdir(dirname(target), { recursive: true })
-      await writeFile(target, file.content ?? "", "utf8")
-    }
-
+      for (const file of params.files) {
+        const target = join(workspaceRoot, normalize(file.path))
+        await mkdir(dirname(target), { recursive: true })
+        await writeFile(target, file.content ?? "", "utf8")
+      }
     } catch {
       // Chemins en conflit (ex. "a" fichier et "a/b") ou écriture impossible :
       // l'erreur ne doit jamais remonter en rejection non gérée dans Express 4.
       return { passed: false, output: "Workspace invalide : chemins en conflit ou illisibles.", durationMs: 0, workspaceError: true }
+    }
+    try {
+      // Tests cachés : écrits après les fichiers apprenant — en cas de collision
+      // le test serveur écrase la version de l'apprenant (anti-triche).
+      for (const file of params.checkFiles ?? []) {
+        const normalized = normalize(file.path)
+        if (normalized.startsWith("..") || normalized.startsWith("/")) continue
+        const target = join(workspaceRoot, normalized)
+        await mkdir(dirname(target), { recursive: true })
+        await writeFile(target, file.content ?? "", "utf8")
+      }
+    } catch {
+      return { passed: false, output: "La vérification n'a pas pu être préparée.", durationMs: 0 }
     }
     const results = await executeScriptsInPreparedDir(workspaceRoot, [
       { name: "step-check", command: params.checkCommand, timeoutMs: params.timeoutMs, image: params.image },
