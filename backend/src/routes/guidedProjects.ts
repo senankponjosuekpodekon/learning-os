@@ -178,14 +178,16 @@ adminRouter.put("/projects/:id", async (req, res) => {
       for (const [i, u] of updates.entries()) {
         await tx.projectStep.update({ where: { id: u.rowId }, data: { order: -(i + 1) } })
       }
+      // Les lignes obsolètes doivent être supprimées AVANT les écritures finales :
+      // elles occupent encore leurs ordres positifs pendant le parking négatif.
+      for (const stale of existingSteps.filter((s) => !claimed.has(s.id))) {
+        await tx.projectStep.delete({ where: { id: stale.id } })
+      }
       for (const u of updates) {
         await tx.projectStep.update({ where: { id: u.rowId }, data: u.data })
       }
       for (const data of creates) {
         await tx.projectStep.create({ data: { ...data, projectId: existing.id } })
-      }
-      for (const stale of existingSteps.filter((s) => !claimed.has(s.id))) {
-        await tx.projectStep.delete({ where: { id: stale.id } })
       }
     }
     return tx.guidedProject.update({
@@ -203,7 +205,20 @@ adminRouter.put("/projects/:id", async (req, res) => {
     nextProjectId: updated.nextProjectId,
     steps: updated.steps,
   })
-  res.json({ project: updated, lintIssues })
+  // Un projet publié ne doit jamais redevenir incomplétable : si l'édition casse
+  // le lint, on le dépublie automatiquement plutôt que de laisser les apprenants
+  // sur un projet impossible à finir.
+  let autoUnpublished = false
+  if (updated.status === "PUBLISHED" && lintIssues.length > 0) {
+    await db.guidedProject.update({ where: { id: updated.id }, data: { status: "IN_REVIEW" } })
+    updated.status = "IN_REVIEW"
+    autoUnpublished = true
+  }
+  res.json({
+    project: updated,
+    lintIssues,
+    ...(autoUnpublished ? { warning: "L'édition ne passe plus le lint éditorial — le projet a été repassé en relecture." } : {}),
+  })
 })
 
 // Lint à la demande (l'éditeur affiche les problèmes avant publication)
@@ -360,6 +375,11 @@ learnerRouter.post("/:code/steps/:order/check", async (req, res) => {
   checksInFlight.add(userId)
   try {
     await handleStepCheck(req, res)
+  } catch (err) {
+    // Express 4 ne capture pas les rejections async — sans ce filet, une erreur
+    // inattendue dans le check peut terminer le processus.
+    logger.error("[STEP_CHECK]", { error: err instanceof Error ? err.message : String(err) })
+    if (!res.headersSent) res.status(500).json({ error: "Erreur interne pendant la vérification." })
   } finally {
     checksInFlight.delete(userId)
   }
@@ -425,8 +445,11 @@ async function handleStepCheck(req: Request, res: Response) {
 
   if (result.passed) {
     const allSteps = await db.projectStepProgress.findMany({ where: { progressId: progress.id } })
-    const stepIdsWithCheck = new Set(project.steps.filter((s) => s.checkCommand).map((s) => s.id))
-    const allPassed = allSteps.filter((s) => stepIdsWithCheck.has(s.stepId)).every((s) => s.passed)
+    const passedIds = new Set(allSteps.filter((s) => s.passed).map((s) => s.stepId))
+    const checkedSteps = project.steps.filter((s) => s.checkCommand)
+    // Complétion = TOUTES les étapes à check du projet actuel sont passées —
+    // y compris celles ajoutées après le démarrage et jamais tentées.
+    const allPassed = checkedSteps.length > 0 && checkedSteps.every((s) => passedIds.has(s.id))
     const maxOrder = Math.max(...project.steps.map((s) => s.order))
     await db.guidedProjectProgress.update({
       where: { id: progress.id },

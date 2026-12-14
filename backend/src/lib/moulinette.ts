@@ -23,7 +23,7 @@ const DANGEROUS_PATTERNS = [
   /\bbash\s+-i\b|\bsh\s+-i\b/,
 ]
 
-function validateMoulinetteCommand(command: string): { ok: true } | { ok: false; reason: string } {
+export function validateMoulinetteCommand(command: string): { ok: true } | { ok: false; reason: string } {
   const trimmed = command.trim()
   if (!trimmed) return { ok: false, reason: "Commande vide." }
   if (trimmed.length > MAX_COMMAND_LENGTH) return { ok: false, reason: "Commande trop longue." }

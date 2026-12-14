@@ -7,6 +7,8 @@
 // - le dernier tiers doit contenir au moins un exercice ouvert (fade anti-copycat)
 // - un prochain projet concret est requis pour publier
 
+import { validateMoulinetteCommand } from "./moulinette"
+
 export type LintInput = {
   title: string
   promise: string
@@ -56,6 +58,19 @@ export function lintGuidedProject(project: LintInput): LintIssue[] {
   const steps = [...project.steps].sort((a, b) => a.order - b.order)
   if (steps.length < 3) {
     issues.push({ code: "TOO_FEW_STEPS", message: "Un guided project a au moins 3 étapes." })
+  }
+
+  for (const step of steps) {
+    if (step.checkCommand?.trim()) {
+      const validation = validateMoulinetteCommand(step.checkCommand)
+      if (!validation.ok) {
+        issues.push({
+          code: "CHECK_UNRUNNABLE",
+          message: `Le check de l'étape ${step.order} sera refusé par le sandbox (${validation.reason}) — aucun apprenant ne pourra le passer.`,
+          stepOrder: step.order,
+        })
+      }
+    }
   }
 
   const hasCheck = steps.some((s) => s.checkCommand?.trim())

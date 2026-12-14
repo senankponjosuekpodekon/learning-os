@@ -52,6 +52,7 @@ export async function runStepCheck(params: {
 
   const workspaceRoot = await mkdtemp(join(tmpdir(), "los-stepcheck-"))
   try {
+    try {
     for (const file of params.files) {
       const target = join(workspaceRoot, normalize(file.path))
       await mkdir(dirname(target), { recursive: true })
@@ -67,6 +68,11 @@ export async function runStepCheck(params: {
       await writeFile(target, file.content ?? "", "utf8")
     }
 
+    } catch {
+      // Chemins en conflit (ex. "a" fichier et "a/b") ou écriture impossible :
+      // l'erreur ne doit jamais remonter en rejection non gérée dans Express 4.
+      return { passed: false, output: "Workspace invalide : chemins en conflit ou illisibles.", durationMs: 0 }
+    }
     const results = await executeScriptsInPreparedDir(workspaceRoot, [
       { name: "step-check", command: params.checkCommand, timeoutMs: params.timeoutMs, image: params.image },
     ])
