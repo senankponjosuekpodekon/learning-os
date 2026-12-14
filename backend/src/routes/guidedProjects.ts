@@ -140,7 +140,7 @@ adminRouter.put("/projects/:id", async (req, res) => {
         expectedResult: step.expectedResult,
         hint: step.hint ?? null,
         solution: step.solution ?? null,
-        checkCommand: step.checkCommand ?? null,
+        checkCommand: step.checkCommand?.trim() || null,
         checkFiles: step.checkFiles ?? undefined,
         checkTimeoutMs: step.checkTimeoutMs ?? 30000,
         isExercise: step.isExercise,
@@ -402,7 +402,7 @@ async function handleStepCheck(req: Request, res: Response) {
     res.status(404).json({ error: "Étape introuvable." })
     return
   }
-  if (!step.checkCommand) {
+  if (!step.checkCommand?.trim()) {
     res.status(409).json({ error: "Cette étape n'a pas de vérification automatique." })
     return
   }
@@ -446,7 +446,7 @@ async function handleStepCheck(req: Request, res: Response) {
   if (result.passed) {
     const allSteps = await db.projectStepProgress.findMany({ where: { progressId: progress.id } })
     const passedIds = new Set(allSteps.filter((s) => s.passed).map((s) => s.stepId))
-    const checkedSteps = project.steps.filter((s) => s.checkCommand)
+    const checkedSteps = project.steps.filter((s) => s.checkCommand?.trim())
     // Complétion = TOUTES les étapes à check du projet actuel sont passées —
     // y compris celles ajoutées après le démarrage et jamais tentées.
     const allPassed = checkedSteps.length > 0 && checkedSteps.every((s) => passedIds.has(s.id))
