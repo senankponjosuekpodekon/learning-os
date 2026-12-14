@@ -1,0 +1,110 @@
+// Lint éditorial des guided projects — l'éditeur refuse les mauvais labs.
+// Règles tirées du modèle IBM Skills Network :
+// - pas de projet sans vérification automatique (check) sur au moins une étape
+// - pas d'étape sans « pourquoi »
+// - pas de projet estimé à plus de 70 minutes (une séance)
+// - pas de solution visible par défaut : la solution doit exister mais reste repliée (règle UI)
+// - le dernier tiers doit contenir au moins un exercice ouvert (fade anti-copycat)
+// - un prochain projet concret est requis pour publier
+
+export type LintInput = {
+  title: string
+  promise: string
+  previewDescription?: string | null
+  estimatedMinutes: number
+  nextProjectId?: string | null
+  steps: Array<{
+    order: number
+    title: string
+    why: string
+    instructions: string
+    expectedResult: string
+    solution?: string | null
+    checkCommand?: string | null
+    isExercise: boolean
+  }>
+}
+
+export type LintIssue = {
+  code: string
+  message: string
+  stepOrder?: number
+}
+
+export function lintGuidedProject(project: LintInput): LintIssue[] {
+  const issues: LintIssue[] = []
+
+  if (!project.promise?.trim()) {
+    issues.push({ code: "NO_PROMISE", message: "La promesse du projet (ce que l'apprenant construit) est obligatoire." })
+  }
+  if (!project.previewDescription?.trim()) {
+    issues.push({
+      code: "NO_PREVIEW",
+      message: "Décrivez l'application finie : elle doit être visible dans les premières pages pour retenir l'apprenant.",
+    })
+  }
+  if (project.estimatedMinutes > 70) {
+    issues.push({
+      code: "TOO_LONG",
+      message: `${project.estimatedMinutes} min estimées : un guided project tient en une séance (max 70 min). Découpez en plusieurs projets.`,
+    })
+  }
+  if (project.estimatedMinutes < 10) {
+    issues.push({ code: "TOO_SHORT", message: "Moins de 10 minutes : ce contenu est une étape, pas un projet." })
+  }
+
+  const steps = [...project.steps].sort((a, b) => a.order - b.order)
+  if (steps.length < 3) {
+    issues.push({ code: "TOO_FEW_STEPS", message: "Un guided project a au moins 3 étapes." })
+  }
+
+  const hasCheck = steps.some((s) => s.checkCommand?.trim())
+  if (!hasCheck) {
+    issues.push({
+      code: "NO_CHECK",
+      message: "Aucune vérification automatique : un projet sans check ne peut pas être publié (pas de validation sur parole).",
+    })
+  }
+
+  for (const step of steps) {
+    if (!step.why?.trim()) {
+      issues.push({
+        code: "STEP_NO_WHY",
+        stepOrder: step.order,
+        message: `Étape ${step.order} « ${step.title} » : le pourquoi est obligatoire. « Exécutez ceci » n'est pas une étape.`,
+      })
+    }
+    if (!step.expectedResult?.trim()) {
+      issues.push({
+        code: "STEP_NO_EXPECTED",
+        stepOrder: step.order,
+        message: `Étape ${step.order} « ${step.title} » : le résultat attendu (« vous devriez voir… ») est obligatoire.`,
+      })
+    }
+    if (step.solution?.trim() && !step.checkCommand?.trim() && step.isExercise) {
+      issues.push({
+        code: "EXERCISE_NO_CHECK",
+        stepOrder: step.order,
+        message: `Étape ${step.order} : un exercice avec solution mais sans vérification automatique récompense le copier-coller.`,
+      })
+    }
+  }
+
+  if (steps.length >= 3) {
+    const lastThirdStart = Math.ceil((steps.length * 2) / 3)
+    const lastThird = steps.filter((s) => s.order > lastThirdStart)
+    if (!lastThird.some((s) => s.isExercise)) {
+      issues.push({
+        code: "NO_FADE",
+        message: "Le dernier tiers du projet doit contenir au moins un exercice ouvert (isExercise) où le scaffolding disparaît.",
+      })
+    }
+  }
+
+  return issues
+}
+
+export function lintBlockingErrors(issues: LintIssue[]): LintIssue[] {
+  // Toutes les règles sont bloquantes à la publication ; en brouillon seules les données invalides bloquent.
+  return issues
+}

@@ -1,4 +1,5 @@
 "use client"
+import { pollGenerationJob } from "@/lib/generation-job"
 import { apiFetch } from "@/lib/api"
 
 import { useTranslations } from "next-intl"
@@ -98,7 +99,8 @@ export default function GenerateTrackClient({ domains, prefill }: { domains: Dom
         setError(data.error ?? t("save_error"))
         setStatus("error")
       } else {
-        setResult(data)
+        const job = await pollGenerationJob(data.jobId)
+        setResult(job.result as typeof result)
         setStatus("done")
       }
     } catch {

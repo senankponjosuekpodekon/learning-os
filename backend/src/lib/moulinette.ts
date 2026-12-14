@@ -549,3 +549,24 @@ function parseGithubUrl(url: string): { owner: string; repo: string; ref?: strin
     return null
   }
 }
+
+// Exécute les scripts dans un dossier déjà préparé (ex. workspace de guided project
+// matérialisé par le client). Ne supprime pas le dossier : le caller en est propriétaire.
+export async function executeScriptsInPreparedDir(
+  projectDir: string,
+  scripts: SandboxScript[],
+  onEvent?: EventHandler
+): Promise<SandboxScriptResult[]> {
+  const results: SandboxScriptResult[] = []
+  for (const script of scripts) {
+    onEvent?.({ type: "SCRIPT_START", script: script.name })
+    const result = await runScriptInSandbox(projectDir, script)
+    results.push(result)
+    onEvent?.({ type: "SCRIPT_RESULT", script: script.name, success: result.passed, output: result.output, weight: result.weight, durationMs: result.durationMs })
+
+    if (!result.passed && script.stopOnFail !== false) {
+      break
+    }
+  }
+  return results
+}
