@@ -939,6 +939,7 @@ model ProjectStep {
   hint           String?
   solution       String?
   checkCommand   String? // script de vérification automatique (moulinette)
+  checkFiles     Json?   // tests cachés { path: content } injectés côté serveur après les fichiers apprenant — l'apprenant ne peut pas les écraser
   checkTimeoutMs Int     @default(30000)
   isExercise     Boolean @default(false) // le scaffolding disparaît : l'apprenant décide
   createdAt      DateTime @default(now())

@@ -27,6 +27,7 @@ const stepSchema = z.object({
   hint: z.string().optional(),
   solution: z.string().optional(),
   checkCommand: z.string().optional(),
+  checkFiles: z.record(z.string(), z.string()).optional(),
   checkTimeoutMs: z.number().int().min(1000).max(120000).optional(),
   isExercise: z.boolean().default(false),
 })
@@ -192,12 +193,13 @@ const projectLearnerSelect = {
 } as const
 
 // Strippe les solutions/hints côté serveur — jamais envoyés au client avant la validation.
-function stripStepSecrets<T extends { hint: string | null; solution: string | null; checkCommand: string | null; passed?: boolean }>(step: T, revealed: boolean) {
+function stripStepSecrets<T extends { hint: string | null; solution: string | null; checkCommand: string | null; checkFiles?: unknown; passed?: boolean }>(step: T, revealed: boolean) {
   return {
     ...step,
     hint: revealed ? step.hint : null,
     solution: null, // la solution n'est jamais envoyée brute : débloquée côté serveur après N tentatives — v1 : jamais
     checkCommand: null, // le test reste caché (anti-copycat)
+    checkFiles: null, // les tests cachés ne quittent jamais le serveur
   }
 }
 
@@ -288,9 +290,16 @@ router.post("/projects/:code/steps/:order/check", async (req, res) => {
     return
   }
 
+  const hiddenFiles = Array.isArray(step.checkFiles)
+    ? (step.checkFiles as Array<{ path: string; content: string }>)
+    : step.checkFiles && typeof step.checkFiles === "object"
+      ? Object.entries(step.checkFiles as Record<string, string>).map(([path, content]) => ({ path, content: String(content) }))
+      : []
+
   const result = await runStepCheck({
     files: parsed.data.files,
     checkCommand: step.checkCommand,
+    checkFiles: hiddenFiles,
     timeoutMs: step.checkTimeoutMs,
   })
 

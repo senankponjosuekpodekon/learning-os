@@ -45,6 +45,7 @@ CREATE TABLE "project_steps" (
     "hint" TEXT,
     "solution" TEXT,
     "checkCommand" TEXT,
+    "checkFiles" JSONB,
     "checkTimeoutMs" INTEGER NOT NULL DEFAULT 30000,
     "isExercise" BOOLEAN NOT NULL DEFAULT false,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

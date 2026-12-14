@@ -41,6 +41,7 @@ function validateWorkspaceFiles(files: WorkspaceFile[]): { ok: true } | { ok: fa
 export async function runStepCheck(params: {
   files: WorkspaceFile[]
   checkCommand: string
+  checkFiles?: WorkspaceFile[]
   timeoutMs?: number
   image?: string
 }): Promise<StepCheckResult> {
@@ -53,6 +54,15 @@ export async function runStepCheck(params: {
   try {
     for (const file of params.files) {
       const target = join(workspaceRoot, normalize(file.path))
+      await mkdir(dirname(target), { recursive: true })
+      await writeFile(target, file.content ?? "", "utf8")
+    }
+    // Tests cachés : écrits après les fichiers apprenant — en cas de collision
+    // le test serveur écrase la version de l'apprenant (anti-triche).
+    for (const file of params.checkFiles ?? []) {
+      const normalized = normalize(file.path)
+      if (normalized.startsWith("..") || normalized.startsWith("/")) continue
+      const target = join(workspaceRoot, normalized)
       await mkdir(dirname(target), { recursive: true })
       await writeFile(target, file.content ?? "", "utf8")
     }
