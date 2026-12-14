@@ -93,7 +93,15 @@ adminRouter.post("/projects", async (req, res) => {
       runtime: data.runtime ?? "WEBCONTAINER",
       createdById: req.user!.userId,
       status: "DRAFT",
-      steps: { create: steps },
+      steps: {
+        create: steps.map(({ id: _id, ...step }) => ({
+          ...step,
+          hint: step.hint ?? null,
+          solution: step.solution ?? null,
+          checkCommand: step.checkCommand?.trim() || null,
+          checkFiles: step.checkFiles ?? undefined,
+        })),
+      },
     },
     include: { steps: { orderBy: { order: "asc" } } },
   })
