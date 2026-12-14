@@ -443,7 +443,9 @@ async function handleStepCheck(req: Request, res: Response) {
   // n'est jamais renvoyée — du code apprenant exécuté par le check pourrait y
   // copier le contenu des fichiers cachés. L'apprenant garde réussi/échoué.
   const hasHiddenTests = hiddenFiles.length > 0
-  const result = hasHiddenTests
+  // Les erreurs de workspace surviennent avant toute exécution de code apprenant :
+  // aucun risque d'exfiltration, on garde le diagnostic précis.
+  const result = hasHiddenTests && !rawResult.workspaceError
     ? {
         ...rawResult,
         output: rawResult.passed

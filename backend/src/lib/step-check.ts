@@ -19,6 +19,9 @@ export type StepCheckResult = {
   passed: boolean
   output: string
   durationMs: number
+  // true quand l'échec vient de la validation du workspace AVANT toute exécution :
+  // la sortie ne peut alors contenir aucun contenu exfiltré, elle est sûre à renvoyer.
+  workspaceError?: boolean
 }
 
 function validateWorkspaceFiles(files: WorkspaceFile[]): { ok: true } | { ok: false; reason: string } {
@@ -47,7 +50,7 @@ export async function runStepCheck(params: {
 }): Promise<StepCheckResult> {
   const validation = validateWorkspaceFiles(params.files)
   if (!validation.ok) {
-    return { passed: false, output: validation.reason, durationMs: 0 }
+    return { passed: false, output: validation.reason, durationMs: 0, workspaceError: true }
   }
 
   const workspaceRoot = await mkdtemp(join(tmpdir(), "los-stepcheck-"))
@@ -71,7 +74,7 @@ export async function runStepCheck(params: {
     } catch {
       // Chemins en conflit (ex. "a" fichier et "a/b") ou écriture impossible :
       // l'erreur ne doit jamais remonter en rejection non gérée dans Express 4.
-      return { passed: false, output: "Workspace invalide : chemins en conflit ou illisibles.", durationMs: 0 }
+      return { passed: false, output: "Workspace invalide : chemins en conflit ou illisibles.", durationMs: 0, workspaceError: true }
     }
     const results = await executeScriptsInPreparedDir(workspaceRoot, [
       { name: "step-check", command: params.checkCommand, timeoutMs: params.timeoutMs, image: params.image },
