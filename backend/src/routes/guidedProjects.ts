@@ -28,10 +28,12 @@ const stepSchema = z.object({
   why: z.string().default(""),
   instructions: z.string().min(1),
   expectedResult: z.string().default(""),
-  hint: z.string().optional(),
-  solution: z.string().optional(),
-  checkCommand: z.string().optional(),
-  checkFiles: z.record(z.string(), z.string()).optional(),
+  // nullish : l'API renvoie null pour les champs absents — l'éditeur doit pouvoir
+  // re-poster la réponse telle quelle sans se prendre un 400.
+  hint: z.string().nullish(),
+  solution: z.string().nullish(),
+  checkCommand: z.string().nullish(),
+  checkFiles: z.record(z.string(), z.string()).nullish(),
   checkTimeoutMs: z.number().int().min(1000).max(120000).optional(),
   isExercise: z.boolean().default(false),
 })
