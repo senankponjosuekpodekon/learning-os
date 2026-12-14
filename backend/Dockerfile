@@ -11,6 +11,8 @@ RUN npm ci
 
 # Copy backend Prisma schema (url/directUrl déjà injectés) et générer le client
 COPY backend/prisma ./prisma
+# Migrations racine : prisma migrate deploy les lit à côté du schéma au démarrage du conteneur
+COPY prisma/migrations ./prisma/migrations
 RUN DATABASE_URL=postgresql://placeholder:placeholder@localhost:5432/placeholder DIRECT_URL=postgresql://placeholder:placeholder@localhost:5432/placeholder npx prisma generate --schema=./prisma/schema.prisma
 
 # Copy source and build
