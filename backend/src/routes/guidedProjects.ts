@@ -1,14 +1,17 @@
-import { Router } from "express"
+import { Router, type Request, type Response } from "express"
 import { z } from "zod"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { lintGuidedProject } from "../lib/project-lint"
 import { runStepCheck } from "../lib/step-check"
+import { hitRateLimit } from "../lib/rate-limit"
 import { logger } from "../lib/logger"
 
-const router = Router()
+const adminRouter = Router()
+const learnerRouter = Router()
 
-router.use(authMiddleware)
+adminRouter.use(authMiddleware)
+learnerRouter.use(authMiddleware)
 
 const STAFF_ROLES = ["ADMIN", "SUPER_ADMIN", "PEDAGOGUE"]
 
@@ -48,7 +51,7 @@ const projectSchema = z.object({
 
 // ─── Staff : CRUD + lint + publication ───────────────────────────────────────
 
-router.get("/admin/projects", async (req, res) => {
+adminRouter.get("/projects", async (req, res) => {
   if (!isStaff(req.user?.role)) {
     res.status(403).json({ error: "Non autorisé." })
     return
@@ -60,7 +63,7 @@ router.get("/admin/projects", async (req, res) => {
   res.json({ projects })
 })
 
-router.post("/admin/projects", async (req, res) => {
+adminRouter.post("/projects", async (req, res) => {
   if (!isStaff(req.user?.role)) {
     res.status(403).json({ error: "Non autorisé." })
     return
@@ -86,7 +89,7 @@ router.post("/admin/projects", async (req, res) => {
   res.status(201).json({ project, lintIssues })
 })
 
-router.put("/admin/projects/:id", async (req, res) => {
+adminRouter.put("/projects/:id", async (req, res) => {
   if (!isStaff(req.user?.role)) {
     res.status(403).json({ error: "Non autorisé." })
     return
@@ -105,8 +108,22 @@ router.put("/admin/projects/:id", async (req, res) => {
 
   const updated = await db.$transaction(async (tx) => {
     if (steps) {
-      await tx.projectStep.deleteMany({ where: { projectId: existing.id } })
-      await tx.projectStep.createMany({ data: steps.map((s) => ({ ...s, projectId: existing.id })) })
+      // Mise à jour différentielle par `order` : supprimer/recréer cascaderait
+      // sur la progression des apprenants même pour les étapes inchangées.
+      const existingSteps = await tx.projectStep.findMany({ where: { projectId: existing.id } })
+      const byOrder = new Map(existingSteps.map((s) => [s.order, s]))
+      const incomingOrders = new Set(steps.map((s) => s.order))
+      for (const step of steps) {
+        const current = byOrder.get(step.order)
+        if (current) {
+          await tx.projectStep.update({ where: { id: current.id }, data: { ...step, projectId: undefined } })
+        } else {
+          await tx.projectStep.create({ data: { ...step, projectId: existing.id } })
+        }
+      }
+      for (const stale of existingSteps.filter((s) => !incomingOrders.has(s.order))) {
+        await tx.projectStep.delete({ where: { id: stale.id } })
+      }
     }
     return tx.guidedProject.update({
       where: { id: existing.id },
@@ -127,7 +144,7 @@ router.put("/admin/projects/:id", async (req, res) => {
 })
 
 // Lint à la demande (l'éditeur affiche les problèmes avant publication)
-router.post("/admin/projects/:id/lint", async (req, res) => {
+adminRouter.post("/projects/:id/lint", async (req, res) => {
   if (!isStaff(req.user?.role)) {
     res.status(403).json({ error: "Non autorisé." })
     return
@@ -145,7 +162,7 @@ router.post("/admin/projects/:id/lint", async (req, res) => {
 
 // Publication refusée si le lint trouve des problèmes — l'éditeur ne peut pas
 // produire un mauvais lab. Transition vers IN_REVIEW libre, PUBLISHED gateé.
-router.post("/admin/projects/:id/publish", async (req, res) => {
+adminRouter.post("/projects/:id/publish", async (req, res) => {
   if (!isStaff(req.user?.role)) {
     res.status(403).json({ error: "Non autorisé." })
     return
@@ -167,7 +184,7 @@ router.post("/admin/projects/:id/publish", async (req, res) => {
   res.json({ project: updated })
 })
 
-router.post("/admin/projects/:id/status", async (req, res) => {
+adminRouter.post("/projects/:id/status", async (req, res) => {
   if (!isStaff(req.user?.role)) {
     res.status(403).json({ error: "Non autorisé." })
     return
@@ -203,7 +220,7 @@ function stripStepSecrets<T extends { hint: string | null; solution: string | nu
   }
 }
 
-router.get("/projects", async (req, res) => {
+learnerRouter.get("/", async (req, res) => {
   const projects = await db.guidedProject.findMany({
     where: { status: "PUBLISHED" },
     select: { ...projectLearnerSelect, steps: { select: { id: true } } },
@@ -214,7 +231,7 @@ router.get("/projects", async (req, res) => {
   })
 })
 
-router.get("/projects/:code", async (req, res) => {
+learnerRouter.get("/:code", async (req, res) => {
   const project = await db.guidedProject.findUnique({
     where: { code: req.params.code },
     include: { steps: { orderBy: { order: "asc" } } },
@@ -237,7 +254,7 @@ router.get("/projects/:code", async (req, res) => {
   })
 })
 
-router.post("/projects/:code/start", async (req, res) => {
+learnerRouter.post("/:code/start", async (req, res) => {
   const project = await db.guidedProject.findUnique({ where: { code: req.params.code }, include: { steps: true } })
   if (!project || project.status !== "PUBLISHED") {
     res.status(404).json({ error: "Projet introuvable." })
@@ -260,7 +277,31 @@ const checkSchema = z.object({
   files: z.array(z.object({ path: z.string().min(1).max(500), content: z.string().max(600_000) })).min(1).max(200),
 })
 
-router.post("/projects/:code/steps/:order/check", async (req, res) => {
+// Verrou de concurrence par utilisateur : un check à la fois.
+// Sans ça, des requêtes parallèles lancent N conteneurs Docker — les limites
+// cpu/mémoire de la moulinette sont par conteneur, pas agrégées.
+const checksInFlight = new Set<string>()
+
+learnerRouter.post("/:code/steps/:order/check", async (req, res) => {
+  const userId = req.user!.userId
+  const limiter = await hitRateLimit({ identifier: `stepcheck:${userId}`, limit: 30, windowMs: 10 * 60_000 })
+  if (!limiter.ok) {
+    res.status(429).json({ error: "Trop de vérifications — réessaie dans quelques minutes." })
+    return
+  }
+  if (checksInFlight.has(userId)) {
+    res.status(409).json({ error: "Une vérification est déjà en cours — attends son résultat." })
+    return
+  }
+  checksInFlight.add(userId)
+  try {
+    await handleStepCheck(req, res)
+  } finally {
+    checksInFlight.delete(userId)
+  }
+})
+
+async function handleStepCheck(req: Request, res: Response) {
   const parsed = checkSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ error: "Workspace invalide." })
@@ -303,18 +344,20 @@ router.post("/projects/:code/steps/:order/check", async (req, res) => {
     timeoutMs: step.checkTimeoutMs,
   })
 
-  const stepProgress = progress.steps.find((s) => s.stepId === step.id)
-  if (stepProgress) {
-    await db.projectStepProgress.update({
-      where: { id: stepProgress.id },
-      data: {
-        attempts: { increment: 1 },
-        passed: stepProgress.passed || result.passed,
-        lastOutput: result.output.slice(0, 4000),
-        passedAt: result.passed && !stepProgress.passed ? new Date() : stepProgress.passedAt,
-      },
-    })
-  }
+  // L'étape peut avoir été ajoutée après le démarrage du projet par l'apprenant :
+  // on crée la ligne de progression à la volée plutôt que de perdre la validation.
+  const existingStepProgress = progress.steps.find((s) => s.stepId === step.id)
+  const stepProgress = existingStepProgress
+    ?? (await db.projectStepProgress.create({ data: { progressId: progress.id, stepId: step.id } }))
+  await db.projectStepProgress.update({
+    where: { id: stepProgress.id },
+    data: {
+      attempts: { increment: 1 },
+      passed: stepProgress.passed || result.passed,
+      lastOutput: result.output.slice(0, 4000),
+      passedAt: result.passed && !stepProgress.passed ? new Date() : stepProgress.passedAt,
+    },
+  })
 
   if (result.passed) {
     const allSteps = await db.projectStepProgress.findMany({ where: { progressId: progress.id } })
@@ -331,10 +374,10 @@ router.post("/projects/:code/steps/:order/check", async (req, res) => {
   }
 
   res.json({ passed: result.passed, output: result.output, durationMs: result.durationMs })
-})
+}
 
 // Reset rapide — le sandbox n'est que des fichiers, la progression repart à zéro.
-router.post("/projects/:code/reset", async (req, res) => {
+learnerRouter.post("/:code/reset", async (req, res) => {
   const project = await db.guidedProject.findUnique({ where: { code: req.params.code } })
   if (!project) {
     res.status(404).json({ error: "Projet introuvable." })
@@ -352,4 +395,5 @@ router.post("/projects/:code/reset", async (req, res) => {
   res.json({ success: true })
 })
 
-export default router
+export const guidedProjectsAdminRouter = adminRouter
+export const guidedProjectsLearnerRouter = learnerRouter

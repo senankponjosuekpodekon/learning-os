@@ -10,7 +10,7 @@ import { redis } from "./lib/redis"
 import { logger } from "./lib/logger"
 import { passport } from "./lib/passport"
 import adminGenerateRouter from "./routes/adminGenerate"
-import guidedProjectsRouter from "./routes/guidedProjects"
+import { guidedProjectsAdminRouter, guidedProjectsLearnerRouter } from "./routes/guidedProjects"
 import adminRouter from "./routes/admin"
 import authRouter from "./routes/auth"
 import careerStudioRouter from "./routes/career-studio"
@@ -117,7 +117,8 @@ app.get("/api/health", async (_req, res) => {
 
 app.use("/api/admin", adminRouter)
 app.use("/api/admin", adminGenerateRouter)
-app.use("/api", guidedProjectsRouter)
+app.use("/api/admin", guidedProjectsAdminRouter)
+app.use("/api/projects", guidedProjectsLearnerRouter)
 app.use("/api/auth", authRouter)
 app.use("/api/career-studio", careerStudioRouter)
 app.use("/api/catalog", catalogRouter)
