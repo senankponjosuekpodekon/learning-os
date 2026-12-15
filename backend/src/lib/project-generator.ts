@@ -152,7 +152,15 @@ function normalizeProject(raw: GeneratedProject, input: ProjectGenInput): Genera
   const steps = (Array.isArray(raw.steps) ? raw.steps : [])
     .sort((a, b) => a.order - b.order)
     .map((s, i) => {
-      const checkType = (["COMMAND", "FILE_ASSERT", "AI_REVIEW"].includes(s.checkType) ? s.checkType : "FILE_ASSERT") as GeneratedStep["checkType"]
+      // Le LLM omet ou met souvent null dans checkType — inférence depuis le contenu :
+      // un checkCommand non vide implique COMMAND, une rubrique AI_REVIEW, un fichier cible FILE_ASSERT.
+      const validType = ["COMMAND", "FILE_ASSERT", "AI_REVIEW"].includes(s.checkType as string) ? s.checkType : null
+      const cfg = (s.checkConfig ?? {}) as Record<string, unknown>
+      const inferred = validType
+        ?? (typeof s.checkCommand === "string" && s.checkCommand.trim() ? "COMMAND"
+          : typeof cfg.rubric === "string" && cfg.rubric.trim() ? "AI_REVIEW"
+          : "FILE_ASSERT")
+      const checkType = inferred as GeneratedStep["checkType"]
       return {
         order: i + 1,
         title: String(s.title ?? `Étape ${i + 1}`),
@@ -210,7 +218,7 @@ export const generatedProjectSchema = z.object({
     expectedResult: z.string().default(""),
     hint: z.string().nullish(),
     solution: z.string().nullish(),
-    checkType: z.enum(["COMMAND", "FILE_ASSERT", "AI_REVIEW"]).optional(),
+    checkType: z.enum(["COMMAND", "FILE_ASSERT", "AI_REVIEW"]).nullish(),
     checkCommand: z.string().nullish(),
     checkFiles: z.record(z.string(), z.string()).nullish(),
     checkConfig: z.record(z.string(), z.unknown()).nullish(),
