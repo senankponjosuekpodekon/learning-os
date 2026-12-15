@@ -29,6 +29,7 @@ WORKDIR /app
 # Chromium is needed to generate PDF certificates from HTML
 RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
+    curl \
     chromium-sandbox \
     libnss3 \
     libatk1.0-0 \
@@ -45,6 +46,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpango-1.0-0 \
     libcairo2 \
     && rm -rf /var/lib/apt/lists/*
+
+# Docker CLI statique : la moulinette pilote des conteneurs sandbox via le
+# socket Docker de l'hôte (monté par le compose VPS). Sans ce binaire,
+# MOULINETTE_USE_DOCKER=true ne peut pas fonctionner.
+RUN curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.5.1.tgz       | tar xz -C /tmp     && mv /tmp/docker/docker /usr/local/bin/docker     && rm -rf /tmp/docker
 
 ENV NODE_ENV=production
 ENV PORT=3000

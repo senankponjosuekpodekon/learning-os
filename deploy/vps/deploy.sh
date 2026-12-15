@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Déploiement learning-os-api sur le VPS stiamond.
+# Usage : /root/apps/learning-os/deploy.sh
+# - pull du repo (branche dev), rebuild de l'image si le code a changé
+# - prisma migrate deploy (baseline incluse)
+# - recreate du conteneur
+# Prérequis auth git : un token dans /root/.learning-os-git-token (PAT read-only)
+# ou laisser le remote anonyme si le repo devient public.
+set -euo pipefail
+
+APP_DIR=/root/apps/learning-os
+REPO_DIR=$APP_DIR/repo
+COMPOSE_FILE=$APP_DIR/docker-compose.yml
+
+cd "$REPO_DIR"
+BEFORE=$(git rev-parse HEAD)
+git fetch origin dev -q
+git reset --hard origin/dev -q
+AFTER=$(git rev-parse HEAD)
+
+if [ "$BEFORE" != "$AFTER" ] || [ "${1:-}" = "--force" ]; then
+  docker build -f backend/Dockerfile -t learning-os-api:latest . 
+  # Migrations : baseline idempotente puis deploy.
+  docker run --rm --network postgres_default --env-file $APP_DIR/.env \
+    -e DIRECT_URL="$(grep '^DATABASE_URL' $APP_DIR/.env | cut -d= -f2-)" \
+    learning-os-api:latest sh -c "
+      npx prisma migrate resolve --applied 20260719000000_add_review_module_submission_enum_values --schema=./prisma/schema.prisma 2>/dev/null || true
+      npx prisma migrate deploy --schema=./prisma/schema.prisma
+    "
+  cd "$APP_DIR" && docker compose up -d --force-recreate api
+  echo "deployed $AFTER"
+else
+  echo "no change ($AFTER)"
+fi

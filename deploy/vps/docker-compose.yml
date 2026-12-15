@@ -1,0 +1,26 @@
+# Compose production VPS stiamond — learning-os-api.
+# L'image est buildée localement depuis le repo (deploy.sh) ou pullée depuis GHCR.
+services:
+  api:
+    image: learning-os-api:latest
+    container_name: learning-os-api
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.75
+    ports:
+      - "127.0.0.1:3300:3000"
+    env_file:
+      - .env
+    volumes:
+      # Socket Docker de l'hôte : la moulinette lance les sandboxes de correction
+      # (conteneurs éphémères --network none) — requis pour MOULINETTE_USE_DOCKER=true.
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - postgres_default
+      - learning-os
+
+networks:
+  postgres_default:
+    external: true
+  learning-os:
+    name: learning-os_default
