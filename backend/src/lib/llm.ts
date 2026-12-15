@@ -56,6 +56,8 @@ export type LLMGenerateOptions = {
   /** Langue de la réponse générée (défaut : français, langue des prompts). */
   lang?: LLMLang
   timeoutMs?: number
+  /** Plafond primaire + fallback (défaut 80s, calibré pour un endpoint synchrone derrière proxy). */
+  totalBudgetMs?: number
 }
 
 export type LLMResult = {
@@ -169,7 +171,11 @@ export async function llmGenerate(opts: LLMGenerateOptions): Promise<LLMResult> 
     ? { ...opts, system: [opts.system, LANG_DIRECTIVE[opts.lang]].filter(Boolean).join("\n") }
     : opts
 
-  const deadline = Date.now() + TOTAL_LLM_BUDGET_MS
+  // Le plafond de 80s protège les endpoints synchrones derrière un proxy (~100s).
+  // Les traitements asynchrones (jobs de génération) n'ont pas cette contrainte
+  // et passent un budget plus large — une génération de guided project complet
+  // dépasse souvent 80s sur Groq.
+  const deadline = Date.now() + (opts.totalBudgetMs ?? TOTAL_LLM_BUDGET_MS)
   const budgeted = (base: LLMGenerateOptions): LLMGenerateOptions => {
     const remaining = deadline - Date.now()
     if (remaining <= 0) throw new Error("Budget LLM écoulé (primaire + fallback).")
