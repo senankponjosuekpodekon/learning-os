@@ -179,7 +179,8 @@ function normalizeProject(raw: GeneratedProject, input: ProjectGenInput): Genera
   return {
     code,
     // borné aux contraintes de l'API admin (120 chars) — sinon le brouillon devient impossible à sauvegarder dans l'éditeur
-    title: String(raw.title ?? input.moduleTitle).slice(0, 120),
+    // slice par code points : une coupe en plein surrogate pair produirait du UTF-8 invalide rejeté par Postgres
+    title: [...String(raw.title ?? input.moduleTitle)].slice(0, 120).join(""),
     promise: String(raw.promise ?? ""),
     previewDescription: String(raw.previewDescription ?? ""),
     estimatedMinutes: Math.min(70, Math.max(20, Number(raw.estimatedMinutes) || 45)),
