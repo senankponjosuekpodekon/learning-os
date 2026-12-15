@@ -4,6 +4,8 @@ import { Prisma } from "@prisma/client"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { lintGuidedProject } from "../lib/project-lint"
+import { generateGuidedProjectDraft } from "../lib/project-generator"
+import { createGenerationJob, registerJobRunner } from "../lib/generation-jobs"
 import { runStepCheck, runFileAssert, runAiReview, stepHasCheck } from "../lib/step-check"
 import { hitRateLimit } from "../lib/rate-limit"
 import { logger } from "../lib/logger"
@@ -372,6 +374,90 @@ adminRouter.post("/projects/:id/status", async (req, res) => {
   const updated = await db.guidedProject.update({ where: { id: req.params.id }, data: { status: status.data } })
   res.json({ project: updated })
 })
+
+
+// ─── Génération IA de guided projects (drafts à relire dans l'éditeur) ────────
+
+const generateSchema = z.object({
+  moduleId: z.string().min(1),
+})
+
+adminRouter.post("/projects/generate", async (req, res) => {
+  if (!isStaff(req.user?.role)) {
+    res.status(403).json({ error: "Accès réservé à l'équipe pédagogique." })
+    return
+  }
+  const parsed = generateSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: "moduleId requis." })
+    return
+  }
+  // Génération asynchrone : un guided project complet = un appel LLM long (30-90s),
+  // le client poll le job comme pour les modules/tracks.
+  const job = await createGenerationJob("guided-project", { ...parsed.data, userId: req.user!.userId }, req.user!.userId)
+  res.status(202).json({ jobId: job.id, status: job.status })
+})
+
+async function executeProjectGeneration(input: Record<string, unknown>): Promise<unknown> {
+  const moduleId = input.moduleId as string
+  const userId = input.userId as string
+  const mod = await db.module.findUnique({
+    where: { id: moduleId },
+    include: { skills: true, levelRef: { include: { track: { include: { domain: true } } } } },
+  })
+  if (!mod) throw new Error("Module introuvable.")
+  const track = mod.levelRef?.track
+  const { project, lintIssues } = await generateGuidedProjectDraft({
+    moduleTitle: mod.title,
+    moduleDescription: mod.description,
+    skills: mod.skills.map((sk) => sk.name),
+    targetJob: track?.targetJob ?? mod.title,
+    domain: track?.domain?.name ?? "Général",
+  })
+
+  // Unicité du code : suffixe si le slug généré existe déjà.
+  let code = project.code
+  for (let attempt = 1; await db.guidedProject.findUnique({ where: { code } }); attempt++) {
+    code = `${project.code}-${attempt}`.slice(0, 40)
+  }
+
+  const created = await db.guidedProject.create({
+    data: {
+      moduleId: mod.id,
+      code,
+      title: project.title,
+      promise: project.promise,
+      previewDescription: project.previewDescription,
+      estimatedMinutes: project.estimatedMinutes,
+      runtime: "NONE",
+      status: "DRAFT", // jamais publié sans relecture humaine — le lint guide, l'humain décide
+      environmentNotes: project.environmentNotes ?? null,
+      starterFiles: (project.starterFiles ?? undefined) as Prisma.InputJsonValue | undefined,
+      createdById: userId,
+      steps: {
+        create: project.steps.map((s) => ({
+          order: s.order,
+          title: s.title,
+          why: s.why,
+          instructions: s.instructions,
+          expectedResult: s.expectedResult,
+          hint: s.hint,
+          solution: s.solution,
+          checkType: s.checkType,
+          checkCommand: s.checkCommand?.trim() || null,
+          checkFiles: (s.checkFiles ?? undefined) as Prisma.InputJsonValue | undefined,
+          checkConfig: (s.checkConfig ?? undefined) as Prisma.InputJsonValue | undefined,
+          isExercise: s.isExercise,
+        })),
+      },
+    },
+    include: { steps: { orderBy: { order: "asc" } } },
+  })
+  logger.info("[PROJECT_GEN] draft created", { projectId: created.id, code, lintIssueCount: lintIssues.length })
+  return { success: true, projectId: created.id, code, lintIssues }
+}
+
+registerJobRunner("guided-project", executeProjectGeneration)
 
 // ─── Learner : consultation + progression + checks ───────────────────────────
 

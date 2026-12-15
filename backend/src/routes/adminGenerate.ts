@@ -456,6 +456,16 @@ if (input.trackRequestId) {
   }
 }
 
+// Guided projects : un brouillon par module, en jobs indépendants — les échecs
+// sont isolés et le résultat se relit dans l'éditeur admin avant publication.
+for (const level of track.levels) {
+  for (const module of level.modules) {
+    if (input.userId) {
+      await createGenerationJob("guided-project", { moduleId: module.id, userId: input.userId }, input.userId as string)
+    }
+  }
+}
+
 logger.info("[AI_TRACK] generated", { trackId: track.id, source, durationDays: result.durationDays, critique: result.critique })
 return { success: true, track, source, critique: result.critique, durationDays: result.durationDays }
 
