@@ -25,7 +25,7 @@ describe("runFileAssert", () => {
   it("échoue si une sous-chaîne manque", () => {
     const result = runFileAssert(files, { file: "notes.md", mustContain: ["dérive", "conclusion"] })
     expect(result.passed).toBe(false)
-    expect(result.output).toContain("conclusion")
+    expect(result.output).toContain("exigence 2/2")
   })
 
   it("échoue si le JSON est invalide", () => {

@@ -83,6 +83,14 @@ export function lintGuidedProject(project: LintInput): LintIssue[] {
         })
       }
     }
+    const config = step.checkConfig as { minScore?: number } | null | undefined
+    if (type === "AI_REVIEW" && config?.minScore !== undefined && (config.minScore < 0 || config.minScore > 1)) {
+      issues.push({
+        code: "CHECK_INVALID_CONFIG",
+        message: `Étape ${step.order} : le score minimum doit être entre 0 et 1 (reçu ${config.minScore}) — sinon le passage est impossible ou trivial.`,
+        stepOrder: step.order,
+      })
+    }
     if ((type === "FILE_ASSERT" || type === "AI_REVIEW") && !stepConfigured(step)) {
       issues.push({
         code: "CHECK_UNCONFIGURED",
