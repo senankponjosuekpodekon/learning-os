@@ -293,6 +293,12 @@ adminRouter.post("/projects/:id/lint", async (req, res) => {
   // bouton « lint » de l'éditeur devrait sauvegarder (et donc supprimer des
   // étapes en cascade) avant même de montrer les problèmes.
   const candidate = projectSchema.partial({ steps: true }).safeParse(req.body?.project)
+  // Payload candidat présent mais invalide : il faut le dire — sinon l'éditeur
+  // croirait lire le lint de SON brouillon alors qu'on a linté l'état sauvegardé.
+  if (req.body?.project && typeof req.body.project === "object" && Object.keys(req.body.project).length > 0 && !candidate.success) {
+    res.status(400).json({ error: "Brouillon invalide — lint impossible.", details: candidate.error.issues })
+    return
+  }
   if (candidate.success && Object.keys(req.body?.project ?? {}).length > 0) {
     const { steps, ...meta } = candidate.data
     res.json({
