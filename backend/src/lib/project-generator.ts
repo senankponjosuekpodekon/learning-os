@@ -190,11 +190,14 @@ function normalizeProject(raw: GeneratedProject, input: ProjectGenInput): Genera
 
 // Validation zod du brouillon persisté — partagée avec l'endpoint admin.
 export const generatedProjectSchema = z.object({
-  code: z.string().min(2).max(40),
-  title: z.string().min(1).max(120),
+  // Bornes volontairement larges : c'est la forme brute LLM qui est validée ici —
+  // normalizeProject resserre ensuite (slug ≤ 40, durée 20-70, etc.). Un slug de
+  // 45 chars doit être raccourci, pas faire échouer la génération entière.
+  code: z.string().min(2).max(120),
+  title: z.string().min(1).max(300),
   promise: z.string().min(1),
   previewDescription: z.string().nullish(),
-  estimatedMinutes: z.number().int().min(5).max(240),
+  estimatedMinutes: z.number().int().min(1).max(600),
   environmentNotes: z.string().nullish(),
   starterFiles: z.record(z.string(), z.string()).nullish(),
   steps: z.array(z.object({
