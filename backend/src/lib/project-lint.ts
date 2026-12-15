@@ -22,7 +22,9 @@ export type LintInput = {
     instructions: string
     expectedResult: string
     solution?: string | null
+    checkType?: string | null
     checkCommand?: string | null
+    checkConfig?: unknown
     isExercise: boolean
   }>
 }
@@ -60,8 +62,18 @@ export function lintGuidedProject(project: LintInput): LintIssue[] {
     issues.push({ code: "TOO_FEW_STEPS", message: "Un guided project a au moins 3 étapes." })
   }
 
+  const stepConfigured = (step: (typeof steps)[number]): boolean => {
+    const type = step.checkType ?? "COMMAND"
+    if (type === "COMMAND") return !!step.checkCommand?.trim()
+    const config = step.checkConfig as { file?: string; rubric?: string } | null | undefined
+    if (!config?.file?.trim()) return false
+    if (type === "AI_REVIEW") return !!config.rubric?.trim()
+    return type === "FILE_ASSERT"
+  }
+
   for (const step of steps) {
-    if (step.checkCommand?.trim()) {
+    const type = step.checkType ?? "COMMAND"
+    if (type === "COMMAND" && step.checkCommand?.trim()) {
       const validation = validateMoulinetteCommand(step.checkCommand)
       if (!validation.ok) {
         issues.push({
@@ -71,9 +83,24 @@ export function lintGuidedProject(project: LintInput): LintIssue[] {
         })
       }
     }
+    const config = step.checkConfig as { minScore?: number } | null | undefined
+    if (type === "AI_REVIEW" && config?.minScore !== undefined && (config.minScore < 0 || config.minScore > 1)) {
+      issues.push({
+        code: "CHECK_INVALID_CONFIG",
+        message: `Étape ${step.order} : le score minimum doit être entre 0 et 1 (reçu ${config.minScore}) — sinon le passage est impossible ou trivial.`,
+        stepOrder: step.order,
+      })
+    }
+    if ((type === "FILE_ASSERT" || type === "AI_REVIEW") && !stepConfigured(step)) {
+      issues.push({
+        code: "CHECK_UNCONFIGURED",
+        message: `Étape ${step.order} : le check ${type} est incomplet (fichier cible${type === "AI_REVIEW" ? " et rubric" : ""} requis) — aucun apprenant ne pourra le passer.`,
+        stepOrder: step.order,
+      })
+    }
   }
 
-  const hasCheck = steps.some((s) => s.checkCommand?.trim())
+  const hasCheck = steps.some((s) => stepConfigured(s))
   if (!hasCheck) {
     issues.push({
       code: "NO_CHECK",
@@ -96,7 +123,7 @@ export function lintGuidedProject(project: LintInput): LintIssue[] {
         message: `Étape ${step.order} « ${step.title} » : le résultat attendu (« vous devriez voir… ») est obligatoire.`,
       })
     }
-    if (step.solution?.trim() && !step.checkCommand?.trim() && step.isExercise) {
+    if (step.solution?.trim() && !stepConfigured(step) && step.isExercise) {
       issues.push({
         code: "EXERCISE_NO_CHECK",
         stepOrder: step.order,

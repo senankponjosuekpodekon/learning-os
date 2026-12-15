@@ -4,7 +4,7 @@ import { Prisma } from "@prisma/client"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { lintGuidedProject } from "../lib/project-lint"
-import { runStepCheck } from "../lib/step-check"
+import { runStepCheck, runFileAssert, runAiReview, stepHasCheck } from "../lib/step-check"
 import { hitRateLimit } from "../lib/rate-limit"
 import { logger } from "../lib/logger"
 
@@ -33,8 +33,10 @@ const stepSchema = z.object({
   // re-poster la réponse telle quelle sans se prendre un 400.
   hint: z.string().nullish(),
   solution: z.string().nullish(),
+  checkType: z.enum(["COMMAND", "FILE_ASSERT", "AI_REVIEW"]).optional(),
   checkCommand: z.string().nullish(),
   checkFiles: z.record(z.string(), z.string()).nullish(),
+  checkConfig: z.record(z.string(), z.unknown()).nullish(),
   checkTimeoutMs: z.number().int().min(1000).max(120000).optional(),
   isExercise: z.boolean().default(false),
 })
@@ -112,8 +114,10 @@ adminRouter.post("/projects", async (req, res) => {
           ...step,
           hint: step.hint ?? null,
           solution: step.solution ?? null,
+          checkType: step.checkType ?? "COMMAND",
           checkCommand: step.checkCommand?.trim() || null,
           checkFiles: step.checkFiles ?? undefined,
+          checkConfig: (step.checkConfig ?? undefined) as Prisma.InputJsonValue | undefined,
         })),
       },
     },
@@ -187,9 +191,11 @@ adminRouter.put("/projects/:id", async (req, res) => {
         expectedResult: step.expectedResult,
         hint: step.hint ?? null,
         solution: step.solution ?? null,
+        checkType: step.checkType ?? "COMMAND",
         checkCommand: step.checkCommand?.trim() || null,
         // null explicite = effacer les tests cachés ; undefined = ne pas y toucher
         checkFiles: step.checkFiles === null ? Prisma.DbNull : (step.checkFiles ?? undefined),
+        checkConfig: step.checkConfig === null ? Prisma.DbNull : ((step.checkConfig ?? undefined) as Prisma.InputJsonValue | undefined),
         checkTimeoutMs: step.checkTimeoutMs ?? 30000,
         isExercise: step.isExercise,
       })
@@ -382,6 +388,7 @@ function stripStepSecrets<T extends { hint: string | null; solution: string | nu
     solution: null, // la solution n'est jamais envoyée brute : débloquée côté serveur après N tentatives — v1 : jamais
     checkCommand: null, // le test reste caché (anti-copycat)
     checkFiles: null, // les tests cachés ne quittent jamais le serveur
+    checkConfig: null, // rubric et critères exacts restent côté serveur
   }
 }
 
@@ -489,7 +496,7 @@ async function handleStepCheck(req: Request, res: Response) {
     res.status(404).json({ error: "Étape introuvable." })
     return
   }
-  if (!step.checkCommand?.trim()) {
+  if (!stepHasCheck(step)) {
     res.status(409).json({ error: "Cette étape n'a pas de vérification automatique." })
     return
   }
@@ -508,16 +515,31 @@ async function handleStepCheck(req: Request, res: Response) {
       ? Object.entries(step.checkFiles as Record<string, string>).map(([path, content]) => ({ path, content: String(content) }))
       : []
 
-  const rawResult = await runStepCheck({
-    files: parsed.data.files,
-    checkCommand: step.checkCommand,
-    checkFiles: hiddenFiles,
-    timeoutMs: step.checkTimeoutMs,
-  })
+  const checkConfig = step.checkConfig as { file?: string; rubric?: string; mustContain?: string[]; mustBeJson?: boolean; jsonKeys?: string[]; minScore?: number } | null
+  const rawResult =
+    step.checkType === "FILE_ASSERT"
+      ? runFileAssert(parsed.data.files, {
+          file: checkConfig?.file ?? "",
+          mustContain: checkConfig?.mustContain,
+          mustBeJson: checkConfig?.mustBeJson,
+          jsonKeys: checkConfig?.jsonKeys,
+        })
+      : step.checkType === "AI_REVIEW"
+        ? await runAiReview(parsed.data.files, {
+            file: checkConfig?.file ?? "",
+            rubric: checkConfig?.rubric ?? "",
+            minScore: checkConfig?.minScore,
+          })
+        : await runStepCheck({
+            files: parsed.data.files,
+            checkCommand: step.checkCommand ?? "",
+            checkFiles: hiddenFiles,
+            timeoutMs: step.checkTimeoutMs,
+          })
   // Anti-exfiltration : si l'étape a des tests cachés, la sortie brute du sandbox
   // n'est jamais renvoyée — du code apprenant exécuté par le check pourrait y
   // copier le contenu des fichiers cachés. L'apprenant garde réussi/échoué.
-  const hasHiddenTests = hiddenFiles.length > 0
+  const hasHiddenTests = step.checkType === "COMMAND" && hiddenFiles.length > 0
   // Les erreurs de workspace surviennent avant toute exécution de code apprenant :
   // aucun risque d'exfiltration, on garde le diagnostic précis.
   const result = hasHiddenTests && !rawResult.workspaceError
@@ -547,7 +569,7 @@ async function handleStepCheck(req: Request, res: Response) {
   if (result.passed) {
     const allSteps = await db.projectStepProgress.findMany({ where: { progressId: progress.id } })
     const passedIds = new Set(allSteps.filter((s) => s.passed).map((s) => s.stepId))
-    const checkedSteps = project.steps.filter((s) => s.checkCommand?.trim())
+    const checkedSteps = project.steps.filter((s) => stepHasCheck(s))
     // Complétion = TOUTES les étapes à check du projet actuel sont passées —
     // y compris celles ajoutées après le démarrage et jamais tentées.
     const allPassed = checkedSteps.length > 0 && checkedSteps.every((s) => passedIds.has(s.id))

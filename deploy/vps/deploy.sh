@@ -27,6 +27,10 @@ if [ "$BEFORE" != "$AFTER" ] || [ "${1:-}" = "--force" ]; then
       npx prisma migrate resolve --applied 20260719000000_add_review_module_submission_enum_values --schema=./prisma/schema.prisma 2>/dev/null || true
       npx prisma migrate deploy --schema=./prisma/schema.prisma
     "
+  # Le compose de production EST versionné dans le repo — on le resynchronise
+  # à chaque déploiement, sinon les changements d'infra (volumes, env) ne
+  # arrivent jamais sur le VPS.
+  cp "$REPO_DIR/deploy/vps/docker-compose.yml" "$COMPOSE_FILE"
   cd "$APP_DIR" && docker compose up -d --force-recreate api
   echo "deployed $AFTER"
 else
