@@ -109,6 +109,22 @@ adminRouter.post("/projects", async (req, res) => {
   res.status(201).json({ project, lintIssues })
 })
 
+adminRouter.get("/projects/:id", async (req, res) => {
+  if (!isStaff(req.user?.role)) {
+    res.status(403).json({ error: "Non autorisé." })
+    return
+  }
+  const project = await db.guidedProject.findUnique({
+    where: { id: req.params.id },
+    include: { steps: { orderBy: { order: "asc" } } },
+  })
+  if (!project) {
+    res.status(404).json({ error: "Projet introuvable." })
+    return
+  }
+  res.json({ project })
+})
+
 adminRouter.put("/projects/:id", async (req, res) => {
   if (!isStaff(req.user?.role)) {
     res.status(403).json({ error: "Non autorisé." })

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, BookOpen, Users, FolderOpen, Sparkles, ArrowLeft, ClipboardList, LifeBuoy, Globe, Route, TrendingUp, Building, MessageSquare, FileCheck, FileText, Inbox } from "lucide-react"
+import { FlaskConical, LayoutDashboard, BookOpen, Users, FolderOpen, Sparkles, ArrowLeft, ClipboardList, LifeBuoy, Globe, Route, TrendingUp, Building, MessageSquare, FileCheck, FileText, Inbox } from "lucide-react"
 
 const navItems = [
   { href: "/admin", icon: LayoutDashboard, labelKey: "nav_overview", exact: true },
@@ -14,6 +14,7 @@ const navItems = [
   { href: "/admin/track-requests", icon: Inbox, labelKey: "nav_track_requests", exact: false },
   { href: "/admin/market-skills", icon: TrendingUp, labelKey: "nav_market_skills", exact: false },
   { href: "/admin/modules", icon: BookOpen, labelKey: "nav_modules", exact: false },
+  { href: "/admin/projects", icon: FlaskConical, labelKey: "nav_projects", exact: false },
   { href: "/admin/modules/generate", icon: Sparkles, labelKey: "nav_generate_module", exact: true },
   { href: "/admin/promos", icon: FolderOpen, labelKey: "nav_promos", exact: false },
   { href: "/admin/companies", icon: Building, labelKey: "nav_companies", exact: false },
