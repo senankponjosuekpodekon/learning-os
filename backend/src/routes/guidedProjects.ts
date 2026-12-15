@@ -40,16 +40,17 @@ const stepSchema = z.object({
 })
 
 const projectSchema = z.object({
-  moduleId: z.string().optional(),
+  // nullish : null explicite = effacement à l'update (omission = ne pas toucher)
+  moduleId: z.string().nullish(),
   code: z.string().min(2).max(40),
   title: z.string().min(1).max(120),
   promise: z.string().min(1),
-  previewDescription: z.string().optional(),
+  previewDescription: z.string().nullish(),
   estimatedMinutes: z.number().int().min(5).max(240),
   runtime: z.enum(["WEBCONTAINER", "JUPYTERLITE", "CONTAINER", "NONE"]).optional(),
-  starterFiles: z.record(z.string(), z.string()).optional(),
-  environmentNotes: z.string().optional(),
-  nextProjectId: z.string().optional(),
+  starterFiles: z.record(z.string(), z.string()).nullish(),
+  environmentNotes: z.string().nullish(),
+  nextProjectId: z.string().nullish(),
   steps: z.array(stepSchema).min(1),
 })
 
@@ -88,9 +89,21 @@ adminRouter.post("/projects", async (req, res) => {
   }
 
   const lintIssues = lintGuidedProject({ ...data, steps })
-  const project = await db.guidedProject.create({
+  // À la création, un null explicite vaut omission — on retire ces clés.
+  const nullsToUndefined = Object.fromEntries(
+    Object.entries(data).filter(([, v]) => v !== null)
+  ) as Omit<typeof data, "moduleId" | "previewDescription" | "environmentNotes" | "nextProjectId" | "starterFiles"> & {
+    moduleId?: string
+    previewDescription?: string
+    environmentNotes?: string
+    nextProjectId?: string
+    starterFiles?: Record<string, string>
+  }
+  let project
+  try {
+    project = await db.guidedProject.create({
     data: {
-      ...data,
+      ...nullsToUndefined,
       runtime: data.runtime ?? "WEBCONTAINER",
       createdById: req.user!.userId,
       status: "DRAFT",
@@ -106,7 +119,30 @@ adminRouter.post("/projects", async (req, res) => {
     },
     include: { steps: { orderBy: { order: "asc" } } },
   })
+  } catch (err) {
+    if (err && typeof err === "object" && "code" in err && err.code === "P2002") {
+      res.status(409).json({ error: "Ce code de projet est déjà utilisé." })
+      return
+    }
+    throw err
+  }
   res.status(201).json({ project, lintIssues })
+})
+
+adminRouter.get("/projects/:id", async (req, res) => {
+  if (!isStaff(req.user?.role)) {
+    res.status(403).json({ error: "Non autorisé." })
+    return
+  }
+  const project = await db.guidedProject.findUnique({
+    where: { id: req.params.id },
+    include: { steps: { orderBy: { order: "asc" } } },
+  })
+  if (!project) {
+    res.status(404).json({ error: "Projet introuvable." })
+    return
+  }
+  res.json({ project })
 })
 
 adminRouter.put("/projects/:id", async (req, res) => {
@@ -202,9 +238,15 @@ adminRouter.put("/projects/:id", async (req, res) => {
         await tx.projectStep.create({ data: { ...data, projectId: existing.id } })
       }
     }
+    // null explicite = effacement du champ (l'éditeur vide une métadonnée) ;
+    // pour le JSON starterFiles, Prisma exige DbNull plutôt que null.
+    const dataWithNulls = {
+      ...data,
+      starterFiles: data.starterFiles === null ? Prisma.DbNull : data.starterFiles,
+    }
     return tx.guidedProject.update({
       where: { id: existing.id },
-      data,
+      data: dataWithNulls,
       include: { steps: { orderBy: { order: "asc" } } },
     })
   })
@@ -245,6 +287,39 @@ adminRouter.post("/projects/:id/lint", async (req, res) => {
   })
   if (!project) {
     res.status(404).json({ error: "Projet introuvable." })
+    return
+  }
+  // Body optionnel : un payload candidat à linter SANS le persister — sinon le
+  // bouton « lint » de l'éditeur devrait sauvegarder (et donc supprimer des
+  // étapes en cascade) avant même de montrer les problèmes.
+  const candidate = projectSchema.partial({ steps: true }).safeParse(req.body?.project)
+  // Payload candidat présent mais invalide : il faut le dire — sinon l'éditeur
+  // croirait lire le lint de SON brouillon alors qu'on a linté l'état sauvegardé.
+  if (req.body?.project && typeof req.body.project === "object" && Object.keys(req.body.project).length > 0 && !candidate.success) {
+    res.status(400).json({ error: "Brouillon invalide — lint impossible.", details: candidate.error.issues })
+    return
+  }
+  if (candidate.success && Object.keys(req.body?.project ?? {}).length > 0) {
+    const { steps, ...meta } = candidate.data
+    res.json({
+      issues: lintGuidedProject({
+        title: meta.title ?? project.title,
+        promise: meta.promise ?? project.promise,
+        previewDescription: meta.previewDescription === undefined ? project.previewDescription : meta.previewDescription,
+        estimatedMinutes: meta.estimatedMinutes ?? project.estimatedMinutes,
+        nextProjectId: meta.nextProjectId === undefined ? project.nextProjectId : meta.nextProjectId,
+        steps: (steps ?? project.steps).map((s, i) => ({
+          order: s.order ?? i + 1,
+          title: s.title,
+          why: s.why ?? "",
+          instructions: s.instructions,
+          expectedResult: s.expectedResult ?? "",
+          solution: s.solution,
+          checkCommand: s.checkCommand,
+          isExercise: s.isExercise ?? false,
+        })),
+      }),
+    })
     return
   }
   res.json({ issues: lintGuidedProject(project) })

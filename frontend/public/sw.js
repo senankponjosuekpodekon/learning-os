@@ -65,10 +65,13 @@ self.addEventListener("fetch", (event) => {
   }
 
   // HTML/pages : network-first — toujours la version fraîche, cache en fallback offline.
+  // EXCEPTION /admin : les pages d'édition embarquent solutions et tests cachés —
+  // les mettre en cache les exposerait à un utilisateur ultérieur du même navigateur.
+  const isAdminPage = new URL(event.request.url).pathname.startsWith("/admin")
   event.respondWith(
     fetch(event.request).then((response) => {
-      const clone = response.clone()
-      if (response.status === 200) {
+      if (response.status === 200 && !isAdminPage) {
+        const clone = response.clone()
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone))
       }
       return response
