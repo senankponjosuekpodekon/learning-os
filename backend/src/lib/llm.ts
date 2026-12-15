@@ -120,7 +120,9 @@ async function generateWithOpenAI(opts: LLMGenerateOptions): Promise<string> {
     temperature: opts.temperature ?? 0.7,
     max_tokens: opts.maxTokens ?? 800,
   }
-  const requestOpts = { timeout: opts.timeoutMs ?? 30_000 }
+  // maxRetries borné : le timeout du SDK est par tentative — 3 tentatives × 120s
+  // dépasseraient le budget total des jobs async et retarderaient le fallback provider.
+  const requestOpts = { timeout: opts.timeoutMs ?? 30_000, maxRetries: 1 }
 
   const strictFormat = opts.jsonSchema
     ? ({
