@@ -56,7 +56,10 @@ export async function runStepCheck(params: {
     return { passed: false, output: validation.reason, durationMs: 0, workspaceError: true }
   }
 
-  const workspaceRoot = await mkdtemp(join(tmpdir(), "los-stepcheck-"))
+  // Racine configurable : quand l'API tourne elle-même dans un conteneur avec le
+  // socket docker de l'hôte, les chemins doivent être identiques des deux côtés —
+  // le volume host:/workspace du sandbox est interprété par le daemon de l'HÔTE.
+  const workspaceRoot = await mkdtemp(join(process.env.MOULINETTE_WORKSPACE_ROOT ?? tmpdir(), "los-stepcheck-"))
   try {
     // Deux étapes de staging distinctes : une erreur sur les fichiers APPRENANT
     // est un diagnostic sûr à renvoyer (elle ne dépend que de son input), mais une
