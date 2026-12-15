@@ -135,6 +135,9 @@ JSON :`
     maxTokens: 8000,
     provider: input.provider,
     timeoutMs: 120_000,
+    // Job asynchrone : pas de proxy devant — le JSON complet d'un projet guidé
+    // dépasse régulièrement le plafond synchrone de 80s sur Groq.
+    totalBudgetMs: 300_000,
     jsonSchema: jsonSchemaSpec("guided_project", PROJECT_JSON_SCHEMA as Record<string, unknown>),
     // Validation zod en plus du jsonSchema : les providers qui refusent le strict
     // mode retombent sur du JSON simple — la forme est revérifiée quoi qu'il arrive.
