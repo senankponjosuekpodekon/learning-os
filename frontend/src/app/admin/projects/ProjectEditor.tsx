@@ -142,7 +142,7 @@ export default function ProjectEditor({
   }
 
   const buildPayload = () => {
-    let starterFiles: Record<string, string> | undefined
+    let starterFiles: Record<string, string> | null = null
     if (filesText.trim()) {
       try {
         starterFiles = JSON.parse(filesText)
@@ -151,16 +151,18 @@ export default function ProjectEditor({
       }
     }
     return {
-      moduleId: project.moduleId || undefined,
+      // null explicite (et non omission) pour les champs effaçables — sinon
+      // l'ancienne valeur est conservée côté serveur et l'édition semble perdue.
+      moduleId: project.moduleId || null,
       code: project.code,
       title: project.title,
       promise: project.promise,
-      previewDescription: project.previewDescription || undefined,
+      previewDescription: project.previewDescription || null,
       estimatedMinutes: project.estimatedMinutes,
       runtime: project.runtime,
-      starterFiles,
-      environmentNotes: project.environmentNotes || undefined,
-      nextProjectId: project.nextProjectId || undefined,
+      starterFiles: starterFiles ?? null,
+      environmentNotes: project.environmentNotes || null,
+      nextProjectId: project.nextProjectId || null,
       steps: project.steps.map((s, i) => ({
         ...s,
         order: i + 1,
@@ -204,12 +206,25 @@ export default function ProjectEditor({
   }
 
   const runLint = async () => {
-    const id = await save()
-    if (!id) return
-    const res = await apiFetch(`/api/admin/projects/${id}/lint`, { method: "POST" })
-    if (res.ok) {
-      const data = await res.json()
-      setLintIssues(data.issues ?? [])
+    // Lint du brouillon SANS sauvegarder : sinon ce bouton persisterait les
+    // suppressions d'étapes (cascade sur la progression) avant même d'afficher
+    // les problèmes — et pourrait dépublier le projet.
+    if (!project.id) {
+      setError(t("lint_requires_save"))
+      return
+    }
+    try {
+      const payload = buildPayload()
+      const res = await apiFetch(`/api/admin/projects/${project.id}/lint`, {
+        method: "POST",
+        body: JSON.stringify({ project: payload }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setLintIssues(data.issues ?? [])
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("network_error"))
     }
   }
 
@@ -594,6 +609,8 @@ function CheckFilesEditor({
   const entries = Object.entries(value ?? {})
 
   const updateEntry = (oldPath: string, newPath: string, content: string) => {
+    // Renommage vers un chemin déjà pris : on refuse — sinon un fichier serait perdu.
+    if (newPath !== oldPath && value && newPath in value) return
     const next: Record<string, string> = {}
     for (const [p, c] of entries) {
       next[p === oldPath ? newPath : p] = p === oldPath ? content : c
@@ -606,7 +623,12 @@ function CheckFilesEditor({
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>{t("step_check_files")}</span>
         <button
-          onClick={() => onChange({ ...(value ?? {}), [`verify-${entries.length + 1}.js`]: "" })}
+          onClick={() => {
+            // Nom garanti unique — sinon l'ajout écrase silencieusement un fichier existant.
+            let n = entries.length + 1
+            while (value && `verify-${n}.js` in value) n += 1
+            onChange({ ...(value ?? {}), [`verify-${n}.js`]: "" })
+          }}
           className="text-xs flex items-center gap-1 px-2 py-1 rounded border"
           style={{ borderColor: "var(--border)" }}
         >

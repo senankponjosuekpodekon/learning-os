@@ -1824,6 +1824,7 @@
     "save_error": "Erreur d'enregistrement",
     "publish_error": "Publication refusée",
     "network_error": "Erreur réseau",
-    "files_json_invalid": "JSON des starter files invalide"
+    "files_json_invalid": "JSON des starter files invalide",
+    "lint_requires_save": "Enregistrez le projet avant de lancer le lint."
   }
 }

@@ -1824,6 +1824,7 @@
     "save_error": "Save error",
     "publish_error": "Publish refused",
     "network_error": "Network error",
-    "files_json_invalid": "Invalid starter files JSON"
+    "files_json_invalid": "Invalid starter files JSON",
+    "lint_requires_save": "Save the project before running lint."
   }
 }
