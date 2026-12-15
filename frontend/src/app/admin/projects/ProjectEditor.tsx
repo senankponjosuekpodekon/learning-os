@@ -15,8 +15,10 @@ type Step = {
   expectedResult: string
   hint?: string | null
   solution?: string | null
+  checkType?: string | null
   checkCommand?: string | null
   checkFiles?: Record<string, string> | null
+  checkConfig?: Record<string, unknown> | null
   checkTimeoutMs?: number
   isExercise: boolean
 }
@@ -53,8 +55,10 @@ function emptyStep(order: number): Step {
     expectedResult: "",
     hint: "",
     solution: "",
+    checkType: "COMMAND",
     checkCommand: "",
     checkFiles: null,
+    checkConfig: null,
     checkTimeoutMs: 30000,
     isExercise: false,
   }
@@ -168,8 +172,10 @@ export default function ProjectEditor({
         order: i + 1,
         hint: s.hint || null,
         solution: s.solution || null,
+        checkType: s.checkType || "COMMAND",
         checkCommand: s.checkCommand || null,
         checkFiles: s.checkFiles && Object.keys(s.checkFiles).length > 0 ? s.checkFiles : null,
+        checkConfig: s.checkConfig && Object.keys(s.checkConfig).length > 0 ? s.checkConfig : null,
       })),
     }
   }
@@ -419,7 +425,7 @@ export default function ProjectEditor({
                       {t("exercise_badge")}
                     </span>
                   )}
-                  {step.checkCommand && (
+                  {((step.checkType ?? "COMMAND") === "COMMAND" ? step.checkCommand : (step.checkConfig as { file?: string } | null)?.file) && (
                     <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(34,197,94,0.12)", color: "#15803d" }}>
                       check
                     </span>
@@ -508,22 +514,125 @@ export default function ProjectEditor({
                         />
                       </label>
                       <label className="space-y-1 block md:col-span-2">
-                        <span className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>{t("step_check")}</span>
-                        <input
-                          className="w-full px-3 py-2 rounded-lg border text-sm font-mono"
+                        <span className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>{t("step_check_type")}</span>
+                        <select
+                          className="w-full px-3 py-2 rounded-lg border text-sm"
                           style={inputStyle}
-                          value={step.checkCommand ?? ""}
-                          onChange={(e) => updateStep(index, { checkCommand: e.target.value })}
-                          placeholder="node verify.js"
-                        />
-                        <p className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t("step_check_help")}</p>
+                          value={step.checkType ?? "COMMAND"}
+                          onChange={(e) => updateStep(index, { checkType: e.target.value })}
+                        >
+                          <option value="COMMAND">{t("check_type_command")}</option>
+                          <option value="FILE_ASSERT">{t("check_type_file_assert")}</option>
+                          <option value="AI_REVIEW">{t("check_type_ai_review")}</option>
+                        </select>
                       </label>
-                      <div className="md:col-span-2">
-                        <CheckFilesEditor
-                          value={step.checkFiles ?? null}
-                          onChange={(files) => updateStep(index, { checkFiles: files })}
-                        />
-                      </div>
+                      {(step.checkType ?? "COMMAND") === "COMMAND" && (
+                        <>
+                          <label className="space-y-1 block md:col-span-2">
+                            <span className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>{t("step_check")}</span>
+                            <input
+                              className="w-full px-3 py-2 rounded-lg border text-sm font-mono"
+                              style={inputStyle}
+                              value={step.checkCommand ?? ""}
+                              onChange={(e) => updateStep(index, { checkCommand: e.target.value })}
+                              placeholder="node verify.js"
+                            />
+                            <p className="text-xs" style={{ color: "var(--foreground-muted)" }}>{t("step_check_help")}</p>
+                          </label>
+                          <div className="md:col-span-2">
+                            <CheckFilesEditor
+                              value={step.checkFiles ?? null}
+                              onChange={(files) => updateStep(index, { checkFiles: files })}
+                            />
+                          </div>
+                        </>
+                      )}
+                      {step.checkType === "FILE_ASSERT" && (
+                        <>
+                          <label className="space-y-1 block">
+                            <span className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>{t("check_file")}</span>
+                            <input
+                              className="w-full px-3 py-2 rounded-lg border text-sm font-mono"
+                              style={inputStyle}
+                              value={(step.checkConfig?.file as string) ?? ""}
+                              onChange={(e) => updateStep(index, { checkConfig: { ...step.checkConfig, file: e.target.value } })}
+                              placeholder="workflow.json"
+                            />
+                          </label>
+                          <label className="flex items-center gap-2 pt-6">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(step.checkConfig?.mustBeJson)}
+                              onChange={(e) => updateStep(index, { checkConfig: { ...step.checkConfig, mustBeJson: e.target.checked } })}
+                            />
+                            <span className="text-sm">{t("check_must_be_json")}</span>
+                          </label>
+                          <label className="space-y-1 block md:col-span-2">
+                            <span className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>{t("check_must_contain")}</span>
+                            <textarea
+                              className="w-full px-3 py-2 rounded-lg border text-sm font-mono"
+                              style={inputStyle}
+                              rows={3}
+                              value={((step.checkConfig?.mustContain as string[]) ?? []).join("\n")}
+                              onChange={(e) =>
+                                updateStep(index, {
+                                  checkConfig: { ...step.checkConfig, mustContain: e.target.value.split("\n").filter((l) => l.trim()) },
+                                })
+                              }
+                              placeholder={t("check_must_contain_placeholder")}
+                            />
+                          </label>
+                          <label className="space-y-1 block md:col-span-2">
+                            <span className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>{t("check_json_keys")}</span>
+                            <input
+                              className="w-full px-3 py-2 rounded-lg border text-sm font-mono"
+                              style={inputStyle}
+                              value={((step.checkConfig?.jsonKeys as string[]) ?? []).join(", ")}
+                              onChange={(e) =>
+                                updateStep(index, {
+                                  checkConfig: { ...step.checkConfig, jsonKeys: e.target.value.split(",").map((k) => k.trim()).filter(Boolean) },
+                                })
+                              }
+                              placeholder="nodes.0.type, connections"
+                            />
+                          </label>
+                        </>
+                      )}
+                      {step.checkType === "AI_REVIEW" && (
+                        <>
+                          <label className="space-y-1 block">
+                            <span className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>{t("check_file")}</span>
+                            <input
+                              className="w-full px-3 py-2 rounded-lg border text-sm font-mono"
+                              style={inputStyle}
+                              value={(step.checkConfig?.file as string) ?? ""}
+                              onChange={(e) => updateStep(index, { checkConfig: { ...step.checkConfig, file: e.target.value } })}
+                              placeholder="cv.md"
+                            />
+                          </label>
+                          <label className="space-y-1 block">
+                            <span className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>{t("check_min_score")}</span>
+                            <input
+                              type="number" min={0} max={100}
+                              className="w-full px-3 py-2 rounded-lg border text-sm"
+                              style={inputStyle}
+                              value={Math.round(((step.checkConfig?.minScore as number) ?? 0.6) * 100)}
+                              onChange={(e) => updateStep(index, { checkConfig: { ...step.checkConfig, minScore: Number(e.target.value) / 100 } })}
+                            />
+                          </label>
+                          <label className="space-y-1 block md:col-span-2">
+                            <span className="text-xs font-medium" style={{ color: "var(--foreground-muted)" }}>{t("check_rubric")}</span>
+                            <textarea
+                              className="w-full px-3 py-2 rounded-lg border text-sm"
+                              style={inputStyle}
+                              rows={5}
+                              value={(step.checkConfig?.rubric as string) ?? ""}
+                              onChange={(e) => updateStep(index, { checkConfig: { ...step.checkConfig, rubric: e.target.value } })}
+                              placeholder={t("check_rubric_placeholder")}
+                            />
+                          </label>
+                        </>
+                      )}
                     </div>
                   </div>
                 )}

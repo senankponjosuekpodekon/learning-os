@@ -1825,6 +1825,18 @@
     "publish_error": "Publication refusée",
     "network_error": "Erreur réseau",
     "files_json_invalid": "JSON des starter files invalide",
-    "lint_requires_save": "Enregistrez le projet avant de lancer le lint."
+    "lint_requires_save": "Enregistrez le projet avant de lancer le lint.",
+    "step_check_type": "Type de vérification",
+    "check_type_command": "Commande sandbox (code exécutable)",
+    "check_type_file_assert": "Assertions sur fichier (artefact JSON/document)",
+    "check_type_ai_review": "Revue IA (rubric d'évaluation)",
+    "check_file": "Fichier artefact à vérifier",
+    "check_must_be_json": "Le fichier doit être du JSON valide",
+    "check_must_contain": "Éléments requis (un par ligne)",
+    "check_must_contain_placeholder": "Chaque ligne doit apparaître dans le fichier",
+    "check_json_keys": "Clés JSON requises (chemins pointés, séparés par des virgules)",
+    "check_min_score": "Score minimum requis (sur 100)",
+    "check_rubric": "Rubric d'évaluation (critères notés, visibles par l'IA uniquement)",
+    "check_rubric_placeholder": "Ex. : Le CV contient une accroche personnalisée (30%), des réalisations chiffrées (40%), une mise en page claire (30%)…"
   }
 }

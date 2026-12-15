@@ -1825,6 +1825,18 @@
     "publish_error": "Publish refused",
     "network_error": "Network error",
     "files_json_invalid": "Invalid starter files JSON",
-    "lint_requires_save": "Save the project before running lint."
+    "lint_requires_save": "Save the project before running lint.",
+    "step_check_type": "Check type",
+    "check_type_command": "Sandbox command (executable code)",
+    "check_type_file_assert": "File assertions (JSON/document artifact)",
+    "check_type_ai_review": "AI review (evaluation rubric)",
+    "check_file": "Artifact file to check",
+    "check_must_be_json": "File must be valid JSON",
+    "check_must_contain": "Required elements (one per line)",
+    "check_must_contain_placeholder": "Each line must appear in the file",
+    "check_json_keys": "Required JSON keys (dotted paths, comma separated)",
+    "check_min_score": "Minimum passing score (out of 100)",
+    "check_rubric": "Evaluation rubric (scored criteria, visible to the AI only)",
+    "check_rubric_placeholder": "E.g.: The resume has a personalized summary (30%), quantified achievements (40%), clear layout (30%)…"
   }
 }

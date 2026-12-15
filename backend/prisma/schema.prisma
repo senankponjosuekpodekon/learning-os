@@ -983,6 +983,16 @@ model GuidedProject {
   @@map("guided_projects")
 }
 
+// Type de vérification d'une étape :
+// COMMAND     — script shell dans le sandbox docker (défaut, code/tech)
+// FILE_ASSERT — assertions déclaratives sur un fichier artefact (JSON, sections, sous-chaînes) — métiers augmentés
+// AI_REVIEW   — évaluation par LLM d'un fichier artefact contre une rubric rédigée par l'auteur — production textuelle
+enum StepCheckType {
+  COMMAND
+  FILE_ASSERT
+  AI_REVIEW
+}
+
 // Une étape = pourquoi + action + résultat attendu + vérification automatique.
 // Indice et solution repliés côté UI ; isExercise=true sur le dernier tiers (fade anti-copycat).
 model ProjectStep {
@@ -995,8 +1005,10 @@ model ProjectStep {
   expectedResult String // "you should see…" — critère observable
   hint           String?
   solution       String?
-  checkCommand   String? // script de vérification automatique (moulinette)
+  checkType      StepCheckType @default(COMMAND)
+  checkCommand   String? // script de vérification automatique (moulinette) — requis si checkType=COMMAND
   checkFiles     Json?   // tests cachés { path: content } injectés côté serveur après les fichiers apprenant — l'apprenant ne peut pas les écraser
+  checkConfig    Json?   // FILE_ASSERT: { file, mustContain[], mustBeJson, jsonKeys[] } — AI_REVIEW: { file, rubric, minScore }
   checkTimeoutMs Int     @default(30000)
   isExercise     Boolean @default(false) // le scaffolding disparaît : l'apprenant décide
   createdAt      DateTime @default(now())
