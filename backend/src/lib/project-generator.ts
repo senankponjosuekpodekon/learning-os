@@ -178,7 +178,8 @@ function normalizeProject(raw: GeneratedProject, input: ProjectGenInput): Genera
   const code = rawCode.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "projet-genere"
   return {
     code,
-    title: String(raw.title ?? input.moduleTitle),
+    // borné aux contraintes de l'API admin (120 chars) — sinon le brouillon devient impossible à sauvegarder dans l'éditeur
+    title: String(raw.title ?? input.moduleTitle).slice(0, 120),
     promise: String(raw.promise ?? ""),
     previewDescription: String(raw.previewDescription ?? ""),
     estimatedMinutes: Math.min(70, Math.max(20, Number(raw.estimatedMinutes) || 45)),
