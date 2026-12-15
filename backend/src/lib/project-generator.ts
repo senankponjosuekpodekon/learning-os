@@ -136,6 +136,10 @@ JSON :`
     provider: input.provider,
     timeoutMs: 120_000,
     jsonSchema: jsonSchemaSpec("guided_project", PROJECT_JSON_SCHEMA as Record<string, unknown>),
+    // Validation zod en plus du jsonSchema : les providers qui refusent le strict
+    // mode retombent sur du JSON simple — la forme est revérifiée quoi qu'il arrive.
+    // cast : le schéma zod a des nullish que le type cible resserre — le normalizeur assainit ensuite.
+    schema: generatedProjectSchema as z.ZodType<GeneratedProject>,
     lang: input.lang ?? "FR",
   })
 

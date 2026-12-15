@@ -398,6 +398,21 @@ adminRouter.post("/projects/generate", async (req, res) => {
   res.status(202).json({ jobId: job.id, status: job.status })
 })
 
+// Statut du job côté staff — la route /api/admin/generate/jobs/:id est derrière
+// le gate ADMIN/SUPER_ADMIN de admin.ts, les PEDAGOGUE en sont exclus (403).
+adminRouter.get("/projects/generate/jobs/:id", async (req, res) => {
+  if (!isStaff(req.user?.role)) {
+    res.status(403).json({ error: "Accès réservé à l'équipe pédagogique." })
+    return
+  }
+  const job = await db.generationJob.findUnique({ where: { id: req.params.id } })
+  if (!job || job.type !== "guided-project" || job.createdById !== req.user!.userId) {
+    res.status(404).json({ error: "Job introuvable." })
+    return
+  }
+  res.json({ id: job.id, type: job.type, status: job.status, result: job.result, error: job.error })
+})
+
 async function executeProjectGeneration(input: Record<string, unknown>): Promise<unknown> {
   const moduleId = input.moduleId as string
   const userId = input.userId as string
@@ -418,7 +433,10 @@ async function executeProjectGeneration(input: Record<string, unknown>): Promise
   // Unicité du code : suffixe si le slug généré existe déjà.
   let code = project.code
   for (let attempt = 1; await db.guidedProject.findUnique({ where: { code } }); attempt++) {
-    code = `${project.code}-${attempt}`.slice(0, 40)
+    // La base est tronquée AVANT le suffixe — sinon un code de 40 chars avale
+    // le suffixe et la boucle interroge indéfiniment le même slug occupé.
+    const suffix = `-${attempt}`
+    code = `${project.code.slice(0, 40 - suffix.length)}${suffix}`
   }
 
   const created = await db.guidedProject.create({
