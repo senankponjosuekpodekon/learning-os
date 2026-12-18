@@ -6,7 +6,7 @@ import { z } from "zod"
 
 const router = Router()
 
-const allowedManagerRoles = new Set(["ADMIN", "SUPER_ADMIN", "RECRUITER"])
+const adminRoles = new Set(["ADMIN", "SUPER_ADMIN"])
 
 const createSchema = z.object({
   name: z.string().min(1).max(120),
@@ -64,7 +64,7 @@ router.get("/:id", async (req, res) => {
 
 router.post("/", authMiddleware, async (req, res) => {
   try {
-    if (!allowedManagerRoles.has(req.user!.role)) {
+    if (!adminRoles.has(req.user!.role)) {
       res.status(403).json({ error: "Accès interdit." })
       return
     }
@@ -85,9 +85,15 @@ router.post("/", authMiddleware, async (req, res) => {
 
 router.patch("/:id", authMiddleware, async (req, res) => {
   try {
-    if (!allowedManagerRoles.has(req.user!.role)) {
-      res.status(403).json({ error: "Accès interdit." })
-      return
+    // Un recruteur ne peut modifier que SA propre entreprise.
+    if (!adminRoles.has(req.user!.role)) {
+      const me = req.user!.role === "RECRUITER"
+        ? await db.user.findUnique({ where: { id: req.user!.userId }, select: { companyId: true } })
+        : null
+      if (!me?.companyId || me.companyId !== req.params.id) {
+        res.status(403).json({ error: "Accès interdit." })
+        return
+      }
     }
 
     const parsed = updateSchema.safeParse(req.body)
@@ -109,7 +115,7 @@ router.patch("/:id", authMiddleware, async (req, res) => {
 
 router.delete("/:id", authMiddleware, async (req, res) => {
   try {
-    if (!allowedManagerRoles.has(req.user!.role)) {
+    if (!adminRoles.has(req.user!.role)) {
       res.status(403).json({ error: "Accès interdit." })
       return
     }

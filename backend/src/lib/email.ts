@@ -1,6 +1,7 @@
 import { Resend } from "resend"
 import { db } from "./db"
 import { logger } from "./logger"
+import { escapeHtml as esc } from "./html"
 
 const FROM = process.env.EMAIL_FROM ?? "Learning OS <noreply@learning-os.io>"
 const APP_URL = process.env.APP_URL ?? "http://localhost:3000"
@@ -93,9 +94,22 @@ function layout(content: string): string {
 </body></html>`
 }
 
+/** Accepte uniquement un chemin relatif (résolu sur APP_URL) ou une URL http(s) vers APP_URL ; sinon null. */
+function safeLink(link: string): string | null {
+  try {
+    const base = new URL(APP_URL)
+    const target = new URL(link, base)
+    if (!["http:", "https:"].includes(target.protocol)) return null
+    if (target.origin !== base.origin) return null
+    return target.toString()
+  } catch {
+    return null
+  }
+}
+
 function btn(text: string, url: string): string {
   return `<div style="text-align:center;margin:28px 0;">
-    <a href="${url}" style="display:inline-block;background:#6366f1;color:white;text-decoration:none;padding:14px 32px;border-radius:10px;font-weight:600;font-size:15px;">${text}</a>
+    <a href="${esc(url)}" style="display:inline-block;background:#6366f1;color:white;text-decoration:none;padding:14px 32px;border-radius:10px;font-weight:600;font-size:15px;">${text}</a>
   </div>`
 }
 
@@ -123,7 +137,7 @@ export async function sendPasswordResetEmail(opts: {
     ${badge("Réinitialisation mot de passe", "#6366f1")}
     <br/><br/>
     ${h1(`Réinitialise ton mot de passe`)}
-    ${p(`Bonjour ${opts.name ?? ""}, tu as demandé à réinitialiser ton mot de passe Learning OS. Clique sur le bouton ci-dessous pour choisir un nouveau mot de passe.`)}
+    ${p(`Bonjour ${esc(opts.name ?? "")}, tu as demandé à réinitialiser ton mot de passe Learning OS. Clique sur le bouton ci-dessous pour choisir un nouveau mot de passe.`)}
     ${p(`<strong style="color:#f1f5f9;">Ce lien est valable 1 heure.</strong>`)}
     ${btn("Réinitialiser mon mot de passe →", opts.resetUrl)}
     ${p(`Si tu n'es pas à l'origine de cette demande, tu peux ignorer cet email.`)}
@@ -146,14 +160,14 @@ export async function sendWelcomeEmail(opts: {
   userId?: string
 }): Promise<SendResult> {
   const html = layout(`
-    ${h1(`Bienvenue sur Learning OS, ${opts.name} ! 🎉`)}
-    ${p(`Tu es maintenant inscrit(e) sur le parcours <strong style="color:#f1f5f9;">${opts.trackName}</strong>. Ton premier module est débloqué et t'attend.`)}
+    ${h1(`Bienvenue sur Learning OS, ${esc(opts.name)} ! 🎉`)}
+    ${p(`Tu es maintenant inscrit(e) sur le parcours <strong style="color:#f1f5f9;">${esc(opts.trackName)}</strong>. Ton premier module est débloqué et t'attend.`)}
     <div style="background:#0f0f1a;border:1px solid #2d2d44;border-radius:12px;padding:20px;margin:20px 0;">
-      <div style="font-size:11px;font-family:monospace;color:#6366f1;margin-bottom:6px;">${opts.firstModuleCode}</div>
-      <div style="font-size:16px;font-weight:600;color:#f1f5f9;">${opts.firstModuleTitle}</div>
+      <div style="font-size:11px;font-family:monospace;color:#6366f1;margin-bottom:6px;">${esc(opts.firstModuleCode)}</div>
+      <div style="font-size:16px;font-weight:600;color:#f1f5f9;">${esc(opts.firstModuleTitle)}</div>
       <div style="font-size:13px;color:#64748b;margin-top:4px;">Deadline : 22h42 chaque soir</div>
     </div>
-    ${btn("Commencer le module →", `${APP_URL}/dashboard/module/${opts.firstModuleCode}`)}
+    ${btn("Commencer le module →", `${APP_URL}/dashboard/module/${encodeURIComponent(opts.firstModuleCode)}`)}
     ${p(`<em style="color:#64748b;">Rappel : la deadline est fixée à 22h42. Chaque soumission en retard impacte ton score de sérieux.</em>`)}
   `)
   return send({
@@ -176,14 +190,14 @@ export async function sendModuleUnlockedEmail(opts: {
   const html = layout(`
     ${badge("Nouveau module débloqué", "#10b981")}
     <br/><br/>
-    ${h1(`${opts.moduleTitle}`)}
-    ${p(`Félicitations ${opts.name} ! Tu as validé le module précédent. Le prochain est maintenant disponible.`)}
+    ${h1(`${esc(opts.moduleTitle)}`)}
+    ${p(`Félicitations ${esc(opts.name)} ! Tu as validé le module précédent. Le prochain est maintenant disponible.`)}
     <div style="background:#0f0f1a;border:1px solid #10b98133;border-radius:12px;padding:20px;margin:20px 0;">
-      <div style="font-size:11px;font-family:monospace;color:#10b981;margin-bottom:6px;">${opts.moduleCode}</div>
-      <div style="font-size:16px;font-weight:600;color:#f1f5f9;">${opts.moduleTitle}</div>
-      <div style="font-size:13px;color:#64748b;margin-top:6px;">⏰ Deadline : ${opts.deadlineStr} à 22h42</div>
+      <div style="font-size:11px;font-family:monospace;color:#10b981;margin-bottom:6px;">${esc(opts.moduleCode)}</div>
+      <div style="font-size:16px;font-weight:600;color:#f1f5f9;">${esc(opts.moduleTitle)}</div>
+      <div style="font-size:13px;color:#64748b;margin-top:6px;">⏰ Deadline : ${esc(opts.deadlineStr)} à 22h42</div>
     </div>
-    ${btn("Accéder au module →", `${APP_URL}/dashboard/module/${opts.moduleCode}`)}
+    ${btn("Accéder au module →", `${APP_URL}/dashboard/module/${encodeURIComponent(opts.moduleCode)}`)}
   `)
   return send({
     to: opts.to,
@@ -205,9 +219,9 @@ export async function sendDeadlineReminderEmail(opts: {
     ${badge("Rappel deadline", "#f59e0b")}
     <br/><br/>
     ${h1(`⏰ Deadline ce soir à 22h42`)}
-    ${p(`Hey ${opts.name}, n'oublie pas de soumettre ton travail pour <strong style="color:#f1f5f9;">${opts.moduleTitle}</strong> avant ce soir 22h42.`)}
+    ${p(`Hey ${esc(opts.name)}, n'oublie pas de soumettre ton travail pour <strong style="color:#f1f5f9;">${esc(opts.moduleTitle)}</strong> avant ce soir 22h42.`)}
     ${p(`Passé cette heure, une tentative manquée sera comptée dans ton score de sérieux.`)}
-    ${btn("Soumettre maintenant →", `${APP_URL}/dashboard/module/${opts.moduleCode}`)}
+    ${btn("Soumettre maintenant →", `${APP_URL}/dashboard/module/${encodeURIComponent(opts.moduleCode)}`)}
     ${p(`<em style="color:#64748b;">Si tu as déjà soumis, ignore cet email.</em>`)}
   `)
   return send({
@@ -233,8 +247,8 @@ export async function sendSubmissionResultEmail(opts: {
   const html = layout(`
     ${badge(opts.passed ? "Module validé ✓" : "Module échoué", scoreColor)}
     <br/><br/>
-    ${h1(opts.passed ? `Bravo ${opts.name} ! 🎉` : `Tentative échouée`)}
-    ${p(`Résultat pour <strong style="color:#f1f5f9;">${opts.moduleTitle}</strong> :`)}
+    ${h1(opts.passed ? `Bravo ${esc(opts.name)} ! 🎉` : `Tentative échouée`)}
+    ${p(`Résultat pour <strong style="color:#f1f5f9;">${esc(opts.moduleTitle)}</strong> :`)}
     <div style="background:#0f0f1a;border:1px solid ${scoreColor}33;border-radius:12px;padding:24px;margin:20px 0;text-align:center;">
       <div style="font-size:48px;font-weight:800;color:${scoreColor};">${opts.score}/20</div>
       <div style="font-size:13px;color:#64748b;margin-top:8px;">GPA mis à jour : <strong style="color:#f1f5f9;">${opts.gpa.toFixed(1)}/20</strong></div>
@@ -243,7 +257,7 @@ export async function sendSubmissionResultEmail(opts: {
       ? p(`Le module suivant est maintenant débloqué. Continue sur ta lancée !`)
       : p(`Ne te décourage pas — relis le sujet, corrige les points signalés et re-soumet avant la prochaine deadline.`)
     }
-    ${btn(opts.passed ? "Continuer le parcours →" : "Re-soumettre →", `${APP_URL}/dashboard/module/${opts.moduleCode}`)}
+    ${btn(opts.passed ? "Continuer le parcours →" : "Re-soumettre →", `${APP_URL}/dashboard/module/${encodeURIComponent(opts.moduleCode)}`)}
   `)
   return send({
     to: opts.to,
@@ -267,9 +281,9 @@ export async function sendNotificationEmail(opts: {
   const html = layout(`
     ${badge("Nouvelle notification", "#6366f1")}
     <br/><br/>
-    ${h1(opts.title)}
-    ${opts.message ? p(opts.message) : ""}
-    ${opts.link ? btn("Voir la notification →", opts.link) : ""}
+    ${h1(esc(opts.title))}
+    ${opts.message ? p(esc(opts.message)) : ""}
+    ${opts.link && safeLink(opts.link) ? btn("Voir la notification →", safeLink(opts.link) as string) : ""}
     ${p(`<em style="color:#64748b;">Tu peux aussi consulter toutes tes notifications sur ton dashboard.</em>`)}
   `)
   return send({
@@ -293,12 +307,12 @@ export async function sendCertificateEmail(opts: {
   const html = layout(`
     ${badge("Certificat émis 🏆", "#f59e0b")}
     <br/><br/>
-    ${h1(`Félicitations ${opts.name} !`)}
-    ${p(`Tu as terminé le parcours <strong style="color:#f1f5f9;">${opts.trackName}</strong> avec un GPA de <strong style="color:#10b981;">${opts.gpa.toFixed(1)}/20</strong>. Ton certificat officiel est prêt.`)}
+    ${h1(`Félicitations ${esc(opts.name)} !`)}
+    ${p(`Tu as terminé le parcours <strong style="color:#f1f5f9;">${esc(opts.trackName)}</strong> avec un GPA de <strong style="color:#10b981;">${opts.gpa.toFixed(1)}/20</strong>. Ton certificat officiel est prêt.`)}
     <div style="background:#0f0f1a;border:1px solid #f59e0b33;border-radius:12px;padding:24px;margin:20px 0;text-align:center;">
       <div style="font-size:13px;color:#64748b;margin-bottom:8px;">Code de vérification</div>
-      <div style="font-size:18px;font-family:monospace;font-weight:700;color:#f59e0b;letter-spacing:2px;">${opts.verificationCode}</div>
-      <div style="font-size:12px;color:#475569;margin-top:8px;">Vérifiable sur ${APP_URL}/verify/${opts.verificationCode}</div>
+      <div style="font-size:18px;font-family:monospace;font-weight:700;color:#f59e0b;letter-spacing:2px;">${esc(opts.verificationCode)}</div>
+      <div style="font-size:12px;color:#475569;margin-top:8px;">Vérifiable sur ${APP_URL}/verify/${encodeURIComponent(opts.verificationCode)}</div>
     </div>
     ${btn("Télécharger mon certificat PDF →", opts.pdfUrl)}
   `)
@@ -307,6 +321,30 @@ export async function sendCertificateEmail(opts: {
     subject: `🏆 Ton certificat Learning OS est prêt — ${opts.trackName}`,
     html,
     template: "certificate",
+    userId: opts.userId,
+  })
+}
+
+export async function sendEmailVerificationEmail(opts: {
+  to: string
+  name: string | null
+  verifyUrl: string
+  userId?: string
+}): Promise<SendResult> {
+  const html = layout(`
+    ${badge("Vérification de ton email", "#10b981")}
+    <br/><br/>
+    ${h1("Confirme ton adresse email")}
+    ${p(`Bonjour ${esc(opts.name ?? "")}, confirme que cette adresse t'appartient pour sécuriser ton compte Learning OS.`)}
+    ${p(`<strong style="color:#f1f5f9;">Ce lien est valable 48 heures.</strong>`)}
+    ${btn("Confirmer mon email →", opts.verifyUrl)}
+    ${p(`Si tu n'as pas créé de compte, tu peux ignorer cet email.`)}
+  `)
+  return send({
+    to: opts.to,
+    subject: "Confirme ton email Learning OS",
+    html,
+    template: "email-verification",
     userId: opts.userId,
   })
 }

@@ -2,6 +2,7 @@ import { Router } from "express"
 import { db } from "../lib/db"
 import { logger } from "../lib/logger"
 import { hitRateLimit } from "../lib/rate-limit"
+import { clientIp } from "../lib/client-ip"
 
 const router = Router()
 
@@ -9,17 +10,16 @@ const router = Router()
 // et compétences ; on limite le scraping/enumeration en masse.
 router.get("/profile/:userId", async (req, res) => {
   try {
-    const ip = typeof req.headers["x-forwarded-for"] === "string"
-      ? req.headers["x-forwarded-for"].split(",")[0]?.trim() ?? "unknown"
-      : "unknown"
+    const ip = clientIp(req)
     const limiter = await hitRateLimit({ identifier: `public-profile:${ip}`, limit: 60, windowMs: 60_000 })
     if (!limiter.ok) {
       res.status(429).json({ error: `Trop de requêtes. Réessaie dans ${limiter.retryAfter}s.` })
       return
     }
 
-    const user = await db.user.findUnique({
-      where: { id: req.params.userId, isActive: true },
+    // Uniquement les profils dont l'apprenant a accepté la publication, et uniquement les champs affichés.
+    const user = await db.user.findFirst({
+      where: { id: req.params.userId, isActive: true, isPublicProfile: true },
       select: {
         id: true,
         firstName: true,
@@ -27,18 +27,25 @@ router.get("/profile/:userId", async (req, res) => {
         name: true,
         currentJob: true,
         city: true,
-        role: true,
-        certificates: { orderBy: { issuedAt: "desc" }, take: 100 },
+        certificates: {
+          orderBy: { issuedAt: "desc" },
+          take: 100,
+          select: { id: true, trackId: true, finalGpa: true, issuedAt: true, certificateUrl: true, verificationCode: true },
+        },
         enrollments: {
           where: { isActive: true },
-          include: {
-            track: { include: { domain: true } },
-            gpa: true,
-            seriousnessScore: true,
+          select: {
+            track: { select: { name: true, domain: { select: { name: true } } } },
+            gpa: { select: { currentGpa: true } },
+            seriousnessScore: { select: { total: true } },
             moduleProgresses: {
               where: { status: "COMPLETED" },
-              include: { module: { include: { skills: true } } },
               take: 200,
+              select: {
+                id: true,
+                lastScore: true,
+                module: { select: { title: true, code: true, skills: { select: { name: true } } } },
+              },
             },
           },
         },

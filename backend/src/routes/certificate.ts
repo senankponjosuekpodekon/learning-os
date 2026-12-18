@@ -4,6 +4,7 @@ import { authMiddleware } from "../middleware/auth"
 import { generateCertificatePdf, issueCertificate } from "../lib/certificate"
 import { logger } from "../lib/logger"
 import { hitRateLimit } from "../lib/rate-limit"
+import { clientIp } from "../lib/client-ip"
 
 const router = Router()
 
@@ -59,9 +60,7 @@ router.get("/verify/:code", async (req, res) => {
   try {
     // Endpoint public de vérification — rate-limit par IP pour limiter
     // l'énumération des codes (même si l'espace est large).
-    const ip = typeof req.headers["x-forwarded-for"] === "string"
-      ? req.headers["x-forwarded-for"].split(",")[0]?.trim() ?? "unknown"
-      : "unknown"
+    const ip = clientIp(req)
     const limiter = await hitRateLimit({ identifier: `cert-verify:${ip}`, limit: 30, windowMs: 60_000 })
     if (!limiter.ok) {
       res.status(429).json({ error: `Trop de requêtes. Réessaie dans ${limiter.retryAfter}s.` })

@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3"
+import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/client-s3"
 
 const endpoint = process.env.S3_ENDPOINT || process.env.R2_ENDPOINT
 const bucket = process.env.S3_BUCKET_NAME || process.env.R2_BUCKET_NAME
@@ -45,4 +45,21 @@ export async function downloadFileFromS3(key: string): Promise<{ buffer: Buffer;
   } catch {
     return null
   }
+}
+
+/** Supprime tous les objets sous un préfixe (ex. `uploads/<userId>/`). Retourne le nombre d'objets supprimés. */
+export async function deletePrefixFromS3(prefix: string): Promise<number> {
+  if (!s3 || !bucket) return 0
+  let deleted = 0
+  let continuationToken: string | undefined
+  do {
+    const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken }))
+    const keys = (page.Contents ?? []).flatMap((o) => (o.Key ? [{ Key: o.Key }] : []))
+    if (keys.length > 0) {
+      await s3.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys } }))
+      deleted += keys.length
+    }
+    continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined
+  } while (continuationToken)
+  return deleted
 }

@@ -10,7 +10,21 @@ on:
       - ".github/workflows/build-and-push.yml"
 
 jobs:
+  # Ne publie l'image que si la CI du même commit est verte.
+  wait-ci:
+    runs-on: ubuntu-latest
+    permissions:
+      checks: read
+      contents: read
+    steps:
+      - uses: lewagon/wait-on-check-action@v1.3.4
+        with:
+          ref: ${{ github.sha }}
+          check-name: backend
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          wait-interval: 20
   docker:
+    needs: wait-ci
     runs-on: ubuntu-latest
     permissions:
       contents: read

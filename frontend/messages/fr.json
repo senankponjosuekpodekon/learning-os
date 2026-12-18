@@ -678,7 +678,10 @@
     "error_verification": "La vérification a échoué.",
     "error_default": "Une erreur d'authentification est survenue.",
     "login_link": "Se connecter",
-    "home_link": "Accueil"
+    "home_link": "Accueil",
+    "verify_email_loading": "Vérification de ton email…",
+    "verify_email_success": "Ton adresse email est confirmée. Merci !",
+    "verify_email_error": "Ce lien de vérification est invalide ou a expiré. Connecte-toi pour en recevoir un nouveau."
   },
   "admin_company_offers": {
     "title": "Offres · {company}",

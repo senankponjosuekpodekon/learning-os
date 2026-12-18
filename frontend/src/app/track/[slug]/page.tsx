@@ -97,7 +97,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
 
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <section className="border-b" style={{ borderColor: "var(--border)" }}>
         <div className="max-w-6xl mx-auto px-6 py-16 lg:py-24 grid lg:grid-cols-2 gap-12 items-center">
           <div>

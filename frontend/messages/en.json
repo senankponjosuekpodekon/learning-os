@@ -678,7 +678,10 @@
     "error_verification": "Verification failed.",
     "error_default": "An authentication error occurred.",
     "login_link": "Sign in",
-    "home_link": "Home"
+    "home_link": "Home",
+    "verify_email_loading": "Verifying your email…",
+    "verify_email_success": "Your email address is confirmed. Thank you!",
+    "verify_email_error": "This verification link is invalid or has expired. Sign in to receive a new one."
   },
   "admin_company_offers": {
     "title": "Offers · {company}",

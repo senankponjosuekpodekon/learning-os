@@ -61,10 +61,20 @@ router.post("/ai", authMiddleware, async (req, res) => {
 
     const moduleData = await db.module.findUnique({
       where: { id: moduleId },
-      include: { exercises: true, skills: true },
+      include: { exercises: true, skills: true, levelRef: { select: { trackId: true } } },
     })
     if (!moduleData) {
       res.status(404).json({ error: "Module introuvable." })
+      return
+    }
+
+    // Seul un apprenant inscrit au parcours du module peut générer une revue.
+    const enrollment = await db.enrollment.findFirst({
+      where: { userId: req.user!.userId, isActive: true, trackId: moduleData.levelRef.trackId },
+      select: { id: true },
+    })
+    if (!enrollment) {
+      res.status(403).json({ error: "Tu n'es pas inscrit sur le parcours de ce module." })
       return
     }
 
@@ -73,6 +83,13 @@ router.post("/ai", authMiddleware, async (req, res) => {
     })
     if (existing) {
       res.json({ review: existing })
+      return
+    }
+
+    // Chaque génération consomme du budget LLM : quota par outil, même pour les inscrits.
+    const quota = await consumeAiQuota(req.user!.userId, "ai_review")
+    if (!quota.allowed) {
+      res.status(429).json({ error: "Limite quotidienne de revues IA atteinte.", limit: quota.limit })
       return
     }
 
@@ -110,7 +127,7 @@ router.post("/ai", authMiddleware, async (req, res) => {
 })
 
 const answerSchema = z.object({
-  answers: z.array(z.object({ questionId: z.string(), answer: z.string() })),
+  answers: z.array(z.object({ questionId: z.string().max(100), answer: z.string().max(4000) })).max(30),
 })
 
 router.post("/ai/:id/answer", authMiddleware, async (req, res) => {
@@ -128,6 +145,11 @@ router.post("/ai/:id/answer", authMiddleware, async (req, res) => {
     })
     if (!review) {
       res.status(404).json({ error: "Review introuvable." })
+      return
+    }
+    // Une revue terminée n'est pas rejouable : sinon on pourrait re-noter jusqu'à obtenir « PASSED ».
+    if (review.status === "COMPLETED") {
+      res.status(409).json({ error: "Cette revue est déjà terminée." })
       return
     }
 
@@ -184,7 +206,7 @@ router.post("/document", authMiddleware, docUpload.single("file"), async (req, r
       : "OTHER"
     const jobDescription = typeof req.body?.jobDescription === "string" ? req.body.jobDescription.slice(0, 8000) : undefined
 
-    let documentText = typeof req.body?.text === "string" ? req.body.text.trim() : ""
+    let documentText = typeof req.body?.text === "string" ? req.body.text.trim().slice(0, 50_000) : ""
 
     if (!documentText && req.file) {
       try {
@@ -276,8 +298,8 @@ router.post("/interview/questions", authMiddleware, async (req, res) => {
 
 const interviewAnswerSchema = z.object({
   role: z.string().min(1).max(200),
-  question: z.string().min(1),
-  answer: z.string().min(1),
+  question: z.string().min(1).max(1000),
+  answer: z.string().min(1).max(6000),
 })
 
 // Score une réponse d'entretien selon la méthode STAR.
@@ -288,6 +310,12 @@ router.post("/interview/score", authMiddleware, async (req, res) => {
       res.status(400).json({ error: "role, question et answer requis." })
       return
     }
+    const scoreQuota = await consumeAiQuota(req.user!.userId, "interview_score")
+    if (!scoreQuota.allowed) {
+      res.status(429).json({ error: "Quota atteint pour l'évaluation des entretiens blancs.", limit: scoreQuota.limit })
+      return
+    }
+
     const learner = await db.user.findUnique({ where: { id: req.user!.userId }, select: { language: true } })
     try {
       const result = await scoreInterviewAnswer({ ...parsed.data, lang: learner?.language })

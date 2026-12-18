@@ -1,7 +1,7 @@
 import { db } from "./db"
 import { logger } from "./logger"
 
-export type AiTool = "document_review" | "interview" | "career_studio"
+export type AiTool = "document_review" | "interview" | "career_studio" | "ai_review" | "interview_score"
 
 // Quota mensuel par outil pour les utilisateurs sans enrollment actif (freemium).
 const FREE_MONTHLY_LIMIT = 3

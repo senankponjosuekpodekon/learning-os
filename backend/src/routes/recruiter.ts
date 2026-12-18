@@ -175,8 +175,9 @@ router.get("/matches", async (req, res) => {
     const minGpa = offer.minGpa ?? 0
     const minSeriousness = offer.minSeriousness ?? 0
 
+    // Seuls les apprenants qui ont accepté de rendre leur profil visible apparaissent dans la recherche de talents.
     const enrollments = await db.enrollment.findMany({
-      where: { isActive: true },
+      where: { isActive: true, user: { isActive: true, isPublicProfile: true } },
       include: {
         user: { select: { id: true, name: true, firstName: true, lastName: true, email: true } },
         track: { select: { name: true } },
