@@ -202,6 +202,7 @@ model User {
   weeklyHours   Int?
   onboardingData Json?      // réponses du wizard : goal, sector, schedule, level, stack…
   isActive      Boolean   @default(true)
+  isPublicProfile Boolean @default(false) // opt-in : profil public et visible des recruteurs
   companyId     String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -395,6 +396,7 @@ model Exercise {
 
   module Module @relation(fields: [moduleId], references: [id])
 
+  @@index([moduleId])
   @@map("exercises")
 }
 
@@ -611,6 +613,7 @@ model Promo {
   forumPosts ForumPost[]
   events     PromoEvent[]
 
+  @@index([trackId])
   @@map("promos")
 }
 
@@ -668,6 +671,7 @@ model PromoEvent {
 
   promo Promo @relation(fields: [promoId], references: [id])
 
+  @@index([promoId])
   @@map("promo_events")
 }
 
@@ -690,6 +694,9 @@ model SupportTicket {
   user     User  @relation(fields: [userId], references: [id])
   responder User? @relation("SupportTicketResponder", fields: [responderId], references: [id])
 
+  @@index([userId])
+  @@index([moduleId])
+  @@index([responderId])
   @@map("support_tickets")
 }
 
@@ -705,6 +712,7 @@ model EmailEvent {
 
   user User? @relation(fields: [userId], references: [id])
 
+  @@index([userId])
   @@map("email_events")
 }
 
@@ -728,6 +736,7 @@ model MarketSkill {
 
   domain Domain @relation(fields: [domainId], references: [id])
 
+  @@index([domainId])
   @@map("market_skills")
 }
 
@@ -738,6 +747,7 @@ model ModuleSkill {
 
   module Module @relation(fields: [moduleId], references: [id])
 
+  @@index([moduleId])
   @@map("module_skills")
 }
 
@@ -749,6 +759,8 @@ model ModulePrereq {
   prerequisite Module @relation("RequiredByModules", fields: [prerequisiteId], references: [id])
 
   @@id([moduleId, prerequisiteId])
+  @@index([moduleId])
+  @@index([prerequisiteId])
   @@map("module_prereqs")
 }
 
@@ -788,6 +800,7 @@ model JobOffer {
   applications JobApplication[]
   internships  Internship[]
 
+  @@index([companyId])
   @@map("job_offers")
 }
 
@@ -804,6 +817,8 @@ model JobApplication {
   user     User     @relation(fields: [userId], references: [id])
   jobOffer JobOffer @relation(fields: [jobOfferId], references: [id])
 
+  @@index([userId])
+  @@index([jobOfferId])
   @@map("job_applications")
 }
 

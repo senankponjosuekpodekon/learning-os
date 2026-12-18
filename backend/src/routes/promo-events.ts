@@ -20,18 +20,36 @@ const createSchema = z.object({
   description: z.string().optional().nullable(),
   scheduledAt: z.string().datetime(),
   durationMin: z.number().int().optional().nullable(),
-  meetingUrl: z.string().url().optional().nullable(),
+  meetingUrl: z.string().url().refine((u) => /^https?:\/\//i.test(u), "URL http(s) requise").optional().nullable(),
   isRecurring: z.boolean().optional(),
 })
 
 const updateSchema = createSchema.partial()
 
+// Promo de l'utilisateur (null si pas membre) — les non-modérateurs ne voient que les événements de leur promo.
+async function memberPromoIds(userId: string): Promise<string[]> {
+  const rows = await db.promoMember.findMany({ where: { userId }, select: { promoId: true } })
+  return rows.map((r) => r.promoId)
+}
+
 router.get("/", authMiddleware, async (req, res) => {
   try {
     const { promoId, after } = req.query
-    const where: any = {}
-    if (promoId) where.promoId = String(promoId)
-    if (after) where.scheduledAt = { gte: new Date(String(after)) }
+    const where: Record<string, unknown> = {}
+    if (adminRoles.has(req.user!.role)) {
+      if (promoId) where.promoId = String(promoId)
+    } else {
+      const mine = await memberPromoIds(req.user!.userId)
+      if (mine.length === 0) {
+        res.json({ events: [] })
+        return
+      }
+      where.promoId = promoId && mine.includes(String(promoId)) ? String(promoId) : { in: mine }
+    }
+    if (after) {
+      const afterDate = new Date(String(after))
+      if (!Number.isNaN(afterDate.getTime())) where.scheduledAt = { gte: afterDate }
+    }
 
     const events = await db.promoEvent.findMany({
       where,
@@ -50,6 +68,10 @@ router.get("/:id", authMiddleware, async (req, res) => {
     const event = await db.promoEvent.findUnique({ where: { id: req.params.id } })
     if (!event) {
       res.status(404).json({ error: "Événement non trouvé." })
+      return
+    }
+    if (!adminRoles.has(req.user!.role) && !(await memberPromoIds(req.user!.userId)).includes(event.promoId)) {
+      res.status(403).json({ error: "Accès interdit." })
       return
     }
     res.json({ event })

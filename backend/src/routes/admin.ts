@@ -4,6 +4,7 @@ import { db } from "../lib/db"
 import { authMiddleware, invalidateUserState } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { notifyPromoMembers, notifyUser } from "../lib/notify-promo"
+import { audit } from "../lib/audit"
 
 const router = Router()
 
@@ -122,6 +123,7 @@ router.patch("/companies/:id", async (req, res) => {
 
 router.delete("/companies/:id", async (req, res) => {
   try {
+    audit(req, "company.deleted", { id: req.params.id })
     await db.company.delete({ where: { id: req.params.id } })
     res.json({ success: true })
   } catch (err) {
@@ -257,6 +259,7 @@ router.patch("/domains/:id", async (req, res) => {
 
 router.delete("/domains/:id", async (req, res) => {
   try {
+    audit(req, "domain.deleted", { id: req.params.id })
     await db.domain.delete({ where: { id: req.params.id } })
     res.json({ success: true })
   } catch (err) {
@@ -390,6 +393,7 @@ router.patch("/market-skills/:id", async (req, res) => {
 
 router.delete("/market-skills/:id", async (req, res) => {
   try {
+    audit(req, "marketSkill.deleted", { id: req.params.id })
     await db.marketSkill.delete({ where: { id: req.params.id } })
     res.json({ success: true })
   } catch (err) {
@@ -419,6 +423,7 @@ router.get("/modules", async (req, res) => {
 
 router.delete("/offers/:id", async (req, res) => {
   try {
+    audit(req, "jobOffer.deleted", { id: req.params.id })
     await db.jobOffer.delete({ where: { id: req.params.id } })
     res.json({ success: true })
   } catch (err) {
@@ -584,6 +589,7 @@ router.patch("/modules/:id", async (req, res) => {
 
 router.delete("/modules/:id", async (req, res) => {
   try {
+    audit(req, "module.deleted", { id: req.params.id })
     await db.module.delete({ where: { id: req.params.id } })
     res.json({ success: true })
   } catch (err) {
@@ -1127,8 +1133,23 @@ router.patch("/users/:id/role", async (req, res) => {
     }
     const { role, companyId, isActive } = parsed.data
 
+    // Seul un SUPER_ADMIN peut attribuer le rôle SUPER_ADMIN ou modifier/désactiver un compte SUPER_ADMIN.
+    // Sans cette règle, un ADMIN compromis pourrait se créer un second compte tout-puissant.
+    const actorIsSuperAdmin = req.user!.role === "SUPER_ADMIN"
+    const target = await db.user.findUnique({ where: { id: req.params.id }, select: { role: true } })
+    if (!target) {
+      res.status(404).json({ error: "Utilisateur introuvable." })
+      return
+    }
+    if (!actorIsSuperAdmin && (role === "SUPER_ADMIN" || target.role === "SUPER_ADMIN")) {
+      audit(req, "user.role.denied", { targetId: req.params.id, requestedRole: role })
+      res.status(403).json({ error: "Seul un super administrateur peut gérer les comptes SUPER_ADMIN." })
+      return
+    }
+
     // Toggle actif/inactif uniquement
     if (isActive !== undefined && role === undefined) {
+      audit(req, "user.active.changed", { targetId: req.params.id, isActive })
       const updated = await db.user.update({
         where: { id: req.params.id },
         data: { isActive: Boolean(isActive) },
@@ -1170,6 +1191,7 @@ router.patch("/users/:id/role", async (req, res) => {
       }
     }
 
+    audit(req, "user.role.changed", { targetId: req.params.id, from: target.role, to: role })
     const updated = await db.user.update({
       where: { id: req.params.id },
       data: {

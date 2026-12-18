@@ -7,7 +7,7 @@ import { useAppStore } from "@/lib/store"
 import { Suspense } from "react"
 
 /**
- * Callback OAuth (Google) — le backend redirige ici avec ?token=…&redirectTo=…
+ * Callback OAuth (Google) — le backend redirige ici avec ?code=…&redirectTo=…
  * Pose le cookie auth-token sur le domaine frontend (requis pour les server
  * components), charge le user dans le store, puis redirige vers la cible.
  */
@@ -21,29 +21,42 @@ function CallbackInner() {
     if (ran.current) return
     ran.current = true
 
-    const token = params.get("token")
+    const code = params.get("code")
     const redirectTo = params.get("redirectTo") ?? "/dashboard"
-    const safeRedirect = redirectTo.startsWith("/") ? redirectTo : "/dashboard"
+    // Chemin interne uniquement : "//domaine.com" ou "/\\domaine.com" seraient interprétés comme des URL externes.
+    const safeRedirect =
+      redirectTo.startsWith("/") && !redirectTo.startsWith("//") && !redirectTo.includes("\\") ? redirectTo : "/dashboard"
 
-    if (!token) {
+    if (!code) {
       router.replace("/auth/error?error=missing_token")
       return
     }
 
-    // Cookie frontend (lisible par les server components via cookies()).
-    const isHttps = window.location.protocol === "https:"
-    document.cookie = `auth-token=${token}; path=/; SameSite=Lax${isHttps ? "; Secure" : ""}; max-age=${7 * 24 * 60 * 60}`
-
-    // Charge le profil pour hydrater le store avant la redirection.
-    apiFetch("/api/auth/me", {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    // Le callback ne transporte plus le JWT dans l'URL : on échange un code à usage unique (60 s).
+    apiFetch("/api/auth/oauth/exchange", { method: "POST", body: JSON.stringify({ code }) })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.user) setUser(data.user)
+      .then(async (exchange: { token?: string } | null) => {
+        const token = exchange?.token
+        if (!token) {
+          router.replace("/auth/error?error=missing_token")
+          return
+        }
+
+        // Cookie frontend (lisible par les server components via cookies()).
+        const isHttps = window.location.protocol === "https:"
+        document.cookie = `auth-token=${token}; path=/; SameSite=Lax${isHttps ? "; Secure" : ""}; max-age=${7 * 24 * 60 * 60}`
+
+        // Charge le profil pour hydrater le store avant la redirection.
+        try {
+          const res = await apiFetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } })
+          const data = res.ok ? await res.json() : null
+          if (data?.user) setUser(data.user)
+        } catch {
+          // l'hydratation du store est facultative
+        }
+        router.replace(safeRedirect)
       })
-      .catch(() => {})
-      .finally(() => router.replace(safeRedirect))
+      .catch(() => router.replace("/auth/error?error=missing_token"))
   }, [params, router, setUser])
 
   return (

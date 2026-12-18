@@ -5,6 +5,7 @@ import { db } from "./db"
 import { sendCertificateEmail } from "./email"
 import { logger } from "./logger"
 import { randomBytes } from "node:crypto"
+import { escapeHtml } from "./html"
 
 const CHROME_PATH = process.env.CHROME_PATH ?? "/usr/bin/google-chrome"
 
@@ -134,16 +135,16 @@ export function buildCertificateHtml(data: CertificateData) {
 
     <div class="cert-label">Certificat de complétion</div>
     <div class="cert-title">Reconversion Professionnelle</div>
-    <div class="cert-subtitle">${data.domainName}</div>
+    <div class="cert-subtitle">${escapeHtml(data.domainName)}</div>
 
     <div class="divider"></div>
 
     <div class="recipient-label">Ce certificat est décerné à</div>
-    <div class="recipient-name">${data.name}</div>
+    <div class="recipient-name">${escapeHtml(data.name)}</div>
 
     <div class="track-info">
-      <div class="track-name">${data.trackName}</div>
-      <div class="track-meta">Métier visé : ${data.targetJob} · ${data.completedModules} modules validés</div>
+      <div class="track-name">${escapeHtml(data.trackName)}</div>
+      <div class="track-meta">Métier visé : ${escapeHtml(data.targetJob)} · ${Number(data.completedModules)} modules validés</div>
     </div>
 
     <div class="scores">
@@ -155,14 +156,14 @@ export function buildCertificateHtml(data: CertificateData) {
         <div class="score-value" style="color: rgba(99,102,241,0.3); font-size: 24px">|</div>
       </div>
       <div class="score-item">
-        <div class="score-value" style="color: #6366f1">${data.seriousness}</div>
+        <div class="score-value" style="color: #6366f1">${Number(data.seriousness)}</div>
         <div class="score-label">Score Sérieux</div>
       </div>
       <div class="score-item" style="color: rgba(99,102,241,0.3)">
         <div class="score-value" style="color: rgba(99,102,241,0.3); font-size: 24px">|</div>
       </div>
       <div class="score-item">
-        <div class="score-value" style="color: #f59e0b">${data.completedModules}</div>
+        <div class="score-value" style="color: #f59e0b">${Number(data.completedModules)}</div>
         <div class="score-label">Modules validés</div>
       </div>
     </div>
@@ -172,18 +173,18 @@ export function buildCertificateHtml(data: CertificateData) {
     <div class="footer">
       <div class="verification">
         <div class="verification-label">Code de vérification</div>
-        <div class="verification-code">${data.verificationCode}</div>
+        <div class="verification-code">${escapeHtml(data.verificationCode)}</div>
       </div>
       ${data.qrDataUrl ? `
         <div class="qr">
           <div class="verification-label">Scan pour vérifier</div>
-          <img src="${data.qrDataUrl}" alt="QR Code" />
-          <div class="qr-url">${data.verificationUrl}</div>
+          <img src="${escapeHtml(data.qrDataUrl)}" alt="QR Code" />
+          <div class="qr-url">${escapeHtml(data.verificationUrl)}</div>
         </div>
       ` : ""}
       <div class="issue-date">
         <div class="issue-label">Émis le</div>
-        <div class="issue-value">${data.issuedAt}</div>
+        <div class="issue-value">${escapeHtml(data.issuedAt)}</div>
       </div>
     </div>
   </div>
@@ -246,6 +247,15 @@ export async function generateCertificatePdf(data: CertificateData): Promise<Buf
   const html = buildCertificateHtml({ ...data, qrDataUrl })
 
   const pdfBuffer = await withPage(async (page) => {
+    // Défense en profondeur : le gabarit n'a besoin ni de JavaScript ni du réseau (QR en data: URL).
+    // Même si un champ échappait à l'échappement, il ne pourrait ni s'exécuter ni joindre un service interne.
+    await page.setJavaScriptEnabled(false)
+    await page.setRequestInterception(true)
+    page.on("request", (request) => {
+      const url = request.url()
+      if (url.startsWith("data:") || url === "about:blank") void request.continue()
+      else void request.abort()
+    })
     await page.setContent(html, { waitUntil: "load" })
     return await page.pdf({
       width: "1123px",

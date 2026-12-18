@@ -4,6 +4,7 @@ import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { notifyPromoMembers } from "../lib/notify-promo"
+import { hitRateLimit } from "../lib/rate-limit"
 
 const router = Router()
 
@@ -16,20 +17,26 @@ type ForumCategory = (typeof allowedCategories)[number]
 const createThreadSchema = z.object({
   promoId: z.string().min(1),
   title: z.string().min(1).max(160),
-  content: z.string().min(1),
+  content: z.string().min(1).max(10_000),
   category: z.enum(allowedCategories).optional(),
   moduleId: z.string().optional().nullable(),
 })
 
 const replySchema = z.object({
-  content: z.string().min(1),
+  content: z.string().min(1).max(10_000),
   parentId: z.string().min(1),
 })
 
 const updateSchema = z.object({
   title: z.string().min(1).max(160).optional(),
-  content: z.string().min(1).optional(),
+  content: z.string().min(1).max(10_000).optional(),
 })
+
+// Limite de fréquence des publications : 20 messages par 10 minutes et par utilisateur.
+async function postingAllowed(userId: string): Promise<{ ok: true } | { ok: false; retryAfter: number }> {
+  const limiter = await hitRateLimit({ identifier: `forum-post:${userId}`, limit: 20, windowMs: 10 * 60_000 })
+  return limiter.ok ? { ok: true } : { ok: false, retryAfter: limiter.retryAfter }
+}
 
 function canModerate(user: { role: string }) {
   return adminRoles.has(user.role)
@@ -151,6 +158,18 @@ router.post("/threads", authMiddleware, async (req, res) => {
     }
 
     const { promoId, title, content, category, moduleId } = parsed.data
+
+    // Une annonce notifie toute la promo par email et push : réservée aux modérateurs.
+    if (category === "ANNOUNCEMENT" && !canModerate(req.user!)) {
+      res.status(403).json({ error: "Seuls les modérateurs peuvent publier une annonce." })
+      return
+    }
+
+    const allowed = await postingAllowed(req.user!.userId)
+    if (!allowed.ok) {
+      res.status(429).json({ error: `Trop de messages. Réessaie dans ${allowed.retryAfter}s.` })
+      return
+    }
     // Un learner ne peut poster que dans sa propre promo.
     if (!canModerate(req.user!) && !(await isPromoMember(req.user!.userId, promoId))) {
       res.status(403).json({ error: "Vous n'êtes pas membre de cette promo." })
@@ -195,6 +214,12 @@ router.post("/replies", authMiddleware, async (req, res) => {
     }
 
     const { content, parentId } = parsed.data
+
+    const allowed = await postingAllowed(req.user!.userId)
+    if (!allowed.ok) {
+      res.status(429).json({ error: `Trop de messages. Réessaie dans ${allowed.retryAfter}s.` })
+      return
+    }
     const parent = await db.forumPost.findUnique({
       where: { id: parentId },
       select: { promoId: true },

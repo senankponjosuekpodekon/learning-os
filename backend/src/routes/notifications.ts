@@ -15,8 +15,13 @@ const createSchema = z.object({
   userId: z.string().min(1),
   type: z.string().min(1),
   title: z.string().min(1).max(160),
-  message: z.string().optional().nullable(),
-  link: z.string().optional().nullable(),
+  message: z.string().max(2000).optional().nullable(),
+  link: z
+    .string()
+    .max(500)
+    .refine((v) => v.startsWith("/") && !v.startsWith("//") && !v.includes("\\"), "Le lien doit être un chemin interne.")
+    .optional()
+    .nullable(),
 })
 
 router.get("/", authMiddleware, async (req, res) => {
