@@ -5,7 +5,7 @@ import { z } from "zod"
 import { db } from "../lib/db"
 import { signToken, signResetToken, verifyResetToken, signEmailVerifyToken, verifyEmailVerifyToken, passwordFingerprint } from "../lib/jwt"
 import { passport } from "../lib/passport"
-import { authMiddleware } from "../middleware/auth"
+import { authMiddleware, invalidateUserState } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { hitRateLimit } from "../lib/rate-limit"
 import { sendPasswordResetEmail, sendEmailVerificationEmail } from "../lib/email"
@@ -168,6 +168,18 @@ router.post("/register", async (req, res) => {
   }
 })
 
+/** Invalide tous les JWT émis avant maintenant (précision à la seconde, comme `iat`). */
+async function revokeSessions(userId: string): Promise<void> {
+  await db.user.update({ where: { id: userId }, data: { sessionsValidAfter: new Date(Math.floor(Date.now() / 1000) * 1000) } })
+  invalidateUserState(userId)
+}
+
+router.post("/logout-all", authMiddleware, async (req, res) => {
+  await revokeSessions(req.user!.userId)
+  clearAuthCookie(res)
+  res.json({ ok: true })
+})
+
 router.post("/logout", (_req, res) => {
   clearAuthCookie(res)
   res.json({ ok: true })
@@ -306,6 +318,8 @@ router.post("/reset-password", async (req, res) => {
       where: { id: account.id },
       data: { access_token: hashedPassword },
     })
+    // Un changement de mot de passe révoque toutes les sessions existantes.
+    await revokeSessions(user.id)
 
     logger.info("[auth] password reset success", { userId: user.id })
     res.json({ success: true })

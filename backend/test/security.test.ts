@@ -106,3 +106,15 @@ describe("CSRF cookie", () => {
     expect(res.status).toBe(403)
   })
 })
+
+describe("révocation de sessions", () => {
+  it("logout-all invalide les tokens émis avant", async () => {
+    await createUser({ email: "revoke@example.com", password: "password123" })
+    const token = await login("revoke@example.com", "password123")
+    await new Promise((r) => setTimeout(r, 1100)) // iat a une précision d'une seconde
+    const out = await request(app).post("/api/auth/logout-all").set("Authorization", `Bearer ${token}`)
+    expect(out.status).toBe(200)
+    const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`)
+    expect(me.status).toBe(401)
+  })
+})

@@ -204,7 +204,8 @@ model User {
   weeklyHours   Int?
   onboardingData Json?      // réponses du wizard : goal, sector, schedule, level, stack…
   isActive      Boolean   @default(true)
-  isPublicProfile Boolean @default(false) // opt-in : profil public et visible des recruteurs
+  isPublicProfile Boolean @default(false)
+  sessionsValidAfter DateTime? // opt-in : profil public et visible des recruteurs
   companyId     String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

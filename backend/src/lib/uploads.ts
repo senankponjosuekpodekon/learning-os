@@ -133,7 +133,7 @@ export async function getUploadBuffer(
   ownerId: string,
   filename: string
 ): Promise<{ buffer: Buffer; contentType: string } | null> {
-  if (filename.includes("/") || filename.includes("..") || ownerId.includes("..")) return null
+  if (filename.includes("/") || filename.includes("..") || ownerId.includes("..") || ownerId.includes("/")) return null
 
   if (s3) {
     return downloadFileFromS3(`uploads/${ownerId}/${filename}`)
