@@ -1426,7 +1426,8 @@
     "stat_2_value": "+35%",
     "stat_2_label": "Salaire moyen",
     "stat_3_value": "4.8/5",
-    "stat_3_label": "Satisfaction"
+    "stat_3_label": "Satisfaction",
+    "totp_label": "Code de double authentification"
   },
   "dashboard": {
     "welcome": "Bonjour, {name}",
@@ -1851,6 +1852,13 @@
     "delete_warning": "Action définitive : vos données sont anonymisées et votre abonnement est résilié. Tapez SUPPRIMER pour confirmer.",
     "password": "Mot de passe (si votre compte en a un)",
     "delete_confirm": "Supprimer définitivement",
-    "error": "Une erreur est survenue."
+    "error": "Une erreur est survenue.",
+    "twofa_title": "Double authentification (TOTP)",
+    "twofa_enable": "Activer la double authentification",
+    "twofa_scan": "Scannez ce QR code avec votre application (Google Authenticator, Authy…), puis saisissez le code à 6 chiffres.",
+    "twofa_confirm": "Confirmer",
+    "twofa_on": "Activée. Saisissez un code (et votre mot de passe ci-dessous si demandé) pour la désactiver.",
+    "twofa_disable": "Désactiver",
+    "logout_all": "Me déconnecter de tous les appareils"
   }
 }

@@ -14,13 +14,67 @@ export default function PrivacySettings() {
   const [showDelete, setShowDelete] = useState(false)
   const [confirm, setConfirm] = useState("")
   const [password, setPassword] = useState("")
+  const [twoFactor, setTwoFactor] = useState<boolean | null>(null)
+  const [setup, setSetup] = useState<{ secret: string; qrDataUrl: string } | null>(null)
+  const [totpCode, setTotpCode] = useState("")
 
   useEffect(() => {
     apiFetch("/api/auth/me")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setIsPublic(Boolean(d?.user?.isPublicProfile)))
       .catch(() => setIsPublic(false))
+    apiFetch("/api/auth/2fa/status")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setTwoFactor(Boolean(d?.enabled)))
+      .catch(() => setTwoFactor(false))
   }, [])
+
+  async function startTwoFactor() {
+    setBusy(true)
+    setMessage(null)
+    const res = await apiFetch("/api/auth/2fa/setup", { method: "POST" })
+    if (res.ok) setSetup(await res.json())
+    else setMessage(t("error"))
+    setBusy(false)
+  }
+
+  async function confirmTwoFactor() {
+    setBusy(true)
+    setMessage(null)
+    const res = await apiFetch("/api/auth/2fa/enable", { method: "POST", body: JSON.stringify({ code: totpCode }) })
+    if (res.ok) {
+      setTwoFactor(true)
+      setSetup(null)
+      setTotpCode("")
+    } else {
+      const data = await res.json().catch(() => ({}))
+      setMessage(data.error || t("error"))
+    }
+    setBusy(false)
+  }
+
+  async function disableTwoFactor() {
+    setBusy(true)
+    setMessage(null)
+    const res = await apiFetch("/api/auth/2fa/disable", {
+      method: "POST",
+      body: JSON.stringify({ code: totpCode, ...(password ? { password } : {}) }),
+    })
+    if (res.ok) {
+      setTwoFactor(false)
+      setTotpCode("")
+    } else {
+      const data = await res.json().catch(() => ({}))
+      setMessage(data.error || t("error"))
+    }
+    setBusy(false)
+  }
+
+  async function logoutEverywhere() {
+    setBusy(true)
+    await apiFetch("/api/auth/logout-all", { method: "POST" })
+    logout("/auth/login")
+  }
 
   async function toggle() {
     if (isPublic === null) return
@@ -79,6 +133,34 @@ export default function PrivacySettings() {
           <span className="block opacity-70">{t("public_profile_hint")}</span>
         </span>
       </label>
+
+      <div className="text-sm space-y-2">
+        <p className="font-medium">{t("twofa_title")}</p>
+        {twoFactor === false && !setup && (
+          <button type="button" onClick={startTwoFactor} disabled={busy} className="underline">{t("twofa_enable")}</button>
+        )}
+        {setup && (
+          <div className="space-y-2">
+            <p className="opacity-80">{t("twofa_scan")}</p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={setup.qrDataUrl} alt="QR code" width={160} height={160} />
+            <p className="font-mono text-xs break-all">{setup.secret}</p>
+            <input inputMode="numeric" maxLength={6} value={totpCode} onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))} placeholder="123456" className="border rounded px-2 py-1" />
+            <button type="button" onClick={confirmTwoFactor} disabled={busy || totpCode.length !== 6} className="ml-2 underline">{t("twofa_confirm")}</button>
+          </div>
+        )}
+        {twoFactor === true && (
+          <div className="space-y-2">
+            <p className="opacity-80">{t("twofa_on")}</p>
+            <input inputMode="numeric" maxLength={6} value={totpCode} onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))} placeholder="123456" className="border rounded px-2 py-1" />
+            <button type="button" onClick={disableTwoFactor} disabled={busy || totpCode.length !== 6} className="ml-2 underline">{t("twofa_disable")}</button>
+          </div>
+        )}
+      </div>
+
+      <button type="button" onClick={logoutEverywhere} disabled={busy} className="text-sm underline block">
+        {t("logout_all")}
+      </button>
 
       <button type="button" onClick={exportData} disabled={busy} className="text-sm underline">
         {t("export")}

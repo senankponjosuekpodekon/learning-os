@@ -228,10 +228,12 @@ function computeDeadline(from: Date): Date {
 // (cas où l'enrollment a été créé avant que le track ait des modules).
 // Retourne le track UNIQUEMENT pour un nouvel enrollment (email de bienvenue).
 async function enrollInTrack(userId: string, trackId: string | null) {
-  await db.user.update({
-    where: { id: userId },
-    data: { isActive: true },
-  })
+  // Un compte désactivé (modération) ou supprimé ne doit jamais être réactivé par un paiement.
+  const owner = await db.user.findUnique({ where: { id: userId }, select: { isActive: true } })
+  if (!owner?.isActive) {
+    logger.warn("[STRIPE] Paiement pour un compte inactif ou inconnu — enrollment ignoré", { userId })
+    return null
+  }
 
   if (!trackId) return null
 

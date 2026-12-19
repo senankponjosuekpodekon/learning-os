@@ -1426,7 +1426,8 @@
     "stat_2_value": "+35%",
     "stat_2_label": "Average salary",
     "stat_3_value": "4.8/5",
-    "stat_3_label": "Satisfaction"
+    "stat_3_label": "Satisfaction",
+    "totp_label": "Two-factor authentication code"
   },
   "dashboard": {
     "welcome": "Hello, {name}",
@@ -1851,6 +1852,13 @@
     "delete_warning": "This is permanent: your data is anonymised and your subscription is cancelled. Type SUPPRIMER to confirm.",
     "password": "Password (if your account has one)",
     "delete_confirm": "Delete permanently",
-    "error": "Something went wrong."
+    "error": "Something went wrong.",
+    "twofa_title": "Two-factor authentication (TOTP)",
+    "twofa_enable": "Enable two-factor authentication",
+    "twofa_scan": "Scan this QR code with your app (Google Authenticator, Authy…), then enter the 6-digit code.",
+    "twofa_confirm": "Confirm",
+    "twofa_on": "Enabled. Enter a code (and your password below if asked) to disable it.",
+    "twofa_disable": "Disable",
+    "logout_all": "Sign me out of all devices"
   }
 }

@@ -20,6 +20,25 @@ router.use((req, res, next) => {
   next()
 })
 
+// Double authentification obligatoire pour les admins quand REQUIRE_2FA_FOR_ADMINS=true
+// (activer seulement après que chaque admin a configuré son TOTP, sinon verrouillage).
+router.use(async (req, res, next) => {
+  if (process.env.REQUIRE_2FA_FOR_ADMINS !== "true") {
+    next()
+    return
+  }
+  try {
+    const u = await db.user.findUnique({ where: { id: req.user!.userId }, select: { totpEnabledAt: true } })
+    if (!u?.totpEnabledAt) {
+      res.status(403).json({ error: "Active la double authentification pour accéder à l'administration.", code: "2fa_required" })
+      return
+    }
+    next()
+  } catch (err) {
+    next(err)
+  }
+})
+
 // ─── Dashboard stats ──────────────────────────────────────────────────────────
 
 router.get("/", async (req, res) => {
