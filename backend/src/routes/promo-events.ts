@@ -90,7 +90,7 @@ router.post("/", authMiddleware, async (req, res) => {
 
     const parsed = createSchema.safeParse(req.body)
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(", ") })
+      res.status(400).json({ error: parsed.error.issues.map((e) => e.message).join(", ") })
       return
     }
 
@@ -132,7 +132,7 @@ router.patch("/:id", authMiddleware, async (req, res) => {
 
     const parsed = updateSchema.safeParse(req.body)
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(", ") })
+      res.status(400).json({ error: parsed.error.issues.map((e) => e.message).join(", ") })
       return
     }
 

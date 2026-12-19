@@ -153,7 +153,7 @@ router.post("/threads", authMiddleware, async (req, res) => {
   try {
     const parsed = createThreadSchema.safeParse(req.body)
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(", ") })
+      res.status(400).json({ error: parsed.error.issues.map((e) => e.message).join(", ") })
       return
     }
 
@@ -209,7 +209,7 @@ router.post("/replies", authMiddleware, async (req, res) => {
   try {
     const parsed = replySchema.safeParse(req.body)
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(", ") })
+      res.status(400).json({ error: parsed.error.issues.map((e) => e.message).join(", ") })
       return
     }
 
@@ -270,7 +270,7 @@ router.patch("/:id", authMiddleware, async (req, res) => {
 
     const parsed = updateSchema.safeParse(req.body)
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join(", ") })
+      res.status(400).json({ error: parsed.error.issues.map((e) => e.message).join(", ") })
       return
     }
 

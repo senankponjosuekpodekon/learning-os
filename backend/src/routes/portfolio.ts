@@ -13,7 +13,7 @@ const createSchema = z.object({
   type: z.enum(ARTIFACT_TYPES),
   title: z.string().min(1).max(200),
   content: z.string().min(1),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 const newVersionSchema = createSchema.extend({

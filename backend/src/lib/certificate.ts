@@ -1,5 +1,5 @@
-import puppeteer from "puppeteer-core"
-import type { Browser, Page } from "puppeteer-core"
+// puppeteer-core ≥ 24 est ESM-only : import dynamique (préservé tel quel en CommonJS avec module Node16).
+import type { Browser, Page } from "puppeteer-core" with { "resolution-mode": "import" }
 import QRCode from "qrcode"
 import { db } from "./db"
 import { sendCertificateEmail } from "./email"
@@ -202,6 +202,7 @@ async function getBrowser(): Promise<Browser> {
     // au lieu d'échouer jusqu'au prochain restart.
     browserPromise = null
   }
+  const { default: puppeteer } = await import("puppeteer-core")
   browserPromise = puppeteer.launch({
     executablePath: CHROME_PATH,
     // Le sandbox Chromium exige un conteneur non-root avec user namespaces/seccomp adaptés (CHROMIUM_SANDBOX=true).

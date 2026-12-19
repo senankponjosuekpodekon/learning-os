@@ -343,7 +343,7 @@ const marketSkillSchema = z.object({
   horizon: z.string().optional(),
   demandScore: z.number().optional(),
   avgSalary: z.string().optional().nullable(),
-  sources: z.record(z.unknown()).optional(),
+  sources: z.record(z.string(), z.unknown()).optional(),
   isActive: z.boolean().optional(),
 })
 
