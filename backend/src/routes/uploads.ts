@@ -3,6 +3,7 @@ import multer from "multer"
 import { authMiddleware } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { hitRateLimit } from "../lib/rate-limit"
+import { db } from "../lib/db"
 import {
   validateUpload,
   safeUploadFilename,
@@ -24,7 +25,19 @@ const allowedFields = ["cv", "coverLetter", "internshipAgreement", "identity", "
 
 // Rôles autorisés à lire l'upload d'un tiers (ex. pédagogue qui consulte une
 // convention de stage, admin en modération).
-const DOWNLOAD_ROLES = new Set(["ADMIN", "SUPER_ADMIN", "PEDAGOGUE", "REVIEWER"])
+const FULL_ACCESS_ROLES = new Set(["ADMIN", "SUPER_ADMIN"])
+// Pédagogue et reviewer ne lisent que les fichiers rattachés à une soumission ou à une convention de stage
+// (jamais une pièce d'identité ou un CV non partagé).
+const SCOPED_ROLES = new Set(["PEDAGOGUE", "REVIEWER"])
+
+async function staffMayRead(ownerId: string, filename: string): Promise<boolean> {
+  const suffix = `${ownerId}/${filename}`
+  const [submission, internship] = await Promise.all([
+    db.submission.findFirst({ where: { userId: ownerId, fileUrl: { endsWith: suffix } }, select: { id: true } }),
+    db.internship.findFirst({ where: { userId: ownerId, agreementUrl: { endsWith: suffix } }, select: { id: true } }),
+  ])
+  return Boolean(submission || internship)
+}
 
 router.post("/", authMiddleware, async (req, res, next) => {
   try {
@@ -90,7 +103,12 @@ router.get("/file/:ownerId/:filename", authMiddleware, async (req, res) => {
   try {
     const { ownerId, filename } = req.params
 
-    if (ownerId !== req.user!.userId && !DOWNLOAD_ROLES.has(req.user!.role)) {
+    const isOwner = ownerId === req.user!.userId
+    const allowed =
+      isOwner ||
+      FULL_ACCESS_ROLES.has(req.user!.role) ||
+      (SCOPED_ROLES.has(req.user!.role) && (await staffMayRead(ownerId, filename)))
+    if (!allowed) {
       res.status(403).json({ error: "Accès interdit." })
       return
     }

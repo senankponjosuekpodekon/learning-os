@@ -37,6 +37,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [totp, setTotp] = useState("")
+  const [needsTotp, setNeedsTotp] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
 
@@ -48,11 +50,12 @@ export default function LoginPage() {
     try {
       const res = await apiFetch("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, ...(totp ? { totp } : {}) }),
       })
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
+        if (data.twoFactorRequired) setNeedsTotp(true)
         setError(data.error || t("error"))
         return
       }
@@ -176,8 +179,10 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1.5">{t("email")}</label>
+              <label htmlFor="login-email" className="block text-sm font-medium mb-1.5">{t("email")}</label>
               <input
+                id="login-email"
+                autoComplete="username"
                 name="email"
                 type="email"
                 value={email}
@@ -197,7 +202,7 @@ export default function LoginPage() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-sm font-medium">{t("password")}</label>
+                <label htmlFor="login-password" className="block text-sm font-medium">{t("password")}</label>
                 <Link href="/auth/forgot-password" className="text-xs transition-colors hover:opacity-80"
                   style={{ color: "var(--primary)" }}>
                   {t("forgot")}
@@ -205,6 +210,8 @@ export default function LoginPage() {
               </div>
               <div className="relative">
                 <input
+                  id="login-password"
+                  autoComplete="current-password"
                   name="password"
                   type={showPassword ? "text" : "password"}
                   value={password}
@@ -222,6 +229,7 @@ export default function LoginPage() {
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2"
                   style={{ color: "var(--foreground-muted)" }}
@@ -230,6 +238,24 @@ export default function LoginPage() {
                 </button>
               </div>
             </div>
+
+            {needsTotp && (
+              <div>
+                <label htmlFor="login-totp" className="block text-sm font-medium mb-1.5">{t("totp_label")}</label>
+                <input
+                  id="login-totp"
+                  name="totp"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={totp}
+                  onChange={(e) => setTotp(e.target.value.replace(/\D/g, ""))}
+                  required
+                  className="w-full rounded-xl px-4 py-3 text-sm outline-none"
+                  style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--foreground)" }}
+                />
+              </div>
+            )}
 
             {error && (
               <div className="rounded-xl px-4 py-3 text-sm" style={{ background: "rgba(239,68,68,0.1)", color: "var(--error)", border: "1px solid rgba(239,68,68,0.2)" }}>

@@ -1,3 +1,4 @@
+import { verifyTotp, decryptSecret } from "../lib/totp"
 import { setAuthCookie, clearAuthCookie } from "../lib/auth-cookie"
 import { Router } from "express"
 import bcrypt from "bcryptjs"
@@ -27,6 +28,7 @@ const DUMMY_BCRYPT_HASH = bcrypt.hashSync("dummy-password-for-timing", 12)
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+  totp: z.string().optional(),
 })
 
 const registerSchema = z.object({
@@ -55,7 +57,7 @@ router.post("/login", async (req, res) => {
       return
     }
 
-    const { email, password } = parsed.data
+    const { email, password, totp } = parsed.data
 
     // Limite par compte en plus de la limite par IP : un attaquant qui change d'IP
     // ne peut pas bruteforcer indéfiniment le même email.
@@ -83,6 +85,20 @@ router.post("/login", async (req, res) => {
     if (!valid) {
       res.status(401).json({ error: "Email ou mot de passe incorrect" })
       return
+    }
+
+    // Double authentification (TOTP) : vérifiée après le mot de passe, avec la même limite de tentatives par compte.
+    if (user.totpEnabledAt && user.totpSecret) {
+      if (!totp) {
+        res.status(401).json({ error: "Code de double authentification requis.", twoFactorRequired: true })
+        return
+      }
+      const step = verifyTotp(decryptSecret(user.totpSecret), totp, user.totpLastStep)
+      if (step === null) {
+        res.status(401).json({ error: "Code de double authentification incorrect.", twoFactorRequired: true })
+        return
+      }
+      await db.user.update({ where: { id: user.id }, data: { totpLastStep: step } })
     }
 
     const token = signToken({ userId: user.id, email: user.email, role: user.role })

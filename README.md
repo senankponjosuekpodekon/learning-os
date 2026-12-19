@@ -168,7 +168,11 @@ Sans cette variable, le comportement historique (cookie JS + Bearer) est conserv
 - Journal d'audit en base (`audit_logs`, lecture SUPER_ADMIN : `GET /api/admin/audit-logs`).
 - CSP complète en `Report-Only` (voir `frontend/next.config.mjs`) : passer en enforcement après observation.
 - Sandbox Chromium : `CHROMIUM_SANDBOX=true` retire `--no-sandbox` (nécessite un conteneur non-root adapté).
-- `DISABLE_PAYMENT` ne doit jamais être activé en production.
+- `DISABLE_PAYMENT` ne doit jamais être activé en production (ignoré si `NODE_ENV=production`).
+- Double authentification TOTP (profil → Confidentialité). `REQUIRE_2FA_FOR_ADMINS=true` l'impose aux admins : à activer seulement après configuration par chaque admin.
+- `AI_GLOBAL_DAILY_LIMIT` (défaut 5000) : plafond global d'appels IA sur 24 h.
+- Révocation de sessions : changement de mot de passe et « se déconnecter partout » (`POST /api/auth/logout-all`).
+- Exploitation (sauvegardes, durcissement serveur, DNS email, test de charge) : voir `deploy/vps/HARDENING.md`.
 
 ## Tests & CI/CD
 

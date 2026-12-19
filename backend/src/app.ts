@@ -38,6 +38,7 @@ import supportRouter from "./routes/support"
 import trackRequestsRouter from "./routes/track-requests"
 import uploadsRouter from "./routes/uploads"
 import usersRouter from "./routes/users"
+import twoFactorRouter from "./routes/two-factor"
 
 export const app = express()
 
@@ -153,6 +154,7 @@ app.use("/api/support", supportRouter)
 app.use("/api/track-requests", trackRequestsRouter)
 app.use("/api/uploads", uploadsRouter)
 app.use("/api/users", usersRouter)
+app.use("/api/auth/2fa", twoFactorRouter)
 
 // Error handler global : réponses JSON propres au lieu du HTML Express par défaut.
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
