@@ -15,17 +15,46 @@ services:
       # Racine des workspaces éphémères des checks — DOIT être le chemin monté
       # ci-dessous, identique côté hôte et côté conteneur (voir note volumes).
       MOULINETTE_WORKSPACE_ROOT: /var/lib/learning-os-sandboxes
+      # L'API ne voit plus le socket Docker : elle passe par le proxy filtrant ci-dessous.
+      DOCKER_HOST: tcp://docker-proxy:2375
     volumes:
-      # Socket Docker de l'hôte : la moulinette lance les sandboxes de correction
-      # (conteneurs éphémères --network none) — requis pour MOULINETTE_USE_DOCKER=true.
-      - /var/run/docker.sock:/var/run/docker.sock
       # Piège docker-in-docker : le daemon qui exécute `docker run` est celui de
       # l'HÔTE — les chemins de workspace doivent donc être identiques dans le
       # conteneur et sur l'hôte. Ce répertoire partagé au même chemin des deux
       # côtés rend le bind-mount /workspace du sandbox valide.
       - /var/lib/learning-os-sandboxes:/var/lib/learning-os-sandboxes
+    depends_on:
+      - docker-proxy
     networks:
       - postgres_default
+      - learning-os
+
+  # Proxy filtrant du socket Docker : n'autorise que ce dont la moulinette a besoin
+  # (créer/démarrer/tuer des conteneurs). Interdit images, volumes, réseaux, exec, swarm, build…
+  # Limite : POST=1 + CONTAINERS=1 permet toujours de créer un conteneur (donc d'en contrôler les options) —
+  # le vrai niveau d'isolation passe par Docker rootless ou une VM dédiée à la moulinette (recommandé).
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:0.3.0
+    container_name: learning-os-docker-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      POST: 1
+      IMAGES: 1
+      INFO: 0
+      NETWORKS: 0
+      VOLUMES: 0
+      EXEC: 0
+      BUILD: 0
+      SERVICES: 0
+      SWARM: 0
+      SECRETS: 0
+      AUTH: 0
+      PLUGINS: 0
+      SYSTEM: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
       - learning-os
 
 networks:

@@ -1086,3 +1086,18 @@ model GenerationJob {
   @@index([status])
   @@map("generation_jobs")
 }
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  actorId   String?
+  actorRole String?
+  ip        String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

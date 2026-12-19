@@ -1,13 +1,15 @@
 "use client"
 
 import { useEffect } from "react"
-import { apiFetch } from "@/lib/api"
+import { apiFetch, API_PROXY } from "@/lib/api"
 import { useAppStore } from "@/lib/store"
 
 // Une seule requête /me par session, même si plusieurs composants montent.
 let hydratePromise: Promise<void> | null = null
 
 function hasAuthCookie(): boolean {
+  // Cookie httpOnly en mode proxy : invisible au JS, on tente /me (401 silencieux si déconnecté).
+  if (API_PROXY) return true
   return typeof document !== "undefined" && /(?:^|;\s*)auth-token=/.test(document.cookie)
 }
 

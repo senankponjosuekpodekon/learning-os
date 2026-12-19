@@ -1080,6 +1080,17 @@ router.delete("/tracks/:id", async (req, res) => {
 
 // ─── Users ────────────────────────────────────────────────────────────────────
 
+router.get("/audit-logs", async (req, res) => {
+  if (req.user?.role !== "SUPER_ADMIN") {
+    res.status(403).json({ error: "Réservé aux super admins." })
+    return
+  }
+  const take = Math.min(Number(req.query.limit) || 100, 500)
+  const action = typeof req.query.action === "string" ? req.query.action : undefined
+  const logs = await db.auditLog.findMany({ where: action ? { action } : undefined, orderBy: { createdAt: "desc" }, take })
+  res.json({ logs })
+})
+
 router.get("/users", async (req, res) => {
   try {
     const q = typeof req.query.q === "string" ? req.query.q : ""

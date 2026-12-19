@@ -204,7 +204,12 @@ async function getBrowser(): Promise<Browser> {
   }
   browserPromise = puppeteer.launch({
     executablePath: CHROME_PATH,
-    args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+    // Le sandbox Chromium exige un conteneur non-root avec user namespaces/seccomp adaptés (CHROMIUM_SANDBOX=true).
+    // Par défaut on garde --no-sandbox, compensé par : HTML échappé, JavaScript coupé, réseau bloqué (voir generateCertificatePdf).
+    args: [
+      ...(process.env.CHROMIUM_SANDBOX === "true" ? [] : ["--no-sandbox", "--disable-setuid-sandbox"]),
+      "--disable-dev-shm-usage",
+    ],
     headless: true,
   })
   const browser = await browserPromise.catch((err) => {

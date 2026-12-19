@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { apiFetch } from "@/lib/api"
+import { apiFetch, API_PROXY } from "@/lib/api"
 import { useAppStore } from "@/lib/store"
 import { Suspense } from "react"
 
@@ -44,7 +44,7 @@ function CallbackInner() {
 
         // Cookie frontend (lisible par les server components via cookies()).
         const isHttps = window.location.protocol === "https:"
-        document.cookie = `auth-token=${token}; path=/; SameSite=Lax${isHttps ? "; Secure" : ""}; max-age=${7 * 24 * 60 * 60}`
+        if (!API_PROXY) document.cookie = `auth-token=${token}; path=/; SameSite=Lax${isHttps ? "; Secure" : ""}; max-age=${7 * 24 * 60 * 60}`
 
         // Charge le profil pour hydrater le store avant la redirection.
         try {
