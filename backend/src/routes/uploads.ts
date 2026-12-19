@@ -33,6 +33,12 @@ router.post("/", authMiddleware, async (req, res, next) => {
       res.status(429).json({ error: `Trop d'uploads. Réessaie dans ${limiter.retryAfter}s.` })
       return
     }
+    // Plafond quotidien : borne le stockage qu'un compte peut consommer.
+    const daily = await hitRateLimit({ identifier: `upload-day:${req.user!.userId}`, limit: 40, windowMs: 24 * 60 * 60_000 })
+    if (!daily.ok) {
+      res.status(429).json({ error: "Quota quotidien d'uploads atteint." })
+      return
+    }
     next()
   } catch {
     next()

@@ -24,7 +24,7 @@ function readCookieToken(req: Request): string | undefined {
 // rétrogradé (admin → learner) conserverait ses droits jusqu'à l'expiration.
 // Cache 60s : staleness acceptable vs. un lookup DB par requête.
 const USER_STATE_TTL_MS = 60_000
-const userStateCache = new Map<string, { isActive: boolean; role: string; expiresAt: number }>()
+const userStateCache = new Map<string, { isActive: boolean; role: string; sessionsValidAfter: number; expiresAt: number }>()
 
 setInterval(() => {
   const now = Date.now()
@@ -33,17 +33,17 @@ setInterval(() => {
   }
 }, USER_STATE_TTL_MS).unref()
 
-async function getFreshUserState(userId: string): Promise<{ isActive: boolean; role: string } | null> {
+async function getFreshUserState(userId: string): Promise<{ isActive: boolean; role: string; sessionsValidAfter: number } | null> {
   const cached = userStateCache.get(userId)
   if (cached && cached.expiresAt > Date.now()) return cached
 
   const user = await db.user.findUnique({
     where: { id: userId },
-    select: { isActive: true, role: true },
+    select: { isActive: true, role: true, sessionsValidAfter: true },
   })
   if (!user) return null
 
-  const state = { isActive: user.isActive, role: user.role, expiresAt: Date.now() + USER_STATE_TTL_MS }
+  const state = { isActive: user.isActive, role: user.role, sessionsValidAfter: user.sessionsValidAfter?.getTime() ?? 0, expiresAt: Date.now() + USER_STATE_TTL_MS }
   userStateCache.set(userId, state)
   return state
 }
@@ -93,6 +93,12 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction):
         res.status(401).json({ error: "Compte introuvable ou désactivé." })
         return
       }
+      // Session révoquée (changement de mot de passe, « se déconnecter partout ») : token émis avant la limite.
+      const issuedAtMs = ((payload as { iat?: number }).iat ?? 0) * 1000
+      if (fresh.sessionsValidAfter && issuedAtMs < fresh.sessionsValidAfter) {
+        res.status(401).json({ error: "Session expirée, reconnecte-toi." })
+        return
+      }
       // Le rôle courant (DB) prévaut sur celui figé dans le token.
       req.user = { ...payload, role: fresh.role }
       next()
@@ -116,7 +122,10 @@ export function optionalAuthMiddleware(req: Request, res: Response, next: NextFu
       try {
         const payload = verifyToken(token)
         const fresh = await getFreshUserState(payload.userId)
-        if (fresh?.isActive) req.user = { ...payload, role: fresh.role }
+        const issuedAtMs = ((payload as { iat?: number }).iat ?? 0) * 1000
+        if (fresh?.isActive && !(fresh.sessionsValidAfter && issuedAtMs < fresh.sessionsValidAfter)) {
+          req.user = { ...payload, role: fresh.role }
+        }
       } catch {
         // Token invalide : on continue sans user
       }
