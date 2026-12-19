@@ -1,5 +1,5 @@
 "use client"
-import { apiFetch, apiUrl } from "@/lib/api"
+import { apiFetch, apiDirectUrl, API_PROXY } from "@/lib/api"
 import { useAppStore } from "@/lib/store"
 
 import { useState } from "react"
@@ -31,7 +31,7 @@ export default function LoginPage() {
   const searchParams = useSearchParams()
   // callbackUrl explicite (param) — sinon on redirige selon le rôle après login.
   const callbackParam = searchParams?.get("callbackUrl")
-  const explicitCallback = callbackParam && callbackParam.startsWith("/") ? callbackParam : null
+  const explicitCallback = callbackParam && callbackParam.startsWith("/") && !callbackParam.startsWith("//") && !callbackParam.includes("\\") ? callbackParam : null
   const setUser = useAppStore((s) => s.setUser)
 
   const [email, setEmail] = useState("")
@@ -58,7 +58,7 @@ export default function LoginPage() {
       }
 
       const data = await res.json().catch(() => null)
-      if (data?.token) {
+      if (data?.token && !API_PROXY) {
         const isHttps = window.location.protocol === "https:"
         document.cookie = `auth-token=${data.token}; path=/; SameSite=Lax${isHttps ? "; Secure" : ""}`
       }
@@ -84,7 +84,7 @@ export default function LoginPage() {
 
   function handleGoogle() {
     const redirectTo = explicitCallback ?? "/dashboard"
-    window.location.href = apiUrl(`/api/auth/google?redirectTo=${encodeURIComponent(redirectTo)}`)
+    window.location.href = apiDirectUrl(`/api/auth/google?redirectTo=${encodeURIComponent(redirectTo)}`)
   }
 
   return (

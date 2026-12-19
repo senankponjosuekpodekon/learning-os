@@ -1841,5 +1841,16 @@
     "check_min_score": "Score minimum requis (sur 100)",
     "check_rubric": "Rubric d'évaluation (critères notés, visibles par l'IA uniquement)",
     "check_rubric_placeholder": "Ex. : Le CV contient une accroche personnalisée (30%), des réalisations chiffrées (40%), une mise en page claire (30%)…"
+  },
+  "privacy": {
+    "title": "Confidentialité et données",
+    "public_profile": "Profil public",
+    "public_profile_hint": "Visible par les recruteurs et via votre lien de profil.",
+    "export": "Télécharger mes données (JSON)",
+    "delete": "Supprimer mon compte",
+    "delete_warning": "Action définitive : vos données sont anonymisées et votre abonnement est résilié. Tapez SUPPRIMER pour confirmer.",
+    "password": "Mot de passe (si votre compte en a un)",
+    "delete_confirm": "Supprimer définitivement",
+    "error": "Une erreur est survenue."
   }
 }

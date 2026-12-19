@@ -7,6 +7,7 @@ import { Award, Download, TrendingUp, CheckCircle2, Star, Calendar, ExternalLink
 import { CopyButton } from "@/components/copy-button"
 import GenerateCertificateButton from "./GenerateCertificateButton"
 import UploadWidget from "@/components/UploadWidget"
+import PrivacySettings from "@/components/PrivacySettings"
 
 type ProfileUser = {
   id: string
@@ -335,6 +336,8 @@ export default async function ProfilePage() {
 
           {/* Upload de documents */}
           <UploadWidget />
+
+          <PrivacySettings />
 
           {/* Générer certificat si éligible */}
           {enrollment && gpa >= enrollment.track.minGpaForCert && user.certificates.length === 0 && (

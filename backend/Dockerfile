@@ -52,7 +52,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Docker CLI statique : la moulinette pilote des conteneurs sandbox via le
 # socket Docker de l'hôte (monté par le compose VPS). Sans ce binaire,
 # MOULINETTE_USE_DOCKER=true ne peut pas fonctionner.
-RUN curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.5.1.tgz       | tar xz -C /tmp     && mv /tmp/docker/docker /usr/local/bin/docker     && rm -rf /tmp/docker
+# Vérification d'intégrité : passer --build-arg DOCKER_CLI_SHA256=<sha256 de docker-27.5.1.tgz> (voir docs Docker).
+ARG DOCKER_CLI_SHA256=""
+RUN curl -fsSL -o /tmp/docker.tgz https://download.docker.com/linux/static/stable/x86_64/docker-27.5.1.tgz \
+    && if [ -n "$DOCKER_CLI_SHA256" ]; then echo "$DOCKER_CLI_SHA256  /tmp/docker.tgz" | sha256sum -c -; else echo "WARN: DOCKER_CLI_SHA256 non fourni, binaire non vérifié"; fi \
+    && tar xzf /tmp/docker.tgz -C /tmp \
+    && mv /tmp/docker/docker /usr/local/bin/docker \
+    && rm -rf /tmp/docker /tmp/docker.tgz
 
 ENV NODE_ENV=production
 ENV PORT=3000
@@ -64,6 +70,10 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 # Migrations nécessaires au preDeployCommand (prisma migrate deploy).
 COPY prisma/migrations ./prisma/migrations
+
+# Exécution non-root : le daemon Docker est joint via DOCKER_HOST (proxy TCP filtrant), plus de socket monté.
+RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
+USER node
 
 EXPOSE 3000
 

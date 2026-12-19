@@ -53,9 +53,32 @@ export function invalidateUserState(userId: string): void {
   userStateCache.delete(userId)
 }
 
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
+
+/**
+ * Protection CSRF pour l'auth par cookie : une requête qui modifie l'état et qui n'utilise pas
+ * un header Authorization doit venir d'une origine autorisée (si le navigateur envoie Origin).
+ */
+function cookieOriginAllowed(req: Request): boolean {
+  if (SAFE_METHODS.has(req.method)) return true
+  const origin = req.headers.origin
+  if (!origin) return true
+  const allowed = [process.env.FRONTEND_URL, process.env.APP_URL, process.env.CORS_ORIGINS]
+    .filter(Boolean)
+    .flatMap((v) => String(v).split(","))
+    .map((v) => v.trim().replace(/\/$/, ""))
+  if (allowed.length === 0) return process.env.NODE_ENV !== "production"
+  return allowed.includes(origin)
+}
+
 export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
   const header = req.headers.authorization
-  const token = header?.startsWith("Bearer ") ? header.slice(7) : readCookieToken(req)
+  const usesBearer = Boolean(header?.startsWith("Bearer "))
+  const token = usesBearer ? header!.slice(7) : readCookieToken(req)
+  if (!usesBearer && token && !cookieOriginAllowed(req)) {
+    res.status(403).json({ error: "Origine non autorisée." })
+    return
+  }
 
   if (!token) {
     res.status(401).json({ error: "Missing token" })

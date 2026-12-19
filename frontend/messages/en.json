@@ -1841,5 +1841,16 @@
     "check_min_score": "Minimum passing score (out of 100)",
     "check_rubric": "Evaluation rubric (scored criteria, visible to the AI only)",
     "check_rubric_placeholder": "E.g.: The resume has a personalized summary (30%), quantified achievements (40%), clear layout (30%)…"
+  },
+  "privacy": {
+    "title": "Privacy and data",
+    "public_profile": "Public profile",
+    "public_profile_hint": "Visible to recruiters and through your profile link.",
+    "export": "Download my data (JSON)",
+    "delete": "Delete my account",
+    "delete_warning": "This is permanent: your data is anonymised and your subscription is cancelled. Type SUPPRIMER to confirm.",
+    "password": "Password (if your account has one)",
+    "delete_confirm": "Delete permanently",
+    "error": "Something went wrong."
   }
 }

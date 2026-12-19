@@ -1,11 +1,25 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
-export function apiUrl(path: string): string {
+/**
+ * Mode proxy (NEXT_PUBLIC_API_PROXY=true) : le navigateur appelle l'API via /backend (rewrite Next.js),
+ * donc sous le domaine du frontend. Le JWT vit alors dans un cookie httpOnly posé par l'API :
+ * le JavaScript ne le lit plus jamais (protection contre le vol de session par XSS).
+ */
+export const API_PROXY = process.env.NEXT_PUBLIC_API_PROXY === "true"
+
+/** URL réelle de l'API (redirections navigateur, ex. OAuth Google). */
+export function apiDirectUrl(path: string): string {
   return `${API_URL}${path.startsWith("/") ? path : `/${path}`}`
 }
 
+export function apiUrl(path: string): string {
+  const p = path.startsWith("/") ? path : `/${path}`
+  if (API_PROXY && typeof window !== "undefined") return `/backend${p}`
+  return `${API_URL}${p}`
+}
+
 function getClientToken(): string | null {
-  if (typeof document === "undefined") return null
+  if (typeof document === "undefined" || API_PROXY) return null
   const match = document.cookie.match(/(?:^|;\s*)auth-token=([^;]*)/)
   return match ? decodeURIComponent(match[1]) : null
 }

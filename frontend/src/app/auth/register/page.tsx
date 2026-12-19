@@ -1,5 +1,5 @@
 "use client"
-import { apiFetch, apiUrl } from "@/lib/api"
+import { apiFetch, apiDirectUrl, API_PROXY } from "@/lib/api"
 import { useAppStore } from "@/lib/store"
 
 import { useTranslations } from "next-intl"
@@ -52,7 +52,7 @@ export default function RegisterPage() {
     setForm((prev) => ({ ...prev, [field]: value }))
 
   const handleGoogleSignup = () => {
-    window.location.href = apiUrl("/api/auth/google?redirectTo=/onboarding/entry-test")
+    window.location.href = apiDirectUrl("/api/auth/google?redirectTo=/onboarding/entry-test")
   }
 
   const handleNext = () => {
@@ -95,7 +95,7 @@ export default function RegisterPage() {
         if (loginData?.token) {
           // Cookie sur le domaine frontend — requis pour les server components.
           const isHttps = window.location.protocol === "https:"
-          document.cookie = `auth-token=${loginData.token}; path=/; SameSite=Lax${isHttps ? "; Secure" : ""}; max-age=${7 * 24 * 60 * 60}`
+          if (!API_PROXY) document.cookie = `auth-token=${loginData.token}; path=/; SameSite=Lax${isHttps ? "; Secure" : ""}; max-age=${7 * 24 * 60 * 60}`
         }
         if (loginData?.user) {
           setUser(loginData.user)
