@@ -1,6 +1,6 @@
 import { chmod, mkdtemp, readdir, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { performance } from "node:perf_hooks"
@@ -601,7 +601,7 @@ async function makeTraversable(projectDir: string): Promise<void> {
   let current = await realpath(projectDir).catch(() => projectDir)
   while (base && current.startsWith(base) && current !== base) {
     await chmod(current, 0o755).catch(() => {})
-    const parent = join(current, "..")
+    const parent = dirname(current)
     if (parent === current) break
     current = parent
   }
