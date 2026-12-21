@@ -38,3 +38,10 @@ if [ "$BEFORE" != "$AFTER" ] || [ "${1:-}" = "--force" ]; then
 else
   echo "no change ($AFTER)"
 fi
+
+# Le script de déploiement lui-même est versionné dans le repo — on le resynchronise
+# en fin de run (écraser le script en cours d'exécution corromprait la lecture bash).
+# Sans ça, les évolutions de deploy.sh n'arrivent jamais sur le VPS (poule-œuf).
+if ! cmp -s "$REPO_DIR/deploy/vps/deploy.sh" "$APP_DIR/deploy.sh" 2>/dev/null; then
+  cp "$REPO_DIR/deploy/vps/deploy.sh" "$APP_DIR/deploy.sh.new" && mv "$APP_DIR/deploy.sh.new" "$APP_DIR/deploy.sh" && chmod +x "$APP_DIR/deploy.sh"
+fi
