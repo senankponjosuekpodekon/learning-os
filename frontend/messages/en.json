@@ -1866,5 +1866,13 @@
     "twofa_on": "Enabled. Enter a code (and your password below if asked) to disable it.",
     "twofa_disable": "Disable",
     "logout_all": "Sign me out of all devices"
+  },
+  "projects": {
+    "webcontainer_command": "Command to run",
+    "webcontainer_run": "Run",
+    "webcontainer_stop": "Stop",
+    "webcontainer_booting": "Booting…",
+    "webcontainer_preview": "Application preview",
+    "webcontainer_unsupported": "In-browser execution is unavailable here (cross-origin isolation inactive). Server-side verification still works."
   }
 }
