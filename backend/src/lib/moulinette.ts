@@ -309,6 +309,10 @@ function buildSandboxEnv(): NodeJS.ProcessEnv {
     USER: process.env.USER,
     NODE_ENV: process.env.NODE_ENV,
     LANG: process.env.LANG,
+    // Le client docker CLI doit savoir où joindre le daemon (proxy TCP filtrant en prod).
+    // Ce n'est pas un secret — et cette variable n'est jamais passée DANS le sandbox
+    // (buildDockerArgs ne forwarde aucune env au conteneur).
+    DOCKER_HOST: process.env.DOCKER_HOST,
   }
 }
 
