@@ -1860,5 +1860,13 @@
     "twofa_on": "Activée. Saisissez un code (et votre mot de passe ci-dessous si demandé) pour la désactiver.",
     "twofa_disable": "Désactiver",
     "logout_all": "Me déconnecter de tous les appareils"
+  },
+  "projects": {
+    "webcontainer_command": "Commande à exécuter",
+    "webcontainer_run": "Exécuter",
+    "webcontainer_stop": "Arrêter",
+    "webcontainer_booting": "Démarrage…",
+    "webcontainer_preview": "Aperçu de l'application",
+    "webcontainer_unsupported": "L'exécution dans le navigateur n'est pas disponible ici (isolation cross-origin inactive). La vérification côté serveur reste utilisable."
   }
 }

@@ -447,7 +447,9 @@ async function executeProjectGeneration(input: Record<string, unknown>): Promise
       promise: project.promise,
       previewDescription: project.previewDescription,
       estimatedMinutes: project.estimatedMinutes,
-      runtime: "NONE",
+      // Les projets avec des checks COMMAND (Node exécutable) gagnent le runtime
+      // navigateur — itération instantanée pour l'apprenant, la preuve reste serveur.
+      runtime: project.steps.some((s) => s.checkType === "COMMAND") ? "WEBCONTAINER" : "NONE",
       status: "DRAFT", // jamais publié sans relecture humaine — le lint guide, l'humain décide
       environmentNotes: project.environmentNotes ?? null,
       starterFiles: (project.starterFiles ?? undefined) as Prisma.InputJsonValue | undefined,
