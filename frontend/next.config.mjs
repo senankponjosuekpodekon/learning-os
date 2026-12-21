@@ -31,6 +31,11 @@ const nextConfig = {
     return [{ source: "/backend/:path*", destination: `${api}/:path*` }]
   },
   async headers() {
+    // Isolation cross-origin requise par WebContainers (SharedArrayBuffer).
+    const projectWorkspaceHeaders = [
+      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+      { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
+    ]
     const security = [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "X-Frame-Options", value: "DENY" },
@@ -56,7 +61,12 @@ const nextConfig = {
       "form-action 'self'",
       "object-src 'none'",
     ].join("; ")
-    return [{ source: "/:path*", headers: [...security, { key: "Content-Security-Policy-Report-Only", value: csp }] }]
+    return [
+      // Isolation COOP/COEP scopée aux workspaces de guided projects (WebContainers/SharedArrayBuffer) —
+      // appliquée globalement elle casserait OAuth et les ressources externes du reste du site.
+      { source: "/dashboard/projects/:path*", headers: [...security, ...projectWorkspaceHeaders, { key: "Content-Security-Policy-Report-Only", value: csp }] },
+      { source: "/:path*", headers: [...security, { key: "Content-Security-Policy-Report-Only", value: csp }] },
+    ]
   },
   turbopack: {
     root: __dirname,

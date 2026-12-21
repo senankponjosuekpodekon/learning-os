@@ -951,7 +951,13 @@
     "public_link": "Public link",
     "open": "Open",
     "download_pdf": "Download PDF",
-    "warning": "To verify manually or report abuse, contact support@learning-os.com with the certificate code."
+    "warning": "To verify manually or report abuse, contact support@learning-os.com with the certificate code.",
+    "proof_title": "Proof of work",
+    "proof_description": "Completed guided projects — the files actually produced by the learner, frozen at validation time.",
+    "proof_files_count": "{count} files",
+    "proof_view": "Inspect",
+    "proof_hide": "Hide",
+    "proof_empty": "No project proof yet — artifacts will appear for certificates covering completed guided projects."
   },
   "entry_test": {
     "metadata_title": "Placement test | Learning OS",

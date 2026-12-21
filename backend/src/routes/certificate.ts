@@ -81,9 +81,72 @@ router.get("/verify/:code", async (req, res) => {
       db.track.findUnique({ where: { id: certificate.trackId }, select: { name: true, targetJob: true } }),
     ])
 
-    res.json({ certificate, holder, track })
+    // Preuves de travail : artefacts des guided projects complétés dans la track certifiée.
+    // C'est ce qui différencie le certificat d'un simple PDF — l'employeur voit CE qui a été construit.
+    // SCOPÉ à la track via le trackId FIGÉ dans les metadata au moment du snapshot — une
+    // réassignation ultérieure du projet à une autre track ne peut ni exposer ni casser la preuve.
+    const artifacts = await db.artifact.findMany({
+      where: {
+        userId: certificate.userId,
+        type: "PROJECT_WORKSPACE",
+        metadata: { path: ["trackId"], equals: certificate.trackId },
+      },
+      select: { id: true, title: true, version: true, metadata: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+      take: 50,
+    })
+
+    res.json({ certificate, holder, track, artifacts })
   } catch (err) {
     logger.error("[certificate] verify failed", { error: err instanceof Error ? err.message : String(err) })
+    res.status(500).json({ error: "Erreur serveur." })
+  }
+})
+
+// Contenu d'un artefact de preuve — public par la même clé que le certificat :
+// celui qui possède le lien de vérification peut inspecter ce qui a été construit.
+// Le contenu du workspace n'est jamais renvoyé dans la liste (taille), seulement ici.
+router.get("/verify/:code/artifacts/:artifactId", async (req, res) => {
+  try {
+    const ip = clientIp(req)
+    const limiter = await hitRateLimit({ identifier: `cert-verify:${ip}`, limit: 30, windowMs: 60_000 })
+    if (!limiter.ok) {
+      res.status(429).json({ error: `Trop de requêtes. Réessaie dans ${limiter.retryAfter}s.` })
+      return
+    }
+
+    const certificate = await db.certificate.findUnique({
+      where: { verificationCode: req.params.code.toUpperCase() },
+    })
+    if (!certificate) {
+      res.status(404).json({ error: "Certificat introuvable." })
+      return
+    }
+
+    const artifact = await db.artifact.findFirst({
+      where: { id: req.params.artifactId, userId: certificate.userId, type: "PROJECT_WORKSPACE" },
+    })
+    if (!artifact) {
+      res.status(404).json({ error: "Artefact introuvable." })
+      return
+    }
+
+    // Même scoping que la liste, sur le trackId figé dans les metadata de la preuve.
+    const artifactTrackId = (artifact.metadata as { trackId?: string } | null)?.trackId
+    if (!artifactTrackId || artifactTrackId !== certificate.trackId) {
+      res.status(404).json({ error: "Artefact introuvable." })
+      return
+    }
+
+    let files: unknown = []
+    try {
+      files = JSON.parse(artifact.content)
+    } catch {
+      files = []
+    }
+    res.json({ id: artifact.id, title: artifact.title, version: artifact.version, metadata: artifact.metadata, updatedAt: artifact.updatedAt, files })
+  } catch (err) {
+    logger.error("[certificate] verify artifact failed", { error: err instanceof Error ? err.message : String(err) })
     res.status(500).json({ error: "Erreur serveur." })
   }
 })

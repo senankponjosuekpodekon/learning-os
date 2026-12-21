@@ -6,7 +6,7 @@ import { authMiddleware } from "../middleware/auth"
 import { lintGuidedProject } from "../lib/project-lint"
 import { generateGuidedProjectDraft } from "../lib/project-generator"
 import { createGenerationJob, registerJobRunner } from "../lib/generation-jobs"
-import { runStepCheck, runFileAssert, runAiReview, stepHasCheck } from "../lib/step-check"
+import { runStepCheck, runFileAssert, runAiReview, stepHasCheck, type WorkspaceFile } from "../lib/step-check"
 import { hitRateLimit } from "../lib/rate-limit"
 import { logger } from "../lib/logger"
 
@@ -583,6 +583,70 @@ learnerRouter.post("/:code/steps/:order/check", async (req, res) => {
   }
 })
 
+// Snapshot de preuve : quand un apprenant termine un guided project, ses fichiers
+// finaux sont figés dans un Artifact — c'est la pièce que le certificat rend vérifiable
+// par un employeur. Un artefact par couple (user, projet), mis à jour si recomplétion.
+const ARTIFACT_MAX_TOTAL_BYTES = 200 * 1024
+
+async function snapshotProjectArtifact(params: {
+  userId: string
+  projectId: string
+  projectCode: string
+  projectTitle: string
+  files: WorkspaceFile[]
+}): Promise<boolean> {
+  try {
+    let total = 0
+    const files = []
+    for (const f of params.files) {
+      const size = Buffer.byteLength(f.content ?? "", "utf8")
+      // Un fichier hors budget est sauté — les suivants restent admissibles (sinon
+      // un gros fichier en tête jetterait toute la preuve).
+      if (total + size > ARTIFACT_MAX_TOTAL_BYTES) continue
+      total += size
+      files.push({ path: f.path, content: f.content ?? "" })
+    }
+    if (!files.length) return false
+    // trackId figé dans les metadata : le scoping du certificat s'appuie dessus — une
+    // réassignation ultérieure du projet à une autre track ne peut pas casser la preuve.
+    const project = await db.guidedProject.findUnique({
+      where: { id: params.projectId },
+      select: { module: { select: { levelRef: { select: { trackId: true } } } } },
+    })
+    const metadata = {
+      projectId: params.projectId,
+      projectCode: params.projectCode,
+      trackId: project?.module?.levelRef?.trackId ?? null,
+      fileCount: files.length,
+    }
+    const existing = await db.artifact.findFirst({
+      where: { userId: params.userId, type: "PROJECT_WORKSPACE", metadata: { path: ["projectId"], equals: params.projectId } },
+    })
+    if (existing) {
+      await db.artifact.update({
+        where: { id: existing.id },
+        data: { content: JSON.stringify(files), metadata, version: { increment: 1 } },
+      })
+    } else {
+      await db.artifact.create({
+        data: {
+          userId: params.userId,
+          type: "PROJECT_WORKSPACE",
+          title: params.projectTitle,
+          content: JSON.stringify(files),
+          metadata,
+        },
+      })
+    }
+    return true
+  } catch (err) {
+    // La preuve est un plus — elle ne doit jamais faire échouer la validation de l'étape.
+    // On RETOURNE l'échec : tant que l'artefact n'existe pas, un check ultérieur retentera.
+    logger.warn("[projects] snapshot artifact impossible", { error: err instanceof Error ? err.message : String(err) })
+    return false
+  }
+}
+
 async function handleStepCheck(req: Request, res: Response) {
   const parsed = checkSchema.safeParse(req.body)
   if (!parsed.success) {
@@ -685,6 +749,27 @@ async function handleStepCheck(req: Request, res: Response) {
         ...(allPassed ? { status: "COMPLETED", completedAt: new Date() } : {}),
       },
     })
+    // La preuve est figée à la transition vers COMPLETED — un re-check ultérieur ne la
+    // remplace pas (les fichiers courants n'ont pas revalidé les autres étapes). MAIS tant
+    // qu'aucun artefact n'existe (snapshot échoué à la complétion), un check ultérieur
+    // retente : la preuve n'est jamais perdue définitivement.
+    const proofExists = await db.artifact.findFirst({
+      where: {
+        userId: req.user!.userId,
+        type: "PROJECT_WORKSPACE",
+        metadata: { path: ["projectId"], equals: project.id },
+      },
+      select: { id: true },
+    })
+    if (allPassed && (progress.status !== "COMPLETED" || !proofExists)) {
+      await snapshotProjectArtifact({
+        userId: req.user!.userId,
+        projectId: project.id,
+        projectCode: project.code,
+        projectTitle: project.title,
+        files: parsed.data.files,
+      })
+    }
   }
 
   res.json({ passed: result.passed, output: result.output, durationMs: result.durationMs })
