@@ -10,3 +10,21 @@ BEGIN
 END $$;
 
 ALTER TYPE "ArtifactType" ADD VALUE IF NOT EXISTS 'PROJECT_WORKSPACE';
+
+-- La table artifacts elle-même est absente des migrations (même drift) — sans elle,
+-- une base montée par migrations ne peut ni sauvegarder ni vérifier les preuves.
+CREATE TABLE IF NOT EXISTS "artifacts" (
+  "id" TEXT NOT NULL,
+  "userId" TEXT NOT NULL,
+  "type" "ArtifactType" NOT NULL,
+  "title" TEXT NOT NULL,
+  "content" TEXT NOT NULL,
+  "version" INTEGER NOT NULL DEFAULT 1,
+  "parentId" TEXT,
+  "metadata" JSONB,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "artifacts_pkey" PRIMARY KEY ("id")
+);
+
+CREATE INDEX IF NOT EXISTS "artifacts_userId_type_idx" ON "artifacts"("userId", "type");

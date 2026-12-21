@@ -594,7 +594,7 @@ async function snapshotProjectArtifact(params: {
   projectCode: string
   projectTitle: string
   files: WorkspaceFile[]
-}): Promise<void> {
+}): Promise<boolean> {
   try {
     let total = 0
     const files = []
@@ -606,8 +606,19 @@ async function snapshotProjectArtifact(params: {
       total += size
       files.push({ path: f.path, content: f.content ?? "" })
     }
-    if (!files.length) return
-    const metadata = { projectId: params.projectId, projectCode: params.projectCode, fileCount: files.length }
+    if (!files.length) return false
+    // trackId figé dans les metadata : le scoping du certificat s'appuie dessus — une
+    // réassignation ultérieure du projet à une autre track ne peut pas casser la preuve.
+    const project = await db.guidedProject.findUnique({
+      where: { id: params.projectId },
+      select: { module: { select: { levelRef: { select: { trackId: true } } } } },
+    })
+    const metadata = {
+      projectId: params.projectId,
+      projectCode: params.projectCode,
+      trackId: project?.module?.levelRef?.trackId ?? null,
+      fileCount: files.length,
+    }
     const existing = await db.artifact.findFirst({
       where: { userId: params.userId, type: "PROJECT_WORKSPACE", metadata: { path: ["projectId"], equals: params.projectId } },
     })
@@ -627,9 +638,12 @@ async function snapshotProjectArtifact(params: {
         },
       })
     }
+    return true
   } catch (err) {
     // La preuve est un plus — elle ne doit jamais faire échouer la validation de l'étape.
+    // On RETOURNE l'échec : tant que l'artefact n'existe pas, un check ultérieur retentera.
     logger.warn("[projects] snapshot artifact impossible", { error: err instanceof Error ? err.message : String(err) })
+    return false
   }
 }
 
@@ -735,10 +749,19 @@ async function handleStepCheck(req: Request, res: Response) {
         ...(allPassed ? { status: "COMPLETED", completedAt: new Date() } : {}),
       },
     })
-    // Seule la TRANSITION vers COMPLETED fige la preuve — sinon, un re-check ultérieur
-    // (projet déjà terminé, fichiers modifiés depuis) remplacerait l'artefact par un
-    // workspace qui n'a jamais validé les autres étapes.
-    if (allPassed && progress.status !== "COMPLETED") {
+    // La preuve est figée à la transition vers COMPLETED — un re-check ultérieur ne la
+    // remplace pas (les fichiers courants n'ont pas revalidé les autres étapes). MAIS tant
+    // qu'aucun artefact n'existe (snapshot échoué à la complétion), un check ultérieur
+    // retente : la preuve n'est jamais perdue définitivement.
+    const proofExists = await db.artifact.findFirst({
+      where: {
+        userId: req.user!.userId,
+        type: "PROJECT_WORKSPACE",
+        metadata: { path: ["projectId"], equals: project.id },
+      },
+      select: { id: true },
+    })
+    if (allPassed && (progress.status !== "COMPLETED" || !proofExists)) {
       await snapshotProjectArtifact({
         userId: req.user!.userId,
         projectId: project.id,
