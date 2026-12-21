@@ -137,7 +137,7 @@ JSON :`
     timeoutMs: 240_000, // gpt-oss-120b génère lentement le JSON complet — 120s ne suffit pas toujours
     // Job asynchrone : pas de proxy devant — le JSON complet d'un projet guidé
     // dépasse régulièrement le plafond synchrone de 80s sur Groq.
-    totalBudgetMs: 300_000,
+    totalBudgetMs: 600_000, // 2 tentatives x 240s + fallback doivent tenir dans le budget
     jsonSchema: jsonSchemaSpec("guided_project", PROJECT_JSON_SCHEMA as Record<string, unknown>),
     // Validation zod en plus du jsonSchema : les providers qui refusent le strict
     // mode retombent sur du JSON simple — la forme est revérifiée quoi qu'il arrive.
@@ -191,14 +191,19 @@ function sanitizeCheckConfig(checkType: "FILE_ASSERT" | "AI_REVIEW", raw: unknow
   if (checkType === "AI_REVIEW") {
     const rubric = asString(cfg.rubric)
     if (rubric) out.rubric = rubric
-    const minScore = typeof cfg.minScore === "number" && Number.isFinite(cfg.minScore) ? cfg.minScore : undefined
+    // le LLM émet parfois "0.7" en string — sans coercion le seuil retombait silencieusement à 0.6
+    const rawScore = typeof cfg.minScore === "string" ? Number(cfg.minScore) : cfg.minScore
+    const minScore = typeof rawScore === "number" && Number.isFinite(rawScore) ? rawScore : undefined
     if (minScore !== undefined) out.minScore = minScore
   } else {
     const mustContain = asStringArray(cfg.mustContain)
     if (mustContain) out.mustContain = mustContain
     const jsonKeys = asStringArray(cfg.jsonKeys)
     if (jsonKeys) out.jsonKeys = jsonKeys
+    // idem pour "true"/"false" en string
     if (typeof cfg.mustBeJson === "boolean") out.mustBeJson = cfg.mustBeJson
+    else if (cfg.mustBeJson === "true") out.mustBeJson = true
+    else if (cfg.mustBeJson === "false") out.mustBeJson = false
   }
   return Object.keys(out).length ? out : null
 }
@@ -213,7 +218,7 @@ function normalizeProject(raw: GeneratedProject, input: ProjectGenInput): Genera
       const cfg = (s.checkConfig ?? {}) as Record<string, unknown>
       const inferred = validType
         ?? (typeof s.checkCommand === "string" && s.checkCommand.trim() ? "COMMAND"
-          : typeof cfg.rubric === "string" && cfg.rubric.trim() ? "AI_REVIEW"
+          : asString(cfg.rubric) ? "AI_REVIEW"
           : "FILE_ASSERT")
       const checkType = inferred as GeneratedStep["checkType"]
       return {
