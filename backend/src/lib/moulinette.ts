@@ -1,4 +1,4 @@
-import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises"
+import { chmod, mkdtemp, readdir, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { spawn } from "node:child_process"
@@ -76,7 +76,9 @@ export async function executeSandboxScripts({ githubUrl, fileUrl, scripts, onEve
     throw new Error("Aucun livrable fourni pour exécuter les scripts de correction.")
   }
 
-  const workspaceRoot = await mkdtemp(join(tmpdir(), "los-moulinette-"))
+  // Même logique que les checks de guided projects : quand l'API est conteneurisée,
+  // le daemon est celui de l'hôte — le workspace doit vivre sous la racine partagée.
+  const workspaceRoot = await mkdtemp(join(process.env.MOULINETTE_WORKSPACE_ROOT ?? tmpdir(), "los-moulinette-"))
   let projectDir = workspaceRoot
 
   try {
@@ -569,11 +571,49 @@ function parseGithubUrl(url: string): { owner: string; repo: string; ref?: strin
 
 // Exécute les scripts dans un dossier déjà préparé (ex. workspace de guided project
 // matérialisé par le client). Ne supprime pas le dossier : le caller en est propriétaire.
+// a+rX récursif : le workspace appartient à l'uid de l'API (non-root, 1000) avec des
+// permissions de mkdtemp (0700). Or le sandbox docker tourne en root SANS capabilities
+// (--cap-drop ALL retire CAP_DAC_OVERRIDE) — il ne pourrait pas lire les fichiers de
+// l'apprenant. On rend donc le workspace lisible/traversable par tous avant exécution.
+async function makeWorldReadable(dir: string): Promise<void> {
+  await chmod(dir, 0o755).catch(() => {})
+  let entries
+  try {
+    entries = await readdir(dir, { withFileTypes: true })
+  } catch {
+    return
+  }
+  for (const entry of entries) {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      await makeWorldReadable(full)
+    } else if (entry.isFile()) {
+      await chmod(full, 0o644).catch(() => {})
+    }
+  }
+}
+
+// Le workspace mkdtemp est créé en 0700 — et pour la moulinette de soumissions le
+// projet peut être un SOUS-dossier du workspace (racine de zip) : tous les ancêtres
+// jusqu'à la racine partagée doivent être traversables par le sandbox.
+async function makeTraversable(projectDir: string): Promise<void> {
+  const base = await realpath(process.env.MOULINETTE_WORKSPACE_ROOT ?? tmpdir()).catch(() => null)
+  let current = await realpath(projectDir).catch(() => projectDir)
+  while (base && current.startsWith(base) && current !== base) {
+    await chmod(current, 0o755).catch(() => {})
+    const parent = join(current, "..")
+    if (parent === current) break
+    current = parent
+  }
+}
+
 export async function executeScriptsInPreparedDir(
   projectDir: string,
   scripts: SandboxScript[],
   onEvent?: EventHandler
 ): Promise<SandboxScriptResult[]> {
+  await makeTraversable(projectDir)
+  await makeWorldReadable(projectDir)
   const results: SandboxScriptResult[] = []
   for (const script of scripts) {
     onEvent?.({ type: "SCRIPT_START", script: script.name })
