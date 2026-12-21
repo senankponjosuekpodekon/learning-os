@@ -26,7 +26,7 @@ Plateforme de reconversion pilotée par IA (Next.js 16, Prisma, PostgreSQL) insp
 | UI | Tailwind CSS 4 + composants maison |
 | Auth | JWT custom + Google OAuth (Passport.js, express-session) |
 | DB | PostgreSQL (Prisma ORM) |
-| AI | OpenAI (fallback) — Ollama n’est disponible qu’en local |
+| AI | OpenAI-compatible (Groq en prod) primaire, Ollama en fallback automatique |
 | Notifications temps réel | SSE custom |
 | State | Pas de store global (Pinia/Vuex inutiles ici) — React `useState` / `useContext` |
 
@@ -47,6 +47,8 @@ learning-os/
 
 ## Fonctionnalités principales
 
+- **Guided projects (format IBM Skills Network)** : l'unité d'apprentissage est un projet guidé à étapes, pas une vidéo — instructions markdown, workspace fichiers, vérification automatique par étape dans un sandbox Docker isolé (`--network none`, capabilities retirées). Trois types de checks : `COMMAND` (tests cachés `.cjs`, sortie masquée à l'apprenant), `FILE_ASSERT` (artefact structuré : JSON, document), `AI_REVIEW` (correction IA avec grille d'évaluation et seuil). Lint éditorial bloquant la publication (`pourquoi` obligatoire, exercice final ouvert, ≤ 70 min…).
+- **Génération IA de guided projects** : `POST /api/admin/projects/generate` produit un brouillon relu dans l'éditeur admin (`/admin/projects`) — jamais publié sans relecture humaine ; génération automatique de drafts à la création d'une track.
 - Onboarding + entry test avec scoring automatique
 - Dashboard apprenant : modules, exercices, soumissions, IA review, notifications
 - Admin : gestion promos, modules, offres entreprises, modération forum
@@ -112,12 +114,12 @@ learning-os/
 - **CORS / App** : `APP_URL`, `FRONTEND_URL` (peut contenir plusieurs origines séparées par des virgules)
 - **Uploads & Emails** : `UPLOADTHING_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM`
 - **Paiements** : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_ANNUAL`
-- **IA** : `AI_PROVIDER` (`openai`), `OPENAI_API_KEY`, `OPENAI_MODEL`
+- **IA** : `AI_PROVIDER` (`openai` ou `ollama`, l'autre sert de fallback), `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` (endpoint compatible OpenAI, ex. Groq `https://api.groq.com/openai/v1`), `OLLAMA_URL` (+ `OLLAMA_CF_ACCESS_CLIENT_ID/SECRET` si derrière Cloudflare Access)
 - **Divers** : `REDIS_URL`, `CHROME_PATH`
 
 ### Frontend (`frontend/.env.local`)
 
-- `NEXT_PUBLIC_API_URL` : URL du backend (ex. `https://learning-os-backend-an2b.onrender.com`)
+- `NEXT_PUBLIC_API_URL` : URL du backend (prod : `https://api-learning-os.stiamond.net`)
 
 > Tip : générer `JWT_SECRET` et `SESSION_SECRET` avec `openssl rand -base64 32`.
 
@@ -186,11 +188,12 @@ Sans cette variable, le comportement historique (cookie JS + Bearer) est conserv
 
 ## Déploiement
 
-- **Frontend** : Vercel (`npm run build` dans `frontend/`)
-  - Variable requise : `NEXT_PUBLIC_API_URL`
-- **Backend** : Render (`render.yaml` + Docker)
-  - Variables requises : `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `APP_URL`
-  - Migrations appliquées au démarrage (`prisma migrate deploy`)
+- **Frontend** : Vercel (auto-deploy sur `dev`)
+  - Variable requise : `NEXT_PUBLIC_API_URL` (ex. `https://api-learning-os.stiamond.net`)
+- **Backend** : VPS stiamond (Docker) — **déploiement automatique** : un cron sur le VPS exécute `deploy/vps/deploy.sh` toutes les 5 minutes ; chaque merge sur `dev` déclenche rebuild → `prisma migrate deploy` → recreate du conteneur.
+  - L'API tourne en **non-root** et pilote les sandboxes via un **proxy Docker filtrant** (`docker-proxy`, tecnativa/docker-socket-proxy) — le socket brut n'est plus monté.
+  - Base PostgreSQL sur le VPS ; sauvegardes quotidiennes chiffrables via `deploy/vps/backup.sh` (rétention 14 j).
+  - Exploitation : `deploy/vps/HARDENING.md`, healthcheck `deploy/vps/healthcheck.sh`.
 
 Voir `DEPLOY.md` pour le guide détaillé.
 
