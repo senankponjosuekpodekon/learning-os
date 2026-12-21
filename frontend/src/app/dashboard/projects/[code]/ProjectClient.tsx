@@ -165,7 +165,10 @@ export default function ProjectClient({ code }: Props) {
             <div className="flex-1 overflow-auto p-4">
               {files.length === 0 && <p className="text-sm text-white/50">Le starter sera injecté ici. Ajoute un fichier pour commencer.</p>}
               {files.map((file, index) => <div key={file.path} className="mb-4"><div className="mb-1 flex items-center justify-between"><label className="block font-mono text-xs text-white/60">{file.path}</label><button onClick={() => removeFile(file.path)} className="text-xs text-white/40 hover:text-red-400">supprimer</button></div><textarea value={file.content} onChange={(event) => setFiles((current) => current.map((item, i) => i === index ? { ...item, content: event.target.value } : item))} spellCheck={false} className="min-h-32 w-full resize-y rounded-lg border bg-black/30 p-3 font-mono text-sm text-white outline-none focus:border-indigo-400" /></div>)}
-              {project.runtime === "WEBCONTAINER" && <WebContainerRunner files={files} />}
+              {project.runtime === "WEBCONTAINER" && process.env.NEXT_PUBLIC_WEBCONTAINER_ENABLED !== "false" && <WebContainerRunner files={files} />}
+              {/* Feature-flag : mettre NEXT_PUBLIC_WEBCONTAINER_ENABLED=false coupe le runtime
+                  in-browser (licence WebContainers requise pour usage commercial) — la vérification
+                  serveur reste utilisable, l'éditeur de fichiers est inchangé. */}
               {output && <pre className="mt-4 whitespace-pre-wrap rounded-lg border border-white/10 bg-black/40 p-3 font-mono text-xs text-white/80">{output}</pre>}
             </div>
           </section>
