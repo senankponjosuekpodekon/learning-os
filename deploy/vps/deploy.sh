@@ -18,6 +18,16 @@ git fetch origin dev -q
 git reset --hard origin/dev -q
 AFTER=$(git rev-parse HEAD)
 
+# Auto-resynchronisation AVANT le déploiement : si le script a changé dans cette
+# révision, on installe la nouvelle version et on la ré-exécute immédiatement —
+# sinon les nouvelles étapes de déploiement ne tourneraient jamais (le run suivant
+# verrait BEFORE == AFTER et skipperait). Le guard évite la boucle infinie.
+# mv plutôt qu'une copie en place : bash lit le script au fil de l'eau, l'inode ouvert reste valide.
+if [ -z "${DEPLOY_SELF_UPDATED:-}" ] && ! cmp -s "$REPO_DIR/deploy/vps/deploy.sh" "$APP_DIR/deploy.sh" 2>/dev/null; then
+  cp "$REPO_DIR/deploy/vps/deploy.sh" "$APP_DIR/deploy.sh.new" && mv "$APP_DIR/deploy.sh.new" "$APP_DIR/deploy.sh" && chmod +x "$APP_DIR/deploy.sh"
+  DEPLOY_SELF_UPDATED=1 exec "$APP_DIR/deploy.sh" "$@"
+fi
+
 if [ "$BEFORE" != "$AFTER" ] || [ "${1:-}" = "--force" ]; then
   # Le conteneur API tourne en non-root (uid 1000) : le répertoire des workspaces sandbox doit lui appartenir.
   mkdir -p /var/lib/learning-os-sandboxes && chown 1000:1000 /var/lib/learning-os-sandboxes
@@ -38,3 +48,4 @@ if [ "$BEFORE" != "$AFTER" ] || [ "${1:-}" = "--force" ]; then
 else
   echo "no change ($AFTER)"
 fi
+
