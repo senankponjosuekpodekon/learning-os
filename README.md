@@ -22,7 +22,7 @@ Plateforme de reconversion pilotée par IA (Next.js 16, Prisma, PostgreSQL) insp
 | Couche | Choix |
 | --- | --- |
 | Frontend | Next.js 16 (App Router) + React 19 déployé sur Vercel |
-| Backend | Express.js 5 + TypeScript déployé sur Render |
+| Backend | Express.js 5 + TypeScript déployé sur VPS (Docker, `deploy/vps`) |
 | UI | Tailwind CSS 4 + composants maison |
 | Auth | JWT custom + Google OAuth (Passport.js, express-session) |
 | DB | PostgreSQL (Prisma ORM) |
@@ -148,7 +148,7 @@ learning-os/
 
 ## Sécurité & Fiabilité
 
-- Middleware global (`src/middleware.ts`) : protège `/dashboard` et `/admin` + redirections role-based
+- Garde de routes (`frontend/src/proxy.ts`, Next 16) : filtre de confort qui protège `/dashboard` et `/admin` + redirections role-based
 - Headers renforcés dans `next.config.ts` : `CSP`, `HSTS`, `Permissions-Policy`, `Referrer-Policy`
 - Rate limiting via Redis (`backend/src/lib/rate-limit.ts`) appliqué sur `login`, `register`, `submissions`, etc.
 - Authentification cross-domain : le frontend pose le cookie `auth-token` après réception du JWT
@@ -156,6 +156,23 @@ learning-os/
 - Pages d'erreur globales (`error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`)
 - Validation des inputs via Prisma & schémas (ex. `registerSchema`)
 - Secrets isolés dans `.env.local` (ne jamais committer)
+
+### Mode proxy / cookie httpOnly (recommandé en production)
+
+Définir `NEXT_PUBLIC_API_PROXY=true` (et `NEXT_PUBLIC_API_URL` = URL réelle de l'API) côté frontend, et `AUTH_COOKIE_SAMESITE=lax` côté API.
+Le navigateur appelle alors `/backend/*` (rewrite Next.js), le JWT vit dans un cookie httpOnly posé par l'API et n'est plus lisible par JavaScript.
+Sans cette variable, le comportement historique (cookie JS + Bearer) est conservé. Vérifier le streaming SSE (notifications, soumissions) après activation.
+
+### Autres points de sécurité
+
+- Journal d'audit en base (`audit_logs`, lecture SUPER_ADMIN : `GET /api/admin/audit-logs`).
+- CSP complète en `Report-Only` (voir `frontend/next.config.mjs`) : passer en enforcement après observation.
+- Sandbox Chromium : `CHROMIUM_SANDBOX=true` retire `--no-sandbox` (nécessite un conteneur non-root adapté).
+- `DISABLE_PAYMENT` ne doit jamais être activé en production (ignoré si `NODE_ENV=production`).
+- Double authentification TOTP (profil → Confidentialité). `REQUIRE_2FA_FOR_ADMINS=true` l'impose aux admins : à activer seulement après configuration par chaque admin.
+- `AI_GLOBAL_DAILY_LIMIT` (défaut 5000) : plafond global d'appels IA sur 24 h.
+- Révocation de sessions : changement de mot de passe et « se déconnecter partout » (`POST /api/auth/logout-all`).
+- Exploitation (sauvegardes, durcissement serveur, DNS email, test de charge) : voir `deploy/vps/HARDENING.md`.
 
 ## Tests & CI/CD
 

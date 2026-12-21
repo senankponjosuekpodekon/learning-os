@@ -4,6 +4,7 @@ import { db } from "../lib/db"
 import { authMiddleware, invalidateUserState } from "../middleware/auth"
 import { logger } from "../lib/logger"
 import { notifyPromoMembers, notifyUser } from "../lib/notify-promo"
+import { audit } from "../lib/audit"
 
 const router = Router()
 
@@ -17,6 +18,25 @@ router.use((req, res, next) => {
     return
   }
   next()
+})
+
+// Double authentification obligatoire pour les admins quand REQUIRE_2FA_FOR_ADMINS=true
+// (activer seulement après que chaque admin a configuré son TOTP, sinon verrouillage).
+router.use(async (req, res, next) => {
+  if (process.env.REQUIRE_2FA_FOR_ADMINS !== "true") {
+    next()
+    return
+  }
+  try {
+    const u = await db.user.findUnique({ where: { id: req.user!.userId }, select: { totpEnabledAt: true } })
+    if (!u?.totpEnabledAt) {
+      res.status(403).json({ error: "Active la double authentification pour accéder à l'administration.", code: "2fa_required" })
+      return
+    }
+    next()
+  } catch (err) {
+    next(err)
+  }
 })
 
 // ─── Dashboard stats ──────────────────────────────────────────────────────────
@@ -122,6 +142,7 @@ router.patch("/companies/:id", async (req, res) => {
 
 router.delete("/companies/:id", async (req, res) => {
   try {
+    audit(req, "company.deleted", { id: req.params.id })
     await db.company.delete({ where: { id: req.params.id } })
     res.json({ success: true })
   } catch (err) {
@@ -257,6 +278,7 @@ router.patch("/domains/:id", async (req, res) => {
 
 router.delete("/domains/:id", async (req, res) => {
   try {
+    audit(req, "domain.deleted", { id: req.params.id })
     await db.domain.delete({ where: { id: req.params.id } })
     res.json({ success: true })
   } catch (err) {
@@ -340,7 +362,7 @@ const marketSkillSchema = z.object({
   horizon: z.string().optional(),
   demandScore: z.number().optional(),
   avgSalary: z.string().optional().nullable(),
-  sources: z.record(z.unknown()).optional(),
+  sources: z.record(z.string(), z.unknown()).optional(),
   isActive: z.boolean().optional(),
 })
 
@@ -390,6 +412,7 @@ router.patch("/market-skills/:id", async (req, res) => {
 
 router.delete("/market-skills/:id", async (req, res) => {
   try {
+    audit(req, "marketSkill.deleted", { id: req.params.id })
     await db.marketSkill.delete({ where: { id: req.params.id } })
     res.json({ success: true })
   } catch (err) {
@@ -419,6 +442,7 @@ router.get("/modules", async (req, res) => {
 
 router.delete("/offers/:id", async (req, res) => {
   try {
+    audit(req, "jobOffer.deleted", { id: req.params.id })
     await db.jobOffer.delete({ where: { id: req.params.id } })
     res.json({ success: true })
   } catch (err) {
@@ -584,6 +608,7 @@ router.patch("/modules/:id", async (req, res) => {
 
 router.delete("/modules/:id", async (req, res) => {
   try {
+    audit(req, "module.deleted", { id: req.params.id })
     await db.module.delete({ where: { id: req.params.id } })
     res.json({ success: true })
   } catch (err) {
@@ -1074,6 +1099,17 @@ router.delete("/tracks/:id", async (req, res) => {
 
 // ─── Users ────────────────────────────────────────────────────────────────────
 
+router.get("/audit-logs", async (req, res) => {
+  if (req.user?.role !== "SUPER_ADMIN") {
+    res.status(403).json({ error: "Réservé aux super admins." })
+    return
+  }
+  const take = Math.min(Number(req.query.limit) || 100, 500)
+  const action = typeof req.query.action === "string" ? req.query.action : undefined
+  const logs = await db.auditLog.findMany({ where: action ? { action } : undefined, orderBy: { createdAt: "desc" }, take })
+  res.json({ logs })
+})
+
 router.get("/users", async (req, res) => {
   try {
     const q = typeof req.query.q === "string" ? req.query.q : ""
@@ -1127,8 +1163,23 @@ router.patch("/users/:id/role", async (req, res) => {
     }
     const { role, companyId, isActive } = parsed.data
 
+    // Seul un SUPER_ADMIN peut attribuer le rôle SUPER_ADMIN ou modifier/désactiver un compte SUPER_ADMIN.
+    // Sans cette règle, un ADMIN compromis pourrait se créer un second compte tout-puissant.
+    const actorIsSuperAdmin = req.user!.role === "SUPER_ADMIN"
+    const target = await db.user.findUnique({ where: { id: req.params.id }, select: { role: true } })
+    if (!target) {
+      res.status(404).json({ error: "Utilisateur introuvable." })
+      return
+    }
+    if (!actorIsSuperAdmin && (role === "SUPER_ADMIN" || target.role === "SUPER_ADMIN")) {
+      audit(req, "user.role.denied", { targetId: req.params.id, requestedRole: role })
+      res.status(403).json({ error: "Seul un super administrateur peut gérer les comptes SUPER_ADMIN." })
+      return
+    }
+
     // Toggle actif/inactif uniquement
     if (isActive !== undefined && role === undefined) {
+      audit(req, "user.active.changed", { targetId: req.params.id, isActive })
       const updated = await db.user.update({
         where: { id: req.params.id },
         data: { isActive: Boolean(isActive) },
@@ -1170,6 +1221,7 @@ router.patch("/users/:id/role", async (req, res) => {
       }
     }
 
+    audit(req, "user.role.changed", { targetId: req.params.id, from: target.role, to: role })
     const updated = await db.user.update({
       where: { id: req.params.id },
       data: {

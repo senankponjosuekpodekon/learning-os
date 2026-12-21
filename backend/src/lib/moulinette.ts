@@ -206,6 +206,13 @@ async function downloadArchive(archiveUrl: string, workspaceRoot: string): Promi
   try {
     const zip = new AdmZip(buffer)
     const entries = zip.getEntries()
+    // Anti zip-bomb : limite le nombre d'entrées et la taille décompressée totale.
+    const MAX_ENTRIES = 5000
+    const MAX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024
+    const totalSize = entries.reduce((sum, e) => sum + (e.header?.size ?? 0), 0)
+    if (entries.length > MAX_ENTRIES || totalSize > MAX_UNCOMPRESSED_BYTES) {
+      throw new Error("Archive refusée : trop de fichiers ou taille décompressée excessive")
+    }
     const rootFolder = entries
       .map((entry) => entry.entryName.split("/")[0])
       .find((name) => Boolean(name))
@@ -218,7 +225,8 @@ async function downloadArchive(archiveUrl: string, workspaceRoot: string): Promi
 
     const projectDir = rootFolder ? join(workspaceRoot, rootFolder) : workspaceRoot
     return realpath(projectDir)
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith("Archive refusée")) throw err
     const fallbackPath = join(workspaceRoot, "submission")
     await writeFile(fallbackPath, buffer)
     return realpath(workspaceRoot)
@@ -437,6 +445,11 @@ function buildDockerArgs({ cwd, image, command, name }: { cwd: string; image: st
     "512m",
     "--pids-limit",
     "256",
+    // Durcissement : aucune capability Linux, pas d'escalade via setuid.
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges",
     "-v",
     `${cwd}:/workspace:rw`,
     "-w",

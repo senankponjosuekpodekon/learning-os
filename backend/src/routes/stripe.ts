@@ -22,7 +22,11 @@ router.post("/checkout", authMiddleware, async (req, res) => {
     const appUrl = process.env.APP_URL ?? "http://localhost:3000"
 
     // Bypass test : DISABLE_PAYMENT=true → enrollment direct sans Stripe.
-    if (process.env.DISABLE_PAYMENT === "true") {
+    // Garde-fou : ce bypass donne un accès gratuit — il est ignoré en production, même si la variable est définie.
+    if (process.env.DISABLE_PAYMENT === "true" && process.env.NODE_ENV === "production") {
+      logger.error("[STRIPE] DISABLE_PAYMENT=true ignoré en production")
+    }
+    if (process.env.DISABLE_PAYMENT === "true" && process.env.NODE_ENV !== "production") {
       await enrollInTrack(req.user!.userId, trackId ?? null)
       logger.info("[STRIPE] Paiement bypassé (DISABLE_PAYMENT)", { userId: req.user!.userId, trackId })
       res.json({ url: `${appUrl}/dashboard?payment=success` })
@@ -114,9 +118,14 @@ export async function stripeWebhook(req: Request, res: Response) {
   try {
     switch (event.type) {
       case "checkout.session.completed": {
-        const session = event.data.object as { metadata?: Record<string, string> }
+        const session = event.data.object as { metadata?: Record<string, string>; payment_status?: string }
         const { userId, trackId } = session.metadata ?? {}
         if (!userId) break
+        // Une session non payée (paiement différé/en attente) ne donne pas accès.
+        if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") {
+          logger.warn("[STRIPE] Checkout terminé mais non payé — ignoré", { userId, status: session.payment_status })
+          break
+        }
 
         const track = await enrollInTrack(userId, trackId ?? null)
 
@@ -180,7 +189,9 @@ export async function stripeWebhook(req: Request, res: Response) {
         if (subId && stripe) {
           const sub = await stripe.subscriptions.retrieve(subId).catch(() => null)
           const userId = sub?.metadata?.userId
-          if (userId) {
+          // On ne réactive que si l'abonnement est réellement actif (évite qu'un événement tardif
+          // ou rejoué réactive l'accès d'un abonnement déjà annulé).
+          if (userId && sub?.status === "active") {
             const updated = await db.enrollment.updateMany({
               where: { userId, isActive: false },
               data: { isActive: true },
@@ -217,10 +228,12 @@ function computeDeadline(from: Date): Date {
 // (cas où l'enrollment a été créé avant que le track ait des modules).
 // Retourne le track UNIQUEMENT pour un nouvel enrollment (email de bienvenue).
 async function enrollInTrack(userId: string, trackId: string | null) {
-  await db.user.update({
-    where: { id: userId },
-    data: { isActive: true },
-  })
+  // Un compte désactivé (modération) ou supprimé ne doit jamais être réactivé par un paiement.
+  const owner = await db.user.findUnique({ where: { id: userId }, select: { isActive: true } })
+  if (!owner?.isActive) {
+    logger.warn("[STRIPE] Paiement pour un compte inactif ou inconnu — enrollment ignoré", { userId })
+    return null
+  }
 
   if (!trackId) return null
 

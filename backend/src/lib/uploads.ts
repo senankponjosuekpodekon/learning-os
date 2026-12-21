@@ -1,6 +1,6 @@
 import fs from "node:fs/promises"
 import path from "node:path"
-import { s3, uploadFileToS3, downloadFileFromS3 } from "./s3"
+import { s3, uploadFileToS3, downloadFileFromS3, deletePrefixFromS3 } from "./s3"
 
 // Les uploads ne sont jamais servis publiquement : l'URL exposée est une route
 // API authentifiée (/api/uploads/file/:ownerId/:filename). En S3 le fichier est
@@ -133,7 +133,7 @@ export async function getUploadBuffer(
   ownerId: string,
   filename: string
 ): Promise<{ buffer: Buffer; contentType: string } | null> {
-  if (filename.includes("/") || filename.includes("..") || ownerId.includes("..")) return null
+  if (filename.includes("/") || filename.includes("..") || ownerId.includes("..") || ownerId.includes("/")) return null
 
   if (s3) {
     return downloadFileFromS3(`uploads/${ownerId}/${filename}`)
@@ -149,4 +149,14 @@ export async function getUploadBuffer(
   } catch {
     return null
   }
+}
+
+/** Efface tous les fichiers uploadés par un utilisateur (droit à l'effacement). */
+export async function deleteUserUploads(ownerId: string): Promise<void> {
+  if (!ownerId || ownerId.includes("/") || ownerId.includes("..")) return
+  if (s3) {
+    await deletePrefixFromS3(`uploads/${ownerId}/`)
+    return
+  }
+  await fs.rm(path.join(LOCAL_UPLOADS_DIR, ownerId), { recursive: true, force: true })
 }

@@ -1,7 +1,7 @@
 import { db } from "./db"
 import { logger } from "./logger"
 
-export type AiTool = "document_review" | "interview" | "career_studio"
+export type AiTool = "document_review" | "interview" | "career_studio" | "ai_review" | "interview_score"
 
 // Quota mensuel par outil pour les utilisateurs sans enrollment actif (freemium).
 const FREE_MONTHLY_LIMIT = 3
@@ -22,6 +22,17 @@ export type QuotaResult = {
  * - Sinon → FREE_MONTHLY_LIMIT usages par outil et par mois calendaire.
  */
 export async function consumeAiQuota(userId: string, tool: AiTool): Promise<QuotaResult> {
+  // Disjoncteur global : plafond d'appels IA sur 24h toutes personnes confondues (AI_GLOBAL_DAILY_LIMIT, défaut 5000).
+  // Protège la facture du fournisseur si plusieurs comptes sont abusés en même temps.
+  const globalLimit = Number(process.env.AI_GLOBAL_DAILY_LIMIT ?? 5000)
+  if (globalLimit > 0) {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000)
+    const total = await db.aiUsageEvent.count({ where: { createdAt: { gte: since } } })
+    if (total >= globalLimit) {
+      logger.error("[AI_GLOBAL_CAP] plafond global atteint", { total, globalLimit })
+      return { allowed: false, remaining: 0, limit: globalLimit }
+    }
+  }
   const enrollment = await db.enrollment.findFirst({
     where: { userId, isActive: true },
     select: { id: true },

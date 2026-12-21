@@ -7,11 +7,31 @@ import { logger } from "../lib/logger"
 
 const router = Router()
 
+// Services de push des navigateurs (FCM, Mozilla, Apple, Windows). Le serveur POSTe vers l'endpoint enregistré :
+// sans liste blanche, un utilisateur pourrait lui faire contacter n'importe quel hôte HTTPS (SSRF).
+const PUSH_HOST_SUFFIXES = [
+  "fcm.googleapis.com",
+  "push.services.mozilla.com",
+  "notify.windows.com",
+  "push.apple.com",
+  "web.push.apple.com",
+]
+
+export function isAllowedPushEndpoint(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint)
+    if (url.protocol !== "https:" || url.port !== "" || url.username || url.password) return false
+    return PUSH_HOST_SUFFIXES.some((suffix) => url.hostname === suffix || url.hostname.endsWith(`.${suffix}`))
+  } catch {
+    return false
+  }
+}
+
 const subscriptionSchema = z.object({
-  endpoint: z.string().url(),
+  endpoint: z.string().url().max(2000).refine(isAllowedPushEndpoint, "Endpoint de notification push non autorisé."),
   keys: z.object({
-    p256dh: z.string(),
-    auth: z.string(),
+    p256dh: z.string().max(200),
+    auth: z.string().max(100),
   }),
 })
 

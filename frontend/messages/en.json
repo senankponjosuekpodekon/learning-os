@@ -678,7 +678,10 @@
     "error_verification": "Verification failed.",
     "error_default": "An authentication error occurred.",
     "login_link": "Sign in",
-    "home_link": "Home"
+    "home_link": "Home",
+    "verify_email_loading": "Verifying your email…",
+    "verify_email_success": "Your email address is confirmed. Thank you!",
+    "verify_email_error": "This verification link is invalid or has expired. Sign in to receive a new one."
   },
   "admin_company_offers": {
     "title": "Offers · {company}",
@@ -1079,13 +1082,13 @@
     "who": "Who are we?",
     "who_text": "Learning OS is an autonomous AI-driven professional retraining platform. The data controller is Learning OS SAS, whose registered office is located at 22 rue de la Révolution Numérique, 75002 Paris, France.",
     "collected": "Data collected",
-    "collected_text": "We collect the data necessary for the operation of the service: identity, email, track, submitted exercises, notes, scores (GPA, seriousness score), community interactions, and anonymized browsing data.",
+    "collected_text": "We collect the data necessary for the operation of the service: identity, email, track, submitted exercises, notes, scores (GPA, seriousness score), community interactions, and anonymized browsing data. Processors: Stripe (payments), Resend (emails), an AI provider (grading and review of your submissions) and Sentry (error tracking, without personal data).",
     "usage": "Data use",
     "usage_list": "<li>Provision and improvement of training tracks</li><li>Automatic grading and pedagogical review</li><li>Issuance and verification of certificates</li><li>Service-related communication</li><li>Compliance with legal obligations</li>",
     "cookies": "Cookies",
     "cookies_text": "We use a strictly necessary authentication cookie (auth-token). No advertising or third-party tracker cookies are placed without your explicit consent.",
     "rights": "Your rights",
-    "rights_text": "In accordance with the GDPR, you have the right to access, rectify, erase, restrict, object to and port your data. To exercise these rights, contact us at <a href=\"mailto:privacy@learning-os.com\" class=\"underline\" style=\"color: var(--primary);\">privacy@learning-os.com</a>.",
+    "rights_text": "In accordance with the GDPR, you have the right to access, rectify, erase, restrict, object to and port your data. To exercise these rights, contact us at <a href=\"mailto:privacy@learning-os.com\" class=\"underline\" style=\"color: var(--primary);\">privacy@learning-os.com</a>. From your profile you can download your data, choose to make your profile public (off by default) and delete your account: your personal data is then erased or anonymised and your subscription is cancelled.",
     "changes": "Changes",
     "changes_text": "This policy may be updated at any time. The last update date is shown at the bottom of the page: {date}."
   },
@@ -1423,7 +1426,8 @@
     "stat_2_value": "+35%",
     "stat_2_label": "Average salary",
     "stat_3_value": "4.8/5",
-    "stat_3_label": "Satisfaction"
+    "stat_3_label": "Satisfaction",
+    "totp_label": "Two-factor authentication code"
   },
   "dashboard": {
     "welcome": "Hello, {name}",
@@ -1838,5 +1842,23 @@
     "check_min_score": "Minimum passing score (out of 100)",
     "check_rubric": "Evaluation rubric (scored criteria, visible to the AI only)",
     "check_rubric_placeholder": "E.g.: The resume has a personalized summary (30%), quantified achievements (40%), clear layout (30%)…"
+  },
+  "privacy": {
+    "title": "Privacy and data",
+    "public_profile": "Public profile",
+    "public_profile_hint": "Visible to recruiters and through your profile link.",
+    "export": "Download my data (JSON)",
+    "delete": "Delete my account",
+    "delete_warning": "This is permanent: your data is anonymised and your subscription is cancelled. Type SUPPRIMER to confirm.",
+    "password": "Password (if your account has one)",
+    "delete_confirm": "Delete permanently",
+    "error": "Something went wrong.",
+    "twofa_title": "Two-factor authentication (TOTP)",
+    "twofa_enable": "Enable two-factor authentication",
+    "twofa_scan": "Scan this QR code with your app (Google Authenticator, Authy…), then enter the 6-digit code.",
+    "twofa_confirm": "Confirm",
+    "twofa_on": "Enabled. Enter a code (and your password below if asked) to disable it.",
+    "twofa_disable": "Disable",
+    "logout_all": "Sign me out of all devices"
   }
 }

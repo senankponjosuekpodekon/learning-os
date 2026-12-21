@@ -19,10 +19,17 @@ if (googleClientId && googleClientSecret) {
         clientSecret: googleClientSecret,
         callbackURL,
         scope: ["profile", "email"],
+        // Protège le flux contre le CSRF de connexion : Google renvoie un `state` lié à la session.
+        state: true,
       },
       async (_accessToken, _refreshToken, profile, done: VerifyCallback) => {
         try {
           const email = profile.emails?.[0]?.value
+          // Google indique si l'adresse est vérifiée ; on refuse une adresse explicitement non vérifiée.
+          const emailIsVerified = (profile.emails?.[0] as { verified?: boolean } | undefined)?.verified
+          if (emailIsVerified === false) {
+            return done(new Error("L'adresse email Google n'est pas vérifiée."))
+          }
           const name = profile.displayName ?? `${profile.name?.givenName ?? ""} ${profile.name?.familyName ?? ""}`.trim()
           const firstName = profile.name?.givenName ?? null
           const lastName = profile.name?.familyName ?? null
@@ -57,8 +64,17 @@ if (googleClientId && googleClientSecret) {
               },
               include: { accounts: { where: { provider: "google" } } },
             })
-            logger.info("[auth][google] user created", { userId: user.id, email })
+            logger.info("[auth][google] user created", { userId: user.id })
           } else if (user.accounts.length === 0) {
+            // Pré-détournement : sans vérification d'email à l'inscription, quelqu'un a pu créer ce compte
+            // avec l'email d'autrui et un mot de passe de son choix. Tant que l'email n'est pas vérifié,
+            // le mot de passe existant n'est pas digne de confiance : Google prouve ici la propriété de
+            // l'adresse, on supprime donc les identifiants par mot de passe (récupérables via « mot de passe oublié »).
+            if (!user.emailVerified) {
+              await db.account.deleteMany({ where: { userId: user.id, provider: "credentials" } })
+              await db.user.update({ where: { id: user.id }, data: { emailVerified: new Date() } })
+              logger.warn("[auth][google] unverified credentials account neutralized on link", { userId: user.id })
+            }
             await db.account.create({
               data: {
                 userId: user.id,
@@ -67,7 +83,7 @@ if (googleClientId && googleClientSecret) {
                 providerAccountId,
               },
             })
-            logger.info("[auth][google] linked to existing user", { userId: user.id, email })
+            logger.info("[auth][google] linked to existing user", { userId: user.id })
           }
 
           if (!user.isActive) {

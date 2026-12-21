@@ -24,6 +24,40 @@ const nextConfig = {
       { protocol: "http", hostname: "**" },
     ],
   },
+  // Mode proxy : le navigateur appelle /backend/* (même domaine) → API. Permet un cookie httpOnly sans domaine partagé.
+  async rewrites() {
+    if (process.env.NEXT_PUBLIC_API_PROXY !== "true") return []
+    const api = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000").replace(/\/$/, "")
+    return [{ source: "/backend/:path*", destination: `${api}/:path*` }]
+  },
+  async headers() {
+    const security = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self)" },
+      { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+    ]
+    // CSP complète en mode Report-Only d'abord : observer les violations (console navigateur) puis passer
+    // la clé en "Content-Security-Policy" une fois propre. 'unsafe-inline' est requis par les scripts inline de Next.js
+    // tant qu'on n'utilise pas de nonce (rendu dynamique).
+    const api = process.env.NEXT_PUBLIC_API_URL || ""
+    const csp = [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' https://js.stripe.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' data: https://fonts.gstatic.com",
+      "img-src 'self' data: blob: https:",
+      `connect-src 'self' ${api} https://*.sentry.io https://api.stripe.com`,
+      "frame-src https://js.stripe.com https://hooks.stripe.com",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "object-src 'none'",
+    ].join("; ")
+    return [{ source: "/:path*", headers: [...security, { key: "Content-Security-Policy-Report-Only", value: csp }] }]
+  },
   turbopack: {
     root: __dirname,
   },
