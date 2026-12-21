@@ -83,11 +83,23 @@ router.get("/verify/:code", async (req, res) => {
 
     // Preuves de travail : artefacts des guided projects complétés dans la track certifiée.
     // C'est ce qui différencie le certificat d'un simple PDF — l'employeur voit CE qui a été construit.
-    const artifacts = await db.artifact.findMany({
+    // SCOPÉ à la track : un lien de certificat ne doit pas exposer les projets d'autres tracks.
+    const levels = await db.level.findMany({ where: { trackId: certificate.trackId }, select: { id: true } })
+    const modules = await db.module.findMany({ where: { levelId: { in: levels.map((l) => l.id) } }, select: { id: true } })
+    const trackProjects = await db.guidedProject.findMany({
+      where: { moduleId: { in: modules.map((m) => m.id) } },
+      select: { id: true },
+    })
+    const trackProjectIds = new Set(trackProjects.map((p) => p.id))
+    const learnerArtifacts = await db.artifact.findMany({
       where: { userId: certificate.userId, type: "PROJECT_WORKSPACE" },
       select: { id: true, title: true, version: true, metadata: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
       take: 50,
+    })
+    const artifacts = learnerArtifacts.filter((a) => {
+      const projectId = (a.metadata as { projectId?: string } | null)?.projectId
+      return projectId ? trackProjectIds.has(projectId) : false
     })
 
     res.json({ certificate, holder, track, artifacts })
@@ -121,6 +133,16 @@ router.get("/verify/:code/artifacts/:artifactId", async (req, res) => {
       where: { id: req.params.artifactId, userId: certificate.userId, type: "PROJECT_WORKSPACE" },
     })
     if (!artifact) {
+      res.status(404).json({ error: "Artefact introuvable." })
+      return
+    }
+
+    // Même scoping que la liste : l'artefact doit appartenir à un projet de la track certifiée.
+    const artifactProjectId = (artifact.metadata as { projectId?: string } | null)?.projectId
+    const artifactProject = artifactProjectId
+      ? await db.guidedProject.findUnique({ where: { id: artifactProjectId }, select: { module: { select: { levelRef: { select: { trackId: true } } } } } })
+      : null
+    if (!artifactProject || artifactProject.module?.levelRef?.trackId !== certificate.trackId) {
       res.status(404).json({ error: "Artefact introuvable." })
       return
     }

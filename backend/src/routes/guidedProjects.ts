@@ -600,7 +600,9 @@ async function snapshotProjectArtifact(params: {
     const files = []
     for (const f of params.files) {
       const size = Buffer.byteLength(f.content ?? "", "utf8")
-      if (total + size > ARTIFACT_MAX_TOTAL_BYTES) break
+      // Un fichier hors budget est sauté — les suivants restent admissibles (sinon
+      // un gros fichier en tête jetterait toute la preuve).
+      if (total + size > ARTIFACT_MAX_TOTAL_BYTES) continue
       total += size
       files.push({ path: f.path, content: f.content ?? "" })
     }
@@ -733,7 +735,10 @@ async function handleStepCheck(req: Request, res: Response) {
         ...(allPassed ? { status: "COMPLETED", completedAt: new Date() } : {}),
       },
     })
-    if (allPassed) {
+    // Seule la TRANSITION vers COMPLETED fige la preuve — sinon, un re-check ultérieur
+    // (projet déjà terminé, fichiers modifiés depuis) remplacerait l'artefact par un
+    // workspace qui n'a jamais validé les autres étapes.
+    if (allPassed && progress.status !== "COMPLETED") {
       await snapshotProjectArtifact({
         userId: req.user!.userId,
         projectId: project.id,
