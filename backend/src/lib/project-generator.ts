@@ -192,7 +192,8 @@ function sanitizeCheckConfig(checkType: "FILE_ASSERT" | "AI_REVIEW", raw: unknow
     const rubric = asString(cfg.rubric)
     if (rubric) out.rubric = rubric
     // le LLM émet parfois "0.7" en string — sans coercion le seuil retombait silencieusement à 0.6
-    const rawScore = typeof cfg.minScore === "string" ? Number(cfg.minScore) : cfg.minScore
+    // Number("") === 0 — une string vide deviendrait un seuil 0 qui valide tout ; on l'exclut.
+    const rawScore = typeof cfg.minScore === "string" && cfg.minScore.trim() ? Number(cfg.minScore) : typeof cfg.minScore === "number" ? cfg.minScore : undefined
     const minScore = typeof rawScore === "number" && Number.isFinite(rawScore) ? rawScore : undefined
     if (minScore !== undefined) out.minScore = minScore
   } else {
