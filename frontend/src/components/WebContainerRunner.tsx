@@ -31,6 +31,27 @@ function toTree(files: RunnerFile[]): FileSystemTree {
   return root
 }
 
+// Boot unique par page : le SDK rejette tout second boot. Singleton au niveau module —
+// un remontage du composant (reset du workspace) réutilise la même instance.
+let bootPromise: Promise<WebContainer> | null = null
+function bootOnce(): Promise<WebContainer> {
+  if (!bootPromise) {
+    bootPromise = import("@webcontainer/api").then(({ WebContainer }) => WebContainer.boot())
+  }
+  return bootPromise
+}
+
+// Parsing shell-like minimal : les arguments quotés ("…" ou '…') restent groupés.
+function splitCommand(input: string): string[] {
+  const out: string[] = []
+  const re = /"([^"]*)"|'([^']*)'|(\S+)/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(input)) !== null) {
+    out.push(m[1] ?? m[2] ?? m[3])
+  }
+  return out
+}
+
 export function WebContainerRunner({ files }: { files: RunnerFile[] }) {
   const t = useTranslations("projects")
   const [status, setStatus] = useState<"booting" | "ready" | "running" | "unsupported">("booting")
@@ -49,8 +70,7 @@ export function WebContainerRunner({ files }: { files: RunnerFile[] }) {
       setStatus("unsupported")
       return
     }
-    import("@webcontainer/api")
-      .then(({ WebContainer }) => WebContainer.boot())
+    bootOnce()
       .then((instance) => {
         if (cancelled) return
         containerRef.current = instance
@@ -84,7 +104,7 @@ export function WebContainerRunner({ files }: { files: RunnerFile[] }) {
     try {
       // Mount immédiat pour exécuter l'état exact du workspace au moment du clic.
       await instance.mount(toTree(files))
-      const parts = command.trim().split(/\s+/)
+      const parts = splitCommand(command.trim())
       const proc = await instance.spawn(parts[0], parts.slice(1))
       processRef.current = proc
       proc.output.pipeTo(
