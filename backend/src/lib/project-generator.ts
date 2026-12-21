@@ -134,7 +134,7 @@ JSON :`
     temperature: 0.6,
     maxTokens: 8000,
     provider: input.provider,
-    timeoutMs: 120_000,
+    timeoutMs: 240_000, // gpt-oss-120b génère lentement le JSON complet — 120s ne suffit pas toujours
     // Job asynchrone : pas de proxy devant — le JSON complet d'un projet guidé
     // dépasse régulièrement le plafond synchrone de 80s sur Groq.
     totalBudgetMs: 300_000,
@@ -149,6 +149,58 @@ JSON :`
   const project = normalizeProject(data, input)
   const lintIssues = lintGuidedProject(project)
   return { project, lintIssues }
+}
+
+// Le LLM produit parfois des configs mal typées (rubric en objet, mustContain en
+// string seule…) — sans coercion, le lint/step-check plante sur `.trim()`/`[0]`
+// et la génération entière échoue alors que le contenu est exploitable.
+function asString(v: unknown): string | undefined {
+  if (typeof v === "string") return v.trim() ? v : undefined
+  if (Array.isArray(v)) {
+    const joined = v.filter((x) => typeof x === "string").join("\n")
+    return joined.trim() ? joined : undefined
+  }
+  if (v && typeof v === "object") {
+    try {
+      const flat = Object.entries(v as Record<string, unknown>)
+        .map(([k, val]) => `- ${k} : ${typeof val === "string" ? val : JSON.stringify(val)}`)
+        .join("\n")
+      return flat.trim() ? flat : undefined
+    } catch {
+      return undefined
+    }
+  }
+  return undefined
+}
+
+function asStringArray(v: unknown): string[] | undefined {
+  if (typeof v === "string") return v.trim() ? [v] : undefined
+  if (Array.isArray(v)) {
+    const arr = v.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+    return arr.length ? arr : undefined
+  }
+  return undefined
+}
+
+function sanitizeCheckConfig(checkType: "FILE_ASSERT" | "AI_REVIEW", raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null
+  const cfg = raw as Record<string, unknown>
+  const out: Record<string, unknown> = {}
+  const file = typeof cfg.file === "string" && cfg.file.trim() ? cfg.file.trim() : undefined
+  if (file) out.file = file
+  if (checkType === "AI_REVIEW") {
+    const rubric = asString(cfg.rubric)
+    if (rubric) out.rubric = rubric
+    const minScore = typeof cfg.minScore === "number" && Number.isFinite(cfg.minScore) ? cfg.minScore : undefined
+    if (minScore !== undefined) out.minScore = minScore
+  } else {
+    const mustContain = asStringArray(cfg.mustContain)
+    if (mustContain) out.mustContain = mustContain
+    const jsonKeys = asStringArray(cfg.jsonKeys)
+    if (jsonKeys) out.jsonKeys = jsonKeys
+    if (typeof cfg.mustBeJson === "boolean") out.mustBeJson = cfg.mustBeJson
+  }
+  return Object.keys(out).length ? out : null
 }
 
 function normalizeProject(raw: GeneratedProject, input: ProjectGenInput): GeneratedProject {
@@ -175,7 +227,7 @@ function normalizeProject(raw: GeneratedProject, input: ProjectGenInput): Genera
         checkType,
         checkCommand: checkType === "COMMAND" ? s.checkCommand ?? null : null,
         checkFiles: checkType === "COMMAND" ? s.checkFiles ?? null : null,
-        checkConfig: checkType !== "COMMAND" ? s.checkConfig ?? null : null,
+        checkConfig: checkType !== "COMMAND" ? sanitizeCheckConfig(checkType, s.checkConfig) : null,
         isExercise: Boolean(s.isExercise),
       }
     })
