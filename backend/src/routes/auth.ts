@@ -70,13 +70,18 @@ router.post("/login", async (req, res) => {
     })
 
     // Comparaison factice quand le compte n'existe pas : le temps de réponse ne révèle pas l'existence de l'email.
-    if (!user || !user.isActive || !user.accounts[0]?.access_token) {
+    if (!user || !user.isActive) {
       await bcrypt.compare(password, DUMMY_BCRYPT_HASH)
       res.status(401).json({ error: "Email ou mot de passe incorrect" })
       return
     }
 
     const account = user.accounts[0]
+    if (!account?.access_token) {
+      await bcrypt.compare(password, DUMMY_BCRYPT_HASH)
+      res.status(401).json({ error: "Email ou mot de passe incorrect" })
+      return
+    }
 
     const valid = await bcrypt.compare(password, account.access_token)
     if (!valid) {
