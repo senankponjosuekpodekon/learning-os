@@ -6,7 +6,7 @@ import { authMiddleware } from "../middleware/auth"
 import { lintGuidedProject } from "../lib/project-lint"
 import { generateGuidedProjectDraft } from "../lib/project-generator"
 import { createGenerationJob, registerJobRunner } from "../lib/generation-jobs"
-import { runStepCheck, runFileAssert, runAiReview, stepHasCheck } from "../lib/step-check"
+import { runStepCheck, runFileAssert, runAiReview, stepHasCheck, type WorkspaceFile } from "../lib/step-check"
 import { hitRateLimit } from "../lib/rate-limit"
 import { logger } from "../lib/logger"
 
@@ -583,6 +583,54 @@ learnerRouter.post("/:code/steps/:order/check", async (req, res) => {
   }
 })
 
+// Snapshot de preuve : quand un apprenant termine un guided project, ses fichiers
+// finaux sont figés dans un Artifact — c'est la pièce que le certificat rend vérifiable
+// par un employeur. Un artefact par couple (user, projet), mis à jour si recomplétion.
+const ARTIFACT_MAX_TOTAL_BYTES = 200 * 1024
+
+async function snapshotProjectArtifact(params: {
+  userId: string
+  projectId: string
+  projectCode: string
+  projectTitle: string
+  files: WorkspaceFile[]
+}): Promise<void> {
+  try {
+    let total = 0
+    const files = []
+    for (const f of params.files) {
+      const size = Buffer.byteLength(f.content ?? "", "utf8")
+      if (total + size > ARTIFACT_MAX_TOTAL_BYTES) break
+      total += size
+      files.push({ path: f.path, content: f.content ?? "" })
+    }
+    if (!files.length) return
+    const metadata = { projectId: params.projectId, projectCode: params.projectCode, fileCount: files.length }
+    const existing = await db.artifact.findFirst({
+      where: { userId: params.userId, type: "PROJECT_WORKSPACE", metadata: { path: ["projectId"], equals: params.projectId } },
+    })
+    if (existing) {
+      await db.artifact.update({
+        where: { id: existing.id },
+        data: { content: JSON.stringify(files), metadata, version: { increment: 1 } },
+      })
+    } else {
+      await db.artifact.create({
+        data: {
+          userId: params.userId,
+          type: "PROJECT_WORKSPACE",
+          title: params.projectTitle,
+          content: JSON.stringify(files),
+          metadata,
+        },
+      })
+    }
+  } catch (err) {
+    // La preuve est un plus — elle ne doit jamais faire échouer la validation de l'étape.
+    logger.warn("[projects] snapshot artifact impossible", { error: err instanceof Error ? err.message : String(err) })
+  }
+}
+
 async function handleStepCheck(req: Request, res: Response) {
   const parsed = checkSchema.safeParse(req.body)
   if (!parsed.success) {
@@ -685,6 +733,15 @@ async function handleStepCheck(req: Request, res: Response) {
         ...(allPassed ? { status: "COMPLETED", completedAt: new Date() } : {}),
       },
     })
+    if (allPassed) {
+      await snapshotProjectArtifact({
+        userId: req.user!.userId,
+        projectId: project.id,
+        projectCode: project.code,
+        projectTitle: project.title,
+        files: parsed.data.files,
+      })
+    }
   }
 
   res.json({ passed: result.passed, output: result.output, durationMs: result.durationMs })

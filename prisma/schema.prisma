@@ -158,6 +158,7 @@ enum DeliverableType {
 }
 
 enum ArtifactType {
+  PROJECT_WORKSPACE
   RESUME
   COVER_LETTER
   IDENTITY_STATEMENT

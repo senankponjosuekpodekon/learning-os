@@ -951,7 +951,13 @@
     "public_link": "Lien public",
     "open": "Ouvrir",
     "download_pdf": "Télécharger le PDF",
-    "warning": "Pour vérifier manuellement ou signaler un abus, contactez support@learning-os.com en indiquant le code certificat."
+    "warning": "Pour vérifier manuellement ou signaler un abus, contactez support@learning-os.com en indiquant le code certificat.",
+    "proof_title": "Preuves de travail",
+    "proof_description": "Projets guidés complétés — les fichiers réellement produits par l'apprenant, figés à la validation.",
+    "proof_files_count": "{count} fichiers",
+    "proof_view": "Inspecter",
+    "proof_hide": "Masquer",
+    "proof_empty": "Aucune preuve de projet pour l'instant — les artefacts apparaîtront pour les certificats émis après complétion de projets guidés."
   },
   "entry_test": {
     "metadata_title": "Test de positionnement | Learning OS",

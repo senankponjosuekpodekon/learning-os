@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { CheckCircle2, AlertTriangle, ArrowLeft, ExternalLink, FileDown } from "lucide-react"
 import Link from "next/link"
 import { CopyButton } from "@/components/copy-button"
+import { ArtifactProofList } from "@/components/ArtifactProofList"
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3002"
 
@@ -15,6 +16,13 @@ type VerifyData = {
   }
   holder: { name: string | null } | null
   track: { name: string; targetJob: string } | null
+  artifacts: {
+    id: string
+    title: string
+    version: number
+    metadata: { projectCode?: string; fileCount?: number } | null
+    updatedAt: string
+  }[]
 }
 
 export default async function VerifyCertificatePage({ params }: { params: Promise<{ code: string }> }) {
@@ -72,6 +80,7 @@ export default async function VerifyCertificatePage({ params }: { params: Promis
             </div>
           </dl>
         </section>
+        <ArtifactProofList code={certificate.verificationCode} artifacts={data.artifacts ?? []} />
         <section className="mt-6 border rounded-3xl p-6 space-y-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <div>
             <p className="text-xs uppercase tracking-wide" style={{ color: "var(--foreground-muted)" }}>{t("public_link")}</p>
