@@ -1,122 +1,72 @@
-# Déploiement de Learning OS
+# Déploiement de Learning OS (VPS)
 
-Architecture : **frontend Next.js sur Vercel** + **backend Express sur Render** + PostgreSQL (Neon/Render).
+Architecture : **backend Express** sur le VPS (Docker, `deploy/vps/`) et **frontend Next.js** (Vercel ou VPS), chacun sur son propre domaine personnalisé en HTTPS ; PostgreSQL dans un conteneur voisin.
 
 ```
-┌─────────────┐      ┌──────────────┐      ┌──────────────┐
-│  Frontend   │ ───► │   Backend    │ ───► │  PostgreSQL  │
-│  Next.js    │      │   Express    │      │  (Neon/...)  │
-│  (Vercel)   │      │   (Render)   │      └──────────────┘
-└─────────────┘      └──────────────┘
+Navigateur ──► https://app.<ton-domaine>   (frontend Next.js)
+           └─► https://api.<ton-domaine>   (backend Express) ──► PostgreSQL
 ```
 
----
-
-## 1. Backend → Render (à faire en premier)
-
-Le blueprint `render.yaml` crée le service **learning-os-backend** (Docker) :
-- Chromium installé (certificats PDF)
-- Migrations appliquées au démarrage (`prisma migrate deploy`)
-- Health check : `/api/health`
-
-### Étapes
-1. [dashboard.render.com](https://dashboard.render.com) → **New** → **Blueprint**
-2. Sélectionne le repo et la branche `dev`
-3. Renseigne les variables :
-   - `DATABASE_URL` / `DIRECT_URL` : PostgreSQL (Neon ou Render Postgres)
-   - `JWT_SECRET` : généré automatiquement
-   - `APP_URL` : `https://learning-os-backend.onrender.com`
-   - `FRONTEND_URL` : `https://learning-os-frontend.vercel.app` (URL Vercel)
-   - `RESEND_API_KEY` / `EMAIL_FROM` : optionnel
-   - `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `STRIPE_PRICE_MONTHLY` / `STRIPE_PRICE_ANNUAL` : optionnel
-   - `AI_PROVIDER` : `openai` + `OPENAI_API_KEY` (Ollama indisponible sur Render free tier)
-4. **Apply** → note l'URL du service : `https://learning-os-backend.onrender.com`
-
-> ⚠️ Sur le free tier, le service s'endort après 15 min d'inactivité (premier chargement lent).
+Le backend est déployé par `deploy/vps/` (`docker-compose.yml`, `deploy.sh`) et l'image est publiée par `.github/workflows/build-and-push.yml` après CI verte.
+Exploitation (sauvegardes, pare-feu, DNS email, surveillance) : voir `deploy/vps/HARDENING.md` et `deploy/vps/EMAIL-DNS.md`.
 
 ---
 
-## 2. Frontend → Vercel
+## URLs : qui est quoi (source d'erreur n° 1)
 
-Le frontend est un projet Next.js autonome dans `frontend/` (`vercel.json` inclus).
+Remplace `app.exemple.com` et `api.exemple.com` par tes vrais domaines.
 
-### Étapes
-1. [vercel.com](https://vercel.com) → **Add New** → **Project**
-2. Importe le repo GitHub
-3. **Root Directory** : `frontend`
-4. Variables d'environnement :
-   - `NEXT_PUBLIC_API_URL` : `https://learning-os-backend.onrender.com`
-   - `NEXT_PUBLIC_APP_URL` : `https://learning-os-frontend.vercel.app`
-5. **Deploy** → note l'URL : `https://learning-os-frontend.vercel.app`
+| Variable | Où | Valeur | Sert à |
+|---|---|---|---|
+| `APP_URL` | backend | `https://app.exemple.com` (**le FRONTEND**) | liens des emails, redirections Stripe et Google, URL de vérification des certificats |
+| `FRONTEND_URL` | backend | `https://app.exemple.com` (plusieurs origines possibles, séparées par des virgules) | liste blanche CORS + contrôle d'origine anti-CSRF |
+| `BACKEND_URL` | backend | `https://api.exemple.com` | callback Google : `https://api.exemple.com/api/auth/google/callback` |
+| `NEXT_PUBLIC_API_URL` | frontend (au **build**) | `https://api.exemple.com` | appels API du navigateur, rewrite proxy |
+| `NEXT_PUBLIC_APP_URL` | frontend (au **build**) | `https://app.exemple.com` | sitemap, robots, balises SEO, canonical |
 
-### Après le déploiement
-- Mets à jour `FRONTEND_URL` sur Render avec l'URL Vercel (si pas déjà fait)
-- Mets à jour `NEXT_PUBLIC_APP_URL` sur Vercel avec l'URL finale (si domaine custom)
+À retenir :
+- `APP_URL` désigne le **frontend**, pas l'API (l'ancienne version de ce guide disait l'inverse).
+- Les variables `NEXT_PUBLIC_*` sont figées au build : après un changement de domaine, **reconstruire** le frontend.
+- Console Google (OAuth) : URI de redirection autorisée = `BACKEND_URL` + `/api/auth/google/callback`, origine JavaScript = `APP_URL`.
+- Stripe : endpoint webhook = `https://api.exemple.com/api/stripe/webhook`.
+- Au démarrage en production, le backend écrit une erreur dans les logs si une de ces URLs est absente, locale (`localhost`) ou issue de l'ancien hébergement (`onrender.com`, `vercel.app`).
+- Cookie httpOnly : voir « Mode proxy » dans le README (`NEXT_PUBLIC_API_PROXY=true` + `AUTH_COOKIE_SAMESITE=lax`).
 
----
+## Vérification après déploiement
 
-## 3. Vérification
+- `https://api.exemple.com/health` → `{"ok":true,…}` (la route `/api/health` existe aussi).
+- `https://app.exemple.com/` → landing page ; `https://app.exemple.com/robots.txt` et `/sitemap.xml` pointent vers ton domaine.
+- Inscription → email de vérification avec un lien vers `app.exemple.com` ; connexion Google → retour sur `app.exemple.com`.
+- Un paiement test Stripe revient sur `app.exemple.com/dashboard?payment=success`.
 
-- `https://learning-os-backend.onrender.com/api/health` → `{"ok":true}`
-- `https://learning-os-frontend.vercel.app/` → landing page
-- Inscription → email de bienvenue (si Resend configuré)
-- Login → dashboard
+## Variables d'environnement du backend
 
----
-
-## Variables d'environnement (référence)
-
-### Backend (Render)
 | Variable | Requis | Description |
 |---|---|---|
-| `DATABASE_URL` | ✅ | PostgreSQL (pooled ou direct) |
-| `DIRECT_URL` | ⬜ | PostgreSQL non-pooled (migrations) — si vide, tombe sur `DATABASE_URL` |
-| `JWT_SECRET` | ✅ | `openssl rand -base64 32` |
-| `APP_URL` | ✅ | URL publique du backend |
-| `FRONTEND_URL` | ✅ | URL publique du frontend (CORS + cookies) |
-| `CHROME_PATH` | ✅ | `/usr/bin/chromium` (défini par le Dockerfile) |
-| `RESEND_API_KEY` | ⬜ | Emails |
-| `EMAIL_FROM` | ⬜ | Expéditeur emails |
-| `STRIPE_*` | ⬜ | Paiements |
-| `AI_PROVIDER` | ⬜ | `ollama` ou `openai` |
-| `OPENAI_API_KEY` | ⬜ | Génération IA cloud |
-| `UPSTASH_REDIS_*` | ⬜ | Rate limiting distribué |
+| `DATABASE_URL`, `DIRECT_URL` | ✅ | PostgreSQL |
+| `JWT_SECRET` | ✅ | `openssl rand -hex 32` |
+| `SESSION_SECRET` | ✅ | idem |
+| `APP_URL`, `FRONTEND_URL`, `BACKEND_URL` | ✅ | voir tableau ci-dessus |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ⬜ | connexion Google |
+| `RESEND_API_KEY`, `EMAIL_FROM` | ⬜ | emails (domaine vérifié, voir `EMAIL-DNS.md`) |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_ANNUAL` | ⬜ | paiements |
+| `AI_PROVIDER`, `OPENAI_API_KEY` | ⬜ | IA ; `AI_GLOBAL_DAILY_LIMIT` plafond global |
+| `REDIS_URL` | ⬜ | rate limiting partagé |
+| `REQUIRE_2FA_FOR_ADMINS` | ⬜ | `true` une fois les 2FA admins configurées |
+| `AUTH_COOKIE_SAMESITE` | ⬜ | `lax` en mode proxy |
+| `MOULINETTE_USE_DOCKER`, `DOCKER_HOST` | ⬜ | sandbox de correction (proxy Docker du compose) |
 
-### Frontend (Vercel)
-| Variable | Requis | Description |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | ✅ | URL du backend |
-| `NEXT_PUBLIC_APP_URL` | ✅ | URL du frontend |
+Frontend : `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, optionnel `NEXT_PUBLIC_API_PROXY`.
 
----
-
-## Déploiement local (Docker Compose)
+## Local (Docker Compose)
 
 ```bash
-docker compose up --build
+JWT_SECRET=$(openssl rand -hex 32) docker compose up --build
 ```
-
-- Frontend : http://localhost:3002
-- Backend : http://localhost:3000
-- PostgreSQL : localhost:5432
-
----
+Frontend http://localhost:3002 · Backend http://localhost:3000 · PostgreSQL 127.0.0.1:5432.
 
 ## CI/CD
 
-- `.github/workflows/ci.yml` : build backend + frontend sur chaque push (main/dev)
-- `.github/workflows/deploy.yml` : déclenche les deploy hooks Render après CI OK
-
-### Mise en place du CD
-1. Render : **Settings → Deploy Hook** du service backend → copie l'URL
-2. GitHub → **Settings → Secrets → Actions** : `RENDER_DEPLOY_HOOK_BACKEND`
-3. Vercel : le déploiement est automatique sur push (connexion Git)
-
----
-
-## Notes production
-
-- **Cookies** : `sameSite=none` + `secure` en production (frontend et backend sur des domaines différents) — géré automatiquement
-- **Rate limiting** : mémoire par défaut (OK 1 instance) — brancher Upstash Redis pour le multi-instance
-- **Ollama** : non disponible sur Render free tier — utiliser `AI_PROVIDER=openai` ou le fallback structuré
-- **Moulinette** : `MOULINETTE_USE_DOCKER=false` sur Render (exécution bash locale)
+- `.github/workflows/ci.yml` : type-check, lint, tests, audit des dépendances, build.
+- `.github/workflows/build-and-push.yml` : build et publication de l'image backend, **uniquement si la CI est verte**.
+- `deploy/vps/deploy.sh` : déploiement sur le VPS (voir `HARDENING.md` pour le retour arrière).

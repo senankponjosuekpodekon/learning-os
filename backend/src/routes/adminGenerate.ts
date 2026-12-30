@@ -18,7 +18,7 @@ import {
 
 const router = Router()
 
-// Budget max pour la génération IA : *.onrender.com passe par Cloudflare qui coupe
+// Budget max pour la génération IA : un reverse proxy (Cloudflare, nginx) coupe
 // les réponses en attente >~100 s. Au-delà du budget, on bascule sur le fallback
 // structuré au lieu de laisser la connexion mourir (TypeError réseau côté client).
 const AI_GENERATE_BUDGET_MS = Number(process.env.AI_GENERATE_BUDGET_MS ?? 90_000)

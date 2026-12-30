@@ -3,7 +3,7 @@ import { logger } from "./logger"
 
 const vapidPublic = process.env.VAPID_PUBLIC_KEY
 const vapidPrivate = process.env.VAPID_PRIVATE_KEY
-const contact = process.env.VAPID_CONTACT || "mailto:contact@learning-os.com"
+const contact = process.env.VAPID_CONTACT || "mailto:contact@stiamond.net"
 
 export const isPushConfigured = !!(vapidPublic && vapidPrivate)
 

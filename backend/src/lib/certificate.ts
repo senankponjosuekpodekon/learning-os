@@ -1,3 +1,4 @@
+import { appUrl } from "./urls"
 // puppeteer-core ≥ 24 est ESM-only : import dynamique (préservé tel quel en CommonJS avec module Node16).
 import type { Browser, Page } from "puppeteer-core" with { "resolution-mode": "import" }
 import QRCode from "qrcode"
@@ -303,7 +304,7 @@ export async function issueCertificate({
   if (!track) throw new Error("Track introuvable.")
 
   const verificationCode = `LOS-${randomBytes(4).toString("hex").toUpperCase()}-${randomBytes(4).toString("hex").toUpperCase()}`
-  const publicVerifyUrl = `${process.env.APP_URL ?? "https://learning-os.com"}/verify/${verificationCode}`
+  const publicVerifyUrl = `${appUrl()}/verify/${verificationCode}`
   const issuedAt = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
 
   const certificate = await db.certificate.create({

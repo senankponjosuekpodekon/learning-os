@@ -1,3 +1,4 @@
+import { appUrl } from "../lib/urls"
 import { Router } from "express"
 import { db } from "../lib/db"
 import { authMiddleware } from "../middleware/auth"
@@ -138,7 +139,7 @@ router.get("/:code", authMiddleware, async (req, res) => {
       seriousness: certificate.seriousnessScore,
       completedModules,
       verificationCode: certificate.verificationCode,
-      verificationUrl: `${process.env.APP_URL ?? "https://learning-os.com"}/verify/${certificate.verificationCode}`,
+      verificationUrl: `${appUrl()}/verify/${certificate.verificationCode}`,
       issuedAt,
     })
 

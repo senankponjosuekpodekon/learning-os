@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api"
+import { SITE_URL } from "@/lib/site"
 import type { MetadataRoute } from "next"
 import { unstable_noStore } from "next/cache"
 
@@ -16,7 +17,7 @@ const staticRoutes = [
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   unstable_noStore()
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://learning-os.com"
+  const baseUrl = SITE_URL
 
   let tracks: { slug: string; updatedAt: string }[] = []
   try {

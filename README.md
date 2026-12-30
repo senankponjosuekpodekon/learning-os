@@ -21,7 +21,7 @@ Plateforme de reconversion pilotée par IA (Next.js 16, Prisma, PostgreSQL) insp
 
 | Couche | Choix |
 | --- | --- |
-| Frontend | Next.js 16 (App Router) + React 19 déployé sur Vercel |
+| Frontend | Next.js 16 (App Router) + React 19 déployé sur domaine personnalisé (Vercel ou VPS) |
 | Backend | Express.js 5 + TypeScript déployé sur VPS (Docker, `deploy/vps`) |
 | UI | Tailwind CSS 4 + composants maison |
 | Auth | JWT custom + Google OAuth (Passport.js, express-session) |
@@ -70,7 +70,7 @@ learning-os/
         "track": "Product Engineer",
         "finalGpa": 16.4,
         "score": 82,
-        "publicUrl": "https://learning-os.com/verify/LOS-ABCD-1234"
+        "publicUrl": "https://app.exemple.com/verify/LOS-ABCD-1234"
       }
    ```
 4. **Dashboard** : chaque certificat possède les actions PDF / Vérifier / Copier. La carte d'éligibilité propose aussi un raccourci vers la page publique pour préparer les partages RH.
@@ -109,7 +109,7 @@ learning-os/
 
 - **Base de données** : `DATABASE_URL`, `DIRECT_URL`
 - **Auth** : `JWT_SECRET`, `SESSION_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
-- **CORS / App** : `APP_URL`, `FRONTEND_URL` (peut contenir plusieurs origines séparées par des virgules)
+- **URLs** : `APP_URL` (= URL du **frontend**, liens emails/redirections), `FRONTEND_URL` (origines CORS, séparées par des virgules), `BACKEND_URL` (URL publique de l'API, callback Google) — voir `DEPLOY.md`
 - **Uploads & Emails** : `UPLOADTHING_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM`
 - **Paiements** : `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_ANNUAL`
 - **IA** : `AI_PROVIDER` (`openai`), `OPENAI_API_KEY`, `OPENAI_MODEL`
@@ -117,7 +117,8 @@ learning-os/
 
 ### Frontend (`frontend/.env.local`)
 
-- `NEXT_PUBLIC_API_URL` : URL du backend (ex. `https://learning-os-backend-an2b.onrender.com`)
+- `NEXT_PUBLIC_API_URL` : URL publique du backend (ex. `https://api.exemple.com`)
+- `NEXT_PUBLIC_APP_URL` : URL publique du frontend (ex. `https://app.exemple.com`)
 
 > Tip : générer `JWT_SECRET` et `SESSION_SECRET` avec `openssl rand -base64 32`.
 
@@ -152,7 +153,7 @@ learning-os/
 - Headers renforcés dans `next.config.ts` : `CSP`, `HSTS`, `Permissions-Policy`, `Referrer-Policy`
 - Rate limiting via Redis (`backend/src/lib/rate-limit.ts`) appliqué sur `login`, `register`, `submissions`, etc.
 - Authentification cross-domain : le frontend pose le cookie `auth-token` après réception du JWT
-- SEO / Accessibilité : JSON-LD injecté sur les pages publiques, sitemap Next 16 (`src/app/sitemap.ts`), robots.txt (`src/app/robots.txt`)
+- SEO / Accessibilité : JSON-LD injecté sur les pages publiques, sitemap Next 16 (`src/app/sitemap.ts`), robots (`src/app/robots.ts`)
 - Pages d'erreur globales (`error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`)
 - Validation des inputs via Prisma & schémas (ex. `registerSchema`)
 - Secrets isolés dans `.env.local` (ne jamais committer)
@@ -186,10 +187,9 @@ Sans cette variable, le comportement historique (cookie JS + Bearer) est conserv
 
 ## Déploiement
 
-- **Frontend** : Vercel (`npm run build` dans `frontend/`)
-  - Variable requise : `NEXT_PUBLIC_API_URL`
-- **Backend** : Render (`render.yaml` + Docker)
-  - Variables requises : `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `APP_URL`
+- **Backend** : VPS (Docker, `deploy/vps/`) ; **frontend** : domaine personnalisé (Vercel ou VPS), le tout en HTTPS
+  - Frontend : `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL` (au build)
+- **Backend** : `DATABASE_URL`, `JWT_SECRET`, `APP_URL`, `FRONTEND_URL`, `BACKEND_URL`
   - Migrations appliquées au démarrage (`prisma migrate deploy`)
 
 Voir `DEPLOY.md` pour le guide détaillé.
