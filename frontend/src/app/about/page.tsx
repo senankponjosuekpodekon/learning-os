@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { SITE_URL } from "@/lib/site"
 import { getTranslations } from "next-intl/server"
 import { cookies } from "next/headers"
 import { CheckCircle2, Sparkles, Shield, Users, Flame, Globe, ArrowRight, Play } from "lucide-react"
@@ -9,7 +10,7 @@ export async function generateMetadata() {
     title: t("metadata_title"),
     description: t("metadata_description"),
     alternates: {
-      canonical: "https://learning-os.com/about",
+      canonical: `${SITE_URL}/about`,
     },
     authors: [{ name: "Learning OS" }],
     openGraph: {
@@ -17,7 +18,7 @@ export async function generateMetadata() {
       description: t("og_description"),
       type: "website",
       locale: "fr_FR",
-      url: "https://learning-os.com/about",
+      url: `${SITE_URL}/about`,
     },
   }
 }
@@ -54,7 +55,7 @@ export default async function AboutPage() {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: "Learning OS",
-    url: "https://learning-os.com",
+    url: SITE_URL,
     description: t("jsonLd_description"),
     foundingDate: "2026",
     sameAs: ["https://www.linkedin.com/company/learning-os"],

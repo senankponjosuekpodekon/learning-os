@@ -1,3 +1,4 @@
+import { appUrl } from "../lib/urls"
 import { verifyTotp, decryptSecret } from "../lib/totp"
 import { setAuthCookie, clearAuthCookie } from "../lib/auth-cookie"
 import { Router } from "express"
@@ -171,8 +172,8 @@ router.post("/register", async (req, res) => {
     logger.info("[auth] register success", { userId: user.id })
 
     // Vérification d'email : prouve que l'adresse appartient à la personne qui s'inscrit.
-    const appUrl = process.env.APP_URL ?? "http://localhost:3000"
-    const verifyUrl = `${appUrl}/auth/verify-email?token=${encodeURIComponent(signEmailVerifyToken({ userId: user.id, email: user.email }))}`
+    const base = appUrl()
+    const verifyUrl = `${base}/auth/verify-email?token=${encodeURIComponent(signEmailVerifyToken({ userId: user.id, email: user.email }))}`
     void sendEmailVerificationEmail({ to: user.email, name: user.name, verifyUrl, userId: user.id }).catch((err) =>
       logger.error("[auth] verification email failed", { error: err instanceof Error ? err.message : String(err) })
     )
@@ -258,8 +259,8 @@ router.post("/forgot-password", async (req, res) => {
     }
 
     const resetToken = signResetToken({ userId: user.id, email: user.email, fp: passwordFingerprint(passwordHash) })
-    const appUrl = process.env.APP_URL ?? "http://localhost:3000"
-    const resetUrl = `${appUrl}/auth/reset-password?token=${encodeURIComponent(resetToken)}`
+    const base = appUrl()
+    const resetUrl = `${base}/auth/reset-password?token=${encodeURIComponent(resetToken)}`
 
     const result = await sendPasswordResetEmail({
       to: user.email,
@@ -394,8 +395,8 @@ router.post("/resend-verification", authMiddleware, async (req, res) => {
       res.json({ success: true })
       return
     }
-    const appUrl = process.env.APP_URL ?? "http://localhost:3000"
-    const verifyUrl = `${appUrl}/auth/verify-email?token=${encodeURIComponent(signEmailVerifyToken({ userId: user.id, email: user.email }))}`
+    const base = appUrl()
+    const verifyUrl = `${base}/auth/verify-email?token=${encodeURIComponent(signEmailVerifyToken({ userId: user.id, email: user.email }))}`
     await sendEmailVerificationEmail({ to: user.email, name: user.name, verifyUrl, userId: user.id })
     res.json({ success: true })
   } catch (err) {
@@ -441,12 +442,11 @@ router.get(
   passport.authenticate("google", { scope: ["profile", "email"] })
 )
 
-const appUrl = () => process.env.APP_URL ?? "http://localhost:3000"
 
 router.get(
   "/google/callback",
   passport.authenticate("google", {
-    failureRedirect: `${process.env.APP_URL ?? "http://localhost:3000"}/auth/error?error=google`,
+    failureRedirect: `${appUrl()}/auth/error?error=google`,
     session: true,
   }),
   async (req, res) => {

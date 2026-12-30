@@ -1,3 +1,4 @@
+import { appUrl } from "../lib/urls"
 import { Router } from "express"
 import type { Request, Response } from "express"
 import { z } from "zod"
@@ -19,7 +20,7 @@ router.post("/checkout", authMiddleware, async (req, res) => {
     const parsed = checkoutSchema.safeParse(req.body)
     const plan = (parsed.success ? parsed.data.plan : "MONTHLY") as PlanKey
     const trackId = parsed.success ? parsed.data.trackId : null
-    const appUrl = process.env.APP_URL ?? "http://localhost:3000"
+    const appUrlValue = appUrl()
 
     // Bypass test : DISABLE_PAYMENT=true → enrollment direct sans Stripe.
     // Garde-fou : ce bypass donne un accès gratuit — il est ignoré en production, même si la variable est définie.
@@ -29,7 +30,7 @@ router.post("/checkout", authMiddleware, async (req, res) => {
     if (process.env.DISABLE_PAYMENT === "true" && process.env.NODE_ENV !== "production") {
       await enrollInTrack(req.user!.userId, trackId ?? null)
       logger.info("[STRIPE] Paiement bypassé (DISABLE_PAYMENT)", { userId: req.user!.userId, trackId })
-      res.json({ url: `${appUrl}/dashboard?payment=success` })
+      res.json({ url: `${appUrlValue}/dashboard?payment=success` })
       return
     }
 
@@ -70,7 +71,7 @@ router.post("/checkout", authMiddleware, async (req, res) => {
             product_data: {
               name: planConfig.name,
               description: "Accès illimité à tous les modules, IA Review, certificat inclus.",
-              images: [`${appUrl}/og-image.png`],
+              images: [`${appUrlValue}/og-image.png`],
             },
             unit_amount: planConfig.amount,
             recurring: { interval: planConfig.interval },
@@ -78,8 +79,8 @@ router.post("/checkout", authMiddleware, async (req, res) => {
           quantity: 1,
         },
       ],
-      success_url: `${appUrl}/dashboard?payment=success`,
-      cancel_url: `${appUrl}/pricing?payment=cancelled`,
+      success_url: `${appUrlValue}/dashboard?payment=success`,
+      cancel_url: `${appUrlValue}/pricing?payment=cancelled`,
       locale: "fr",
       allow_promotion_codes: true,
     })

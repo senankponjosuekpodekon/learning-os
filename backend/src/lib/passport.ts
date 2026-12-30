@@ -1,3 +1,4 @@
+import { backendUrl as backendBase } from "./urls"
 import passport from "passport"
 import { Strategy as GoogleStrategy, type VerifyCallback } from "passport-google-oauth20"
 import { db } from "./db"
@@ -7,7 +8,7 @@ const googleClientId = process.env.GOOGLE_CLIENT_ID
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
 // URL publique du BACKEND — Google redirige vers /api/auth/google/callback
 // qui vit sur l'API, pas sur le frontend. APP_URL/FRONTEND_URL = frontend.
-const backendUrl = process.env.BACKEND_URL ?? "http://localhost:3000"
+const backendUrl = backendBase()
 
 const callbackURL = `${backendUrl}/api/auth/google/callback`.replace(/([^:])\/\//g, "$1/")
 

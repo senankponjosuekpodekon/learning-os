@@ -4,7 +4,8 @@ import { logger } from "./logger"
 import { escapeHtml as esc } from "./html"
 
 const FROM = process.env.EMAIL_FROM ?? "Learning OS <noreply@learning-os.io>"
-const APP_URL = process.env.APP_URL ?? "http://localhost:3000"
+import { appUrl } from "./urls"
+const APP_URL = appUrl()
 
 function getResend(): Resend | null {
   if (!process.env.RESEND_API_KEY) return null

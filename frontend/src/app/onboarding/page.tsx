@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server"
+import { SITE_URL } from "@/lib/site"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import OnboardingWizard from "./OnboardingWizard"
@@ -13,7 +14,7 @@ export async function generateMetadata() {
       description: t("og_description"),
       type: "website",
       locale: "fr_FR",
-      url: "https://learning-os.com/onboarding",
+      url: `${SITE_URL}/onboarding`,
     },
   }
 }

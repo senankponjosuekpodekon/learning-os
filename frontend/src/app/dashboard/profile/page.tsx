@@ -1,4 +1,5 @@
 import { apiFetchServer } from "@/lib/api"
+import { SITE_URL } from "@/lib/site"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { getTranslations, getLocale } from "next-intl/server"
@@ -66,7 +67,7 @@ export default async function ProfilePage() {
   const uniqueSkills = Array.from(new Set(allSkills))
   const latestCertificate = user.certificates[0]
   const latestVerifyUrl = latestCertificate
-    ? `${process.env.NEXT_PUBLIC_APP_URL ?? "https://learning-os.com"}/verify/${latestCertificate.verificationCode}`
+    ? `${SITE_URL}/verify/${latestCertificate.verificationCode}`
     : null
 
   const initials = user.name

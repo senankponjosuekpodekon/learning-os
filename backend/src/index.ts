@@ -6,10 +6,13 @@ import { db } from "./lib/db"
 import { closeCertificateBrowser } from "./lib/certificate"
 import { reapStaleSubmissions } from "./lib/submission-processor"
 import { logger } from "./lib/logger"
+import { checkUrlConfig } from "./lib/urls"
 
 const port = Number(process.env.PORT) || 3000
 
 void failStaleGenerationJobs()
+
+checkUrlConfig()
 
 const server = app.listen(port, "0.0.0.0", () => {
   logger.info("[backend] started", { port, env: process.env.NODE_ENV })

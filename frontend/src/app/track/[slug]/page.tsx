@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api"
+import { SITE_URL } from "@/lib/site"
 import { getTranslations, getLocale } from "next-intl/server"
 import { notFound } from "next/navigation"
 import { cookies } from "next/headers"
@@ -90,7 +91,7 @@ export default async function PublicTrackPage({ params }: { params: Promise<{ sl
     provider: {
       "@type": "Organization",
       name: "Learning OS",
-      url: "https://learning-os.com",
+      url: SITE_URL,
     },
     numberOfCredits: totalModules,
   }
@@ -293,7 +294,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       description,
       type: "article",
       locale: "fr_FR",
-      url: `https://learning-os.com/track/${slug}`,
+      url: `${SITE_URL}/track/${slug}`,
     },
   }
 }
