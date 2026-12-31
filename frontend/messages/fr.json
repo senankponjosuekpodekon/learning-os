@@ -1860,5 +1860,84 @@
     "twofa_on": "Activée. Saisissez un code (et votre mot de passe ci-dessous si demandé) pour la désactiver.",
     "twofa_disable": "Désactiver",
     "logout_all": "Me déconnecter de tous les appareils"
+  },
+  "formation": {
+    "metadata_title": "Stiamond Formation : agents IA métiers avec n8n",
+    "metadata_description": "En 2 semaines, mets en production deux agents IA qui travaillent pour ton entreprise, sans écrire de code. Cohorte de 12 places maximum, certificat vérifiable.",
+    "course_name": "Agents IA métiers avec n8n",
+    "tag": "Stiamond Formation",
+    "title": "Crée tes agents IA métiers avec n8n, sans écrire de code",
+    "subtitle": "En 2 semaines, mets en production deux agents IA qui travaillent pour ton entreprise : service client, réseaux sociaux ou prospection.",
+    "next_cohort": "Prochaine cohorte : du {start} au {end}. {seats} places maximum.",
+    "cta": "Je réserve ma place",
+    "webinar": "Webinaire gratuit le {date} (heure du Bénin). Inscriptions jusqu'au {deadline}.",
+    "audience_title": "Cette formation est pour toi si",
+    "audience": [
+      "Tu diriges une PME ou tu es freelance et tu perds des heures sur des tâches répétitives.",
+      "Tu veux répondre plus vite à tes clients sans embaucher.",
+      "Tu n'es pas développeur et tu veux un résultat concret, pas de la théorie."
+    ],
+    "outcomes_title": "Ce que tu auras à la fin",
+    "outcomes": [
+      "Deux agents IA en production, branchés sur tes vrais canaux.",
+      "Une base de connaissances alimentée avec les documents de ton entreprise.",
+      "Tes clés protégées et une fiche de retour sur investissement.",
+      "Un certificat vérifiable en ligne, délivré si tes agents passent les vérifications."
+    ],
+    "program_title": "Le programme : 4 modules, 20 heures en direct",
+    "deliverable": "Livrable :",
+    "modules": [
+      {
+        "title": "1. Prise en main de n8n",
+        "hours": "4 h",
+        "content": "Déclencheurs, nœuds, webhooks, API ; n8n cloud ou auto-hébergé sur VPS.",
+        "deliverable": "un premier workflow exporté en JSON."
+      },
+      {
+        "title": "2. Connecter l'IA",
+        "hours": "6 h",
+        "content": "Modèles (OpenAI, Claude, Mistral), prompts, base de connaissances à partir des documents de l'entreprise.",
+        "deliverable": "un agent qui répond depuis tes documents."
+      },
+      {
+        "title": "3. Cas pratiques",
+        "hours": "6 h",
+        "content": "Agent de service client (WhatsApp ou site) avec prise de rendez-vous ; publication automatique sur les réseaux.",
+        "deliverable": "deux agents branchés sur de vrais canaux."
+      },
+      {
+        "title": "4. Production et sécurité",
+        "hours": "4 h",
+        "content": "Gestion d'erreurs, protection des clés API, calcul du retour sur investissement, coaching individuel.",
+        "deliverable": "agents déployés, clés sécurisées, fiche ROI."
+      }
+    ],
+    "pricing_title": "Tarifs",
+    "standard": "Standard",
+    "vip": "VIP / Entreprise",
+    "international_price": "Depuis l'étranger : {price} €",
+    "standard_includes": "20 h en direct, replays, modèles n8n prêts à l'emploi, certificat.",
+    "vip_includes": "Le pack Standard plus 3 heures de mentorat individuel pour déployer ton agent.",
+    "installments": "Paiement en deux fois possible : 60 % à l'inscription, 40 % avant le module 3.",
+    "about_title": "Qui t'accompagne",
+    "about_text": "Stiamond Digital, basé à Cotonou, a livré plus de 18 boutiques en ligne, piloté plus de 69 campagnes publicitaires et met des agents IA en production pour ses clients. Tu apprends avec la méthode utilisée pour les livrer.",
+    "faq_title": "Questions fréquentes",
+    "faq": [
+      {
+        "q": "Dois-je savoir coder ?",
+        "a": "Non. Il faut un ordinateur portable, une connexion stable et la maîtrise des outils web de base."
+      },
+      {
+        "q": "Et si je rate une séance ?",
+        "a": "Les replays restent disponibles pendant la durée de la cohorte."
+      },
+      {
+        "q": "Comment se déroule l'inscription ?",
+        "a": "Écris-nous : nous confirmons ta place, puis tu règles par virement, mobile money ou lien de paiement, et tu reçois ton accès à la plateforme."
+      }
+    ],
+    "final_title": "Prêt à automatiser ton activité ?",
+    "final_text": "Les places sont limitées pour garder un suivi individuel.",
+    "contact_link": "Une question ? Contacte-nous"
   }
 }
