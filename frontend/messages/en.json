@@ -1860,5 +1860,84 @@
     "twofa_on": "Enabled. Enter a code (and your password below if asked) to disable it.",
     "twofa_disable": "Disable",
     "logout_all": "Sign me out of all devices"
+  },
+  "formation": {
+    "metadata_title": "Stiamond Training: business AI agents with n8n",
+    "metadata_description": "In 2 weeks, put two AI agents into production that work for your business, without writing code. Cohort limited to 12 seats, verifiable certificate.",
+    "course_name": "Business AI agents with n8n",
+    "tag": "Stiamond Training",
+    "title": "Build your own business AI agents with n8n, no code required",
+    "subtitle": "In 2 weeks, put two AI agents into production that work for your business: customer service, social media or outreach.",
+    "next_cohort": "Next cohort: {start} to {end}. {seats} seats maximum.",
+    "cta": "Reserve my seat",
+    "webinar": "Free webinar on {date} (Benin time). Registration open until {deadline}.",
+    "audience_title": "This training is for you if",
+    "audience": [
+      "You run a small business or freelance and lose hours on repetitive tasks.",
+      "You want to answer customers faster without hiring.",
+      "You are not a developer and want a concrete result, not theory."
+    ],
+    "outcomes_title": "What you will have at the end",
+    "outcomes": [
+      "Two AI agents in production, connected to your real channels.",
+      "A knowledge base fed with your company documents.",
+      "Protected API keys and a return-on-investment sheet.",
+      "A certificate verifiable online, issued if your agents pass the checks."
+    ],
+    "program_title": "The programme: 4 modules, 20 live hours",
+    "deliverable": "Deliverable:",
+    "modules": [
+      {
+        "title": "1. Getting started with n8n",
+        "hours": "4 h",
+        "content": "Triggers, nodes, webhooks, APIs; n8n cloud or self-hosted on a VPS.",
+        "deliverable": "a first workflow exported as JSON."
+      },
+      {
+        "title": "2. Connecting AI",
+        "hours": "6 h",
+        "content": "Models (OpenAI, Claude, Mistral), prompts, a knowledge base built from company documents.",
+        "deliverable": "an agent answering from your documents."
+      },
+      {
+        "title": "3. Hands-on cases",
+        "hours": "6 h",
+        "content": "Customer-service agent (WhatsApp or website) with appointment booking; automatic social media publishing.",
+        "deliverable": "two agents connected to real channels."
+      },
+      {
+        "title": "4. Production and security",
+        "hours": "4 h",
+        "content": "Error handling, API key protection, return-on-investment calculation, one-to-one coaching.",
+        "deliverable": "deployed agents, secured keys, ROI sheet."
+      }
+    ],
+    "pricing_title": "Pricing",
+    "standard": "Standard",
+    "vip": "VIP / Business",
+    "international_price": "From abroad: €{price}",
+    "standard_includes": "20 live hours, replays, ready-to-use n8n templates, certificate.",
+    "vip_includes": "The Standard pack plus 3 hours of one-to-one mentoring to deploy your agent.",
+    "installments": "Pay in two instalments: 60% at registration, 40% before module 3.",
+    "about_title": "Who guides you",
+    "about_text": "Stiamond Digital, based in Cotonou, has delivered more than 18 online shops, run more than 69 advertising campaigns and puts AI agents into production for its clients. You learn the method used to deliver them.",
+    "faq_title": "Frequently asked questions",
+    "faq": [
+      {
+        "q": "Do I need to know how to code?",
+        "a": "No. You need a laptop, a stable connection and basic web skills."
+      },
+      {
+        "q": "What if I miss a session?",
+        "a": "Replays stay available for the length of the cohort."
+      },
+      {
+        "q": "How does registration work?",
+        "a": "Write to us: we confirm your seat, you pay by bank transfer, mobile money or payment link, and you get access to the platform."
+      }
+    ],
+    "final_title": "Ready to automate your business?",
+    "final_text": "Seats are limited so everyone gets individual follow-up.",
+    "contact_link": "Questions? Contact us"
   }
 }
